@@ -1,0 +1,10 @@
+parameters:
+    level: 8
+    # Analyse against the whole supported range so 8.4+-only functions/syntax are reported.
+    phpVersion:
+        min: 80300
+        max: 80599
+    paths:
+        - src
+        - tests
+    tmpDir: .phpstan.cache

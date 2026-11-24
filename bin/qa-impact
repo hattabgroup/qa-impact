@@ -1,0 +1,38 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use QaImpact\Cli\Application;
+
+if (PHP_VERSION_ID < 80300) {
+    fwrite(STDERR, sprintf("QA Impact requires PHP 8.3 or newer; you are running %s.\n", PHP_VERSION));
+    exit(2);
+}
+
+// Locate the Composer autoloader independently of the current working directory:
+// 1. Composer >= 2.2 bin proxy (vendor/bin/qa-impact) exposes the path,
+// 2. standalone checkout or create-project (tool's own vendor/),
+// 3. installed as a dependency (vendor/<vendor>/qa-impact/bin -> vendor/autoload.php).
+$autoloadCandidates = [
+    $GLOBALS['_composer_autoload_path'] ?? null,
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+];
+
+$autoloaded = false;
+foreach ($autoloadCandidates as $candidate) {
+    if (is_string($candidate) && is_file($candidate)) {
+        require $candidate;
+        $autoloaded = true;
+        break;
+    }
+}
+
+if (!$autoloaded) {
+    fwrite(STDERR, "QA Impact: Composer autoloader not found. Run `composer install` in the tool directory.\n");
+    exit(1);
+}
+
+// Keep this file parseable by older PHP versions so the version check above can report clearly.
+exit((new Application(toolRoot: dirname(__DIR__)))->run());

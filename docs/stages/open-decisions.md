@@ -1,0 +1,20 @@
+# Open Decisions
+
+[Plan overview](README.md)
+
+Each decision lists the recommended default. Record the final choice and its date here once it is made.
+
+| ID | Decision | Recommended default |
+|---|---|---|
+| D1 | Composer vendor name and license | An org-owned Packagist vendor (`<vendor>/qa-impact`) and **MIT**. All runtime dependencies are MIT or BSD. |
+| D2 | Tool runtime PHP floor | **Resolved (2026-11-24): `^8.3`.** Tested on 8.3, 8.4 and 8.5, with 8.6 added when it is GA. The tool runs inside Magento 2.4.7 containers and on the PHP 8.3.6 host. Code must avoid 8.4-only syntax and functions; php-cs-fixer `@PHP83Migration` and PHPStan `phpVersion` enforce this. Revisit when 8.3 reaches end of life (security support ends 2027-12-31). |
+| D3 | Install mode | **Standalone** (`create-project` or Docker), never `require --dev` inside the Magento project, to avoid Symfony and parser version conflicts. A PHAR (box) is optional in v0.2. |
+| D4 | Vendor indexing in CI | Index `vendor/` when present, reusing an existing build job's artifact. Otherwise `app/code` plus `composer.lock` only, flagged `partial` when the lock changes. Config `index.vendor: all\|xml-only\|none`, default `all`. |
+| D5 | Index cache location | `$XDG_CACHE_HOME/qa-impact/<repo-hash>`. In CI, `$CI_PROJECT_DIR/.qa-impact-cache` with a GitLab cache that only the default branch pushes. |
+| D6 | Source of the previous deployed SHA | A state file maintained by the Bash deploy script on the deploy host. Switch to GitLab Environments if deploys move into GitLab CI. |
+| D7 | Traversal limits | `max_depth=8`, `max_fanout=200`. Hitting either limit is partial and reported, and both are tuned with Stage 9 data. |
+| D8 | Status semantics | `partial` only for analysis gaps (parse failure, missing side, truncation, unowned path). Unresolved references and module-level files are reported but do not make the result partial. `--fail-on=partial` gives strict CI. |
+| D9 | Retry mechanism | GitLab `retry:exit_codes` if the self-hosted GitLab is ≥ 16.10. Otherwise a 3-attempt wrapper loop on exit 5. Confirm the GitLab version. |
+| D10 | Release gate if thresholds are missed | Ship v0.1.0 only if there are 0 silent misses. Other threshold misses ship as `v0.1.0-beta` with published metrics. |
+| D11 | Public hosting | Public GitHub repo as the canonical home, with the internal GitLab mirror running the CI template. |
+| D12 | Expectation source enforcement | Missing `expected[].source` is an **error**, because the stage requires an approved source. `qa-lead` counts as a valid source type. |

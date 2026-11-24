@@ -1,0 +1,12 @@
+# Development/CI image for the QA Impact tool itself.
+#   docker build -f docker/Dockerfile.dev --build-arg PHP_VERSION=8.3 -t qa-impact-dev:8.3 .
+ARG PHP_VERSION=8.3
+FROM composer:2 AS composer
+FROM php:${PHP_VERSION}-cli
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git unzip \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+ENV COMPOSER_HOME=/tmp/composer HOME=/tmp
+WORKDIR /app

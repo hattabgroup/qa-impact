@@ -1,0 +1,45 @@
+# Stage 10: Open-source release
+
+**Status:** Planned  
+[← Stage 9](stage-09-validation.md) · [Plan overview](README.md)
+
+**Objective.** An external engineer can install the tool, run it on public synthetic data, and report inaccuracies with a minimal reproducer.
+
+**Dependencies.** S9.
+
+**Owner.** Eng A, with the CI engineer. **Estimate:** 4–6 days.
+
+| ID | Task |
+|---|---|
+| 10.1 | `LICENSE` (MIT, D1). A `composer licenses --no-dev` check in CI against an allowlist of MIT, BSD-2/3, Apache-2.0 and ISC. No Magento source in the repo. |
+| 10.2 | `examples/acme-shop/build.sh` deterministically builds a synthetic Magento-shaped Git repo, with tags `v1` and `v2` and the S5–S7 fixtures. A published mirror `qa-impact-example-acme` exists for cloning. |
+| 10.3 | Compatibility matrix in `docs/support-matrix.md`.<br>• Tool runtime: PHP 8.3, 8.4 and 8.5 run in the tool's CI; 8.6 is added once it is GA and green.<br>• Target Magento: 2.4.7, 2.4.8 and 2.4.9, by XML/PHP fixture conformance.<br>• PHP and Magento combinations are cross-checked against Adobe's official system requirements on the release date. |
+| 10.4 | `docs/install.md`, `CONTRIBUTING.md` (fixture-first bug fixes, ADRs, CS/PHPStan) and `CHANGELOG.md` (Keep a Changelog) |
+| 10.5 | `.github/ISSUE_TEMPLATE/inaccurate-finding.yml` and `docs/reporting-inaccurate-findings.md` |
+| 10.6 | Tag `v0.1.0`, publish to Packagist, and publish the Docker image |
+
+**Acceptance run** (clean environment, about 10 minutes):
+```
+docker run --rm -it php:8.4-cli bash
+apt-get update && apt-get install -y git unzip && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+composer create-project <vendor>/qa-impact /opt/qa-impact 0.1.0 --no-dev
+/opt/qa-impact/bin/qa-impact --version                        # → QA Impact 0.1.0
+git clone https://<host>/qa-impact-example-acme /tmp/acme
+/opt/qa-impact/bin/qa-impact analyze --repo=/tmp/acme --base=v1 --head=v2 --out=/tmp/out ; echo $?   # → 0
+diff <(jq -S 'del(.run)' /tmp/out/qa-impact.json) <(jq -S 'del(.run)' /tmp/acme/expected/qa-impact.json)  # → no output
+```
+The expected report contains 1 matched scenario, 2 uncovered entry points with questions, and 1 unresolved reference.
+
+**Reporting an inaccurate finding**
+1. Run `analyze … --debug-bundle`. It writes `bundle.zip` containing the JSON, the resolved config, the tool and adapter versions, the PHP and git versions, and the finding IDs. Source code is excluded unless `--include-sources` is passed.
+2. Run `qa-impact repro:init <dir>`, which scaffolds a 2-commit synthetic repo with the right module layout.
+3. Reproduce the finding with the fewest synthetic files.
+4. File the issue template with the finding ID, expected versus actual, the bundle (without proprietary code), and a link to or tarball of the reproducer.
+
+Maintainers turn accepted reports into a fixture under `tests/Fixtures/`.
+
+**Negative test.** `composer create-project` on PHP 8.2 fails the platform check, and `bin/qa-impact` on PHP 8.2 prints "requires PHP 8.3 or newer" and exits 2. This is documented.
+
+**Definition of done.**
+- An engineer outside the team completes the acceptance run unaided.
+- The license check is green, and the tag and Packagist release are published.
