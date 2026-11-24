@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace QaImpact\Config;
 
 use QaImpact\Exception\InvalidInputException;
-use Symfony\Component\Process\Exception\ProcessStartFailedException;
-use Symfony\Component\Process\Process;
+use QaImpact\Git\GitRunner;
 
 /**
  * The Git repository being analysed. It is always resolved from an explicit
@@ -31,17 +30,9 @@ final readonly class TargetRepository
             throw self::notFound($path);
         }
 
-        $process = new Process(['git', '-C', $real, 'rev-parse', '--show-toplevel'], env: ['LC_ALL' => 'C', 'GIT_CONFIG_NOSYSTEM' => '1']);
-        $process->setTimeout(30);
-
-        try {
-            $process->run();
-        } catch (ProcessStartFailedException $e) {
-            throw new InvalidInputException('The git executable could not be started. Install Git and make sure it is on PATH.', $e);
-        }
-
-        $root = trim($process->getOutput());
-        if (!$process->isSuccessful() || '' === $root) {
+        $result = (new GitRunner($real, 30.0))->run(['rev-parse', '--show-toplevel']);
+        $root = trim($result->stdout);
+        if (!$result->isSuccessful() || '' === $root) {
             throw self::notFound($path);
         }
 

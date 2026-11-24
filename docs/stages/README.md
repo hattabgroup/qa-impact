@@ -22,7 +22,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | Stage | Title | Document | Status |
 |---|---|---|---|
 | 1 | Package and CLI foundation | [stage-01-package-cli-foundation.md](stage-01-package-cli-foundation.md) | Done |
-| 2 | Git change detection | [stage-02-git-change-detection.md](stage-02-git-change-detection.md) | Planned |
+| 2 | Git change detection | [stage-02-git-change-detection.md](stage-02-git-change-detection.md) | Done |
 | 3 | PHP symbol and reference analysis | [stage-03-php-symbol-analysis.md](stage-03-php-symbol-analysis.md) | Planned |
 | 4 | Repository and dependency index | [stage-04-dependency-index.md](stage-04-dependency-index.md) | Planned |
 | 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Planned |
@@ -122,8 +122,9 @@ qa-impact/
 │   ├── Cli/Command/{TargetCommand,ConfigDumpCommand}.php   [S1]
 │   ├── Config/{ConfigLoader,ConfigSchema,Config,TargetRepository}.php   [S1]
 │   ├── Exception/{QaImpactException,InvalidInputException}.php      [S1]
-│   ├── Git/{GitRunner,RevisionResolver,DiffParser,BlobReader}.php   [S2]
-│   ├── Change/{ChangeSet,FileChange,LineRange,ChangeType}.php       [S2]
+│   ├── Git/{GitRunner,RevisionResolver,DiffParser,ChangeDetector,BlobReader}.php   [S2]
+│   ├── Change/{ChangeSet,FileChange,Hunk,LineRange,Revision,ChangeStatus}.php      [S2]
+│   ├── Support/Json.php                             [S2]
 │   ├── Cli/Command/ChangesCommand.php              [S2]
 │   ├── Model/{SymbolId,SourceLocation,Evidence,Strength}.php        [S3]
 │   ├── Php/{ParserFactory,SymbolExtractor,ReferenceExtractor,
@@ -173,6 +174,6 @@ Two engineers work in parallel from week 3. Eng B starts the S5 XML readers on t
 |---|---|---|
 | QI-001 ✅ | Composer skeleton, `bin/qa-impact`, `Application` with version and help, `ExitCode` enum, CI for the tool repo (1.1–1.3, 1.6) | In fresh `php:8.3-cli`, `php:8.4-cli` and `php:8.5-cli` containers, `composer install && bin/qa-impact --version` prints exactly `QA Impact 0.1.0-dev` and exits 0. `bin/qa-impact list` exits 0. PHPStan level 8 is clean. |
 | QI-002 ✅ | `TargetRepository`, `ConfigLoader` (precedence and cache dir outside the target), `config:dump` (1.4–1.5) | A PHPUnit test sets a key in yml, env and flag, and `config:dump` shows the flag value with source `flag`. `--repo=/nonexistent` exits 2 with the documented message. Running from inside the tool dir with `--repo=<tmp repo>` resolves to the tmp repo. |
-| QI-003 | `TempGitRepo` test helper, `GitRunner`, `RevisionResolver` (2.1, 2.2, 2.6) | Tests create a repo with 3 commits and resolve `HEAD~1` to a 40-char SHA. An unknown ref exits 2. `--mr` on a `--depth=1` clone without the merge base exits 4. |
-| QI-004 | `DiffParser` and the `ChangeSet` model (2.3) | Fixture repos produce the exact expected ChangeSet JSON for add, edit, delete, rename+edit (similarity ≥ 50), binary and empty. Unicode and space paths round-trip. |
-| QI-005 | `BlobReader` and the `changes` command with JSON and text output (2.4, 2.5) | `bin/qa-impact changes --repo=<tmp> --base=v1 --head=v2 --format=json` equals the golden file byte for byte across 3 runs. The working tree and the index of the target repo are unchanged afterwards (`git status --porcelain` is empty, and `.git/index` mtime is unchanged). |
+| QI-003 ✅ | `TempGitRepo` test helper, `GitRunner`, `RevisionResolver` (2.1, 2.2, 2.6) | Tests create a repo with 3 commits and resolve `HEAD~1` to a 40-char SHA. An unknown ref exits 2. `--mr` on a `--depth=1` clone without the merge base exits 4. |
+| QI-004 ✅ | `DiffParser` and the `ChangeSet` model (2.3) | Fixture repos produce the exact expected ChangeSet JSON for add, edit, delete, rename+edit (similarity ≥ 50), binary and empty. Unicode and space paths round-trip. |
+| QI-005 ✅ | `BlobReader` and the `changes` command with JSON and text output (2.4, 2.5) | `bin/qa-impact changes --repo=<tmp> --base=v1 --head=v2 --format=json` equals the golden file byte for byte across 3 runs. The working tree and the index of the target repo are unchanged afterwards (`git status --porcelain` is empty, and `.git/index` mtime is unchanged). |

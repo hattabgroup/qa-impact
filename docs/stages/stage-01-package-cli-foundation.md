@@ -140,6 +140,5 @@ QA Impact requires PHP 8.3 or newer; you are running 8.2.36.
 
 - **pdo_sqlite on hosts:** Composer's platform check verifies only the PHP version, not extensions. A host without `pdo_sqlite` (such as the current dev host) still runs Stage 1–3 commands. Before Stage 4, install it (`apt install php8.3-sqlite3`) and add a clear runtime check for it.
 
-- New commands extend `TargetCommand` and call `loadConfig()`. Throw `InvalidInputException` for exit 2, and add `HistoryUnavailableException` (exit 4) alongside it.
-- `tests/Support/TempDirectory` grows into the `TempGitRepo` commit builder (task 2.6).
-- `TargetRepository` already runs git through `symfony/process` with `LC_ALL=C` and `GIT_CONFIG_NOSYSTEM=1`. Move that into `GitRunner` (task 2.1).
+- New commands extend `TargetCommand` and call `loadConfig()`. Throw `InvalidInputException` for exit 2.
+- These notes were applied in Stage 2: `HistoryUnavailableException` was added, `TempGitRepo` was built, and `TargetRepository` now runs git through `GitRunner`. `GIT_CONFIG_NOSYSTEM` was dropped; see the Stage 2 deviations.

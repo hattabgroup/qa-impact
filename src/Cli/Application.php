@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Cli;
 
+use QaImpact\Cli\Command\ChangesCommand;
 use QaImpact\Cli\Command\ConfigDumpCommand;
 use QaImpact\Config\ConfigLoader;
 use QaImpact\Exception\InvalidInputException;
@@ -32,6 +33,7 @@ final class Application extends ConsoleApplication
         $loader = new ConfigLoader($toolRoot);
         $this->addCommands([
             new ConfigDumpCommand($loader),
+            new ChangesCommand($loader),
         ]);
     }
 

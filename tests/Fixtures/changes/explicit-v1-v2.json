@@ -1,0 +1,121 @@
+{
+    "format_version": 1,
+    "mode": "explicit",
+    "base": {
+        "ref": "v1",
+        "commit": "948bd846417212aa49c98fcfc741108017e57024"
+    },
+    "head": {
+        "ref": "v2",
+        "commit": "29a845395d38e90679ba427ea6eeb71220d38049"
+    },
+    "target": null,
+    "shallow": false,
+    "warnings": [],
+    "files": [
+        {
+            "status": "M",
+            "old_path": "README.md",
+            "new_path": "README.md",
+            "kind": "file",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_blob": "f9b1db40fa95934b4295e64f121b27e5d888d246",
+            "new_blob": "88da16cd079b58164de900579cc629f782c692c9",
+            "similarity": null,
+            "binary": false,
+            "unsupported": false,
+            "added_lines": 2,
+            "deleted_lines": 0,
+            "old_ranges": [],
+            "new_ranges": [
+                [4,5]
+            ],
+            "hunks": [
+                [3,0,4,2]
+            ]
+        },
+        {
+            "status": "A",
+            "old_path": null,
+            "new_path": "assets/logo.png",
+            "kind": "file",
+            "old_mode": null,
+            "new_mode": "100644",
+            "old_blob": null,
+            "new_blob": "a6a3e7f3bad02f24f974be4ecd3e7b95afcfa21e",
+            "similarity": null,
+            "binary": true,
+            "unsupported": false,
+            "added_lines": null,
+            "deleted_lines": null,
+            "old_ranges": [],
+            "new_ranges": [],
+            "hunks": []
+        },
+        {
+            "status": "D",
+            "old_path": "obsolete.txt",
+            "new_path": null,
+            "kind": "file",
+            "old_mode": "100644",
+            "new_mode": null,
+            "old_blob": "10b961ad963604811a8842ba7da40feb9c077580",
+            "new_blob": null,
+            "similarity": null,
+            "binary": false,
+            "unsupported": false,
+            "added_lines": 0,
+            "deleted_lines": 1,
+            "old_ranges": [
+                [1,1]
+            ],
+            "new_ranges": [],
+            "hunks": [
+                [1,1,0,0]
+            ]
+        },
+        {
+            "status": "R",
+            "old_path": "src/Price.php",
+            "new_path": "src/Pricing/Price.php",
+            "kind": "file",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_blob": "732ef6142646718cab7989bde7bcd7e7229db826",
+            "new_blob": "94ef30c3afcd1aa3fc5038ac132f7f835b31542d",
+            "similarity": 93,
+            "binary": false,
+            "unsupported": false,
+            "added_lines": 1,
+            "deleted_lines": 1,
+            "old_ranges": [
+                [15,15]
+            ],
+            "new_ranges": [
+                [15,15]
+            ],
+            "hunks": [
+                [15,1,15,1]
+            ]
+        },
+        {
+            "status": "R",
+            "old_path": "src/Legacy/Helper.php",
+            "new_path": "src/Support/Helper.php",
+            "kind": "file",
+            "old_mode": "100644",
+            "new_mode": "100644",
+            "old_blob": "0b5e3238acc19c5e4837ce80b933c76961823350",
+            "new_blob": "0b5e3238acc19c5e4837ce80b933c76961823350",
+            "similarity": 100,
+            "binary": false,
+            "unsupported": false,
+            "added_lines": 0,
+            "deleted_lines": 0,
+            "old_ranges": [],
+            "new_ranges": [],
+            "hunks": []
+        }
+    ]
+}
