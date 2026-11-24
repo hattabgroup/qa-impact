@@ -6,6 +6,9 @@ namespace QaImpact\Cli;
 
 use QaImpact\Cli\Command\ChangesCommand;
 use QaImpact\Cli\Command\ConfigDumpCommand;
+use QaImpact\Cli\Command\SymbolsChangedCommand;
+use QaImpact\Cli\Command\SymbolsFileCommand;
+use QaImpact\Cli\Command\SymbolsScanCommand;
 use QaImpact\Config\ConfigLoader;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Exception\QaImpactException;
@@ -34,6 +37,9 @@ final class Application extends ConsoleApplication
         $this->addCommands([
             new ConfigDumpCommand($loader),
             new ChangesCommand($loader),
+            new SymbolsChangedCommand($loader),
+            new SymbolsFileCommand($loader),
+            new SymbolsScanCommand($loader),
         ]);
     }
 

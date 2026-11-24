@@ -9,6 +9,7 @@
         "ext-dom": "*",
         "ext-libxml": "*",
         "ext-pdo_sqlite": "*",
+        "nikic/php-parser": "^5.7",
         "symfony/console": "^7.4 || ^8.0",
         "symfony/process": "^7.4 || ^8.0",
         "symfony/yaml": "^7.4 || ^8.0"

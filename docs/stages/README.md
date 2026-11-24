@@ -23,7 +23,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 |---|---|---|---|
 | 1 | Package and CLI foundation | [stage-01-package-cli-foundation.md](stage-01-package-cli-foundation.md) | Done |
 | 2 | Git change detection | [stage-02-git-change-detection.md](stage-02-git-change-detection.md) | Done |
-| 3 | PHP symbol and reference analysis | [stage-03-php-symbol-analysis.md](stage-03-php-symbol-analysis.md) | Planned |
+| 3 | PHP symbol and reference analysis | [stage-03-php-symbol-analysis.md](stage-03-php-symbol-analysis.md) | Done |
 | 4 | Repository and dependency index | [stage-04-dependency-index.md](stage-04-dependency-index.md) | Planned |
 | 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Planned |
 | 6 | Change impact analysis | [stage-06-impact-analysis.md](stage-06-impact-analysis.md) | Planned |
@@ -126,9 +126,9 @@ qa-impact/
 │   ├── Change/{ChangeSet,FileChange,Hunk,LineRange,Revision,ChangeStatus}.php      [S2]
 │   ├── Support/Json.php                             [S2]
 │   ├── Cli/Command/ChangesCommand.php              [S2]
-│   ├── Model/{SymbolId,SourceLocation,Evidence,Strength}.php        [S3]
-│   ├── Php/{ParserFactory,SymbolExtractor,ReferenceExtractor,
-│   │        TypeScope,ChangedSymbolMapper}.php      [S3]
+│   ├── Model/{SourceLocation,Strength}.php          [S3]
+│   ├── Php/{PhpFileAnalyzer,ChangedSymbolMapper,SymbolId,Symbol,Reference,…}.php   [S3]
+│   ├── Php/Internal/{SymbolCollector,ReferenceCollector,TypeResolver,TokenHasher}.php [S3]
 │   ├── Index/{schema.sql,Migrator,IndexBuilder,SnapshotStore,
 │   │          IndexReader,BuildLock,CanonicalDump}.php              [S4]
 │   ├── Adapter/{FrameworkAdapter,AdapterRegistry}.php               [S5]

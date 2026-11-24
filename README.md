@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
 
-> **Status:** early development. Stages 1–2 of 10 are complete: a runnable CLI, configuration loading, and Git change detection (`qa-impact changes`). See [docs/stages/](docs/stages/README.md) for the staged plan.
+> **Status:** early development. Stages 1–3 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`) and PHP symbol analysis (`qa-impact symbols:changed`). See [docs/stages/](docs/stages/README.md) for the staged plan.
 
 ## Requirements
 
@@ -25,6 +25,8 @@ Install QA Impact **standalone**, not as a `require-dev` dependency of the proje
 bin/qa-impact config:dump --repo=/path/to/your/project
 bin/qa-impact changes --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0
 bin/qa-impact changes --repo=/path/to/your/project --mr --target=origin/main --format=json
+bin/qa-impact symbols:changed --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0
+bin/qa-impact symbols:file app/code/Acme/Shop/Model/Cart.php --repo=/path/to/your/project --rev=HEAD
 ```
 
 The target repository is only read. Nothing is checked out, fetched or written.

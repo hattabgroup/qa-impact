@@ -6,31 +6,21 @@ namespace QaImpact\Cli\Command;
 
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\ChangeStatus;
-use QaImpact\Change\ComparisonMode;
 use QaImpact\Change\FileChange;
 use QaImpact\Change\LineRange;
 use QaImpact\Cli\ExitCode;
-use QaImpact\Exception\InvalidInputException;
-use QaImpact\Git\ChangeDetector;
 use QaImpact\Support\Json;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'changes', description: 'List the files and line ranges that changed between two revisions')]
-final class ChangesCommand extends TargetCommand
+final class ChangesCommand extends ComparisonCommand
 {
     protected function configure(): void
     {
         parent::configure();
-        $this
-            ->addOption('base', 'b', InputOption::VALUE_REQUIRED, 'Base revision (explicit pair mode)')
-            ->addOption('head', null, InputOption::VALUE_REQUIRED, 'Head revision', 'HEAD')
-            ->addOption('mr', null, InputOption::VALUE_NONE, 'Merge-request mode: compare the merge base of --target and --head with --head')
-            ->addOption('target', 't', InputOption::VALUE_REQUIRED, 'Target branch or revision (merge-request mode)')
-            ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: text or json', 'text');
         $this->setHelp(<<<'HELP'
             Explicit pair: the tree of --base against the tree of --head (git diff A B).
               <info>qa-impact changes --repo=. --base=v1.2.0 --head=v1.3.0</info>
@@ -49,32 +39,8 @@ final class ChangesCommand extends TargetCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $format = $this->stringOption($input, 'format') ?? 'text';
-        if (!\in_array($format, ['text', 'json'], true)) {
-            throw new InvalidInputException(\sprintf('Unsupported --format "%s"; use text or json.', $format));
-        }
-
-        $base = $this->stringOption($input, 'base');
-        $target = $this->stringOption($input, 'target');
-        $head = $this->stringOption($input, 'head') ?? 'HEAD';
-        $mr = true === $input->getOption('mr');
-
-        if ($mr && null !== $base) {
-            throw new InvalidInputException('--base cannot be combined with --mr; the merge base is computed from --target and --head.');
-        }
-        if ($mr && null === $target) {
-            throw new InvalidInputException('--mr requires --target (the branch the merge request goes into).');
-        }
-        if (!$mr && null !== $target) {
-            throw new InvalidInputException('--target is only used with --mr.');
-        }
-        if (!$mr && null === $base) {
-            throw new InvalidInputException('Pass --base=<revision> (explicit pair) or --mr --target=<branch> (merge request).');
-        }
-
-        $config = $this->loadConfig($input);
-        $detector = ChangeDetector::forRepository($config->repository->root);
-        $changes = $mr ? $detector->mergeRequest($target, $head) : $detector->explicit($base, $head);
+        $format = $this->format($input);
+        $changes = $this->detectChanges($input, $this->loadConfig($input));
 
         if ('json' === $format) {
             $output->write(Json::encode($changes), false, OutputInterface::OUTPUT_RAW);
@@ -87,11 +53,7 @@ final class ChangesCommand extends TargetCommand
 
     private function writeText(ChangeSet $changes, OutputInterface $output): void
     {
-        $header = \sprintf('Comparing %s (%s) .. %s (%s)  [%s', $changes->base->ref, $changes->base->short(), $changes->head->ref, $changes->head->short(), $changes->mode->value);
-        if (ComparisonMode::MergeRequest === $changes->mode && null !== $changes->target) {
-            $header .= \sprintf(', target %s (%s)', $changes->target->ref, $changes->target->short());
-        }
-        $output->writeln(OutputFormatter::escape($header . ']'));
+        $this->writeHeader($changes, $output);
 
         $count = \count($changes->files);
         $output->writeln(0 === $count ? 'No changes.' : \sprintf('%d file%s changed', $count, 1 === $count ? '' : 's'));
@@ -145,9 +107,4 @@ final class ChangesCommand extends TargetCommand
         return implode(',', array_map(strval(...), $ranges));
     }
 
-    /** Escapes control characters (e.g. TAB, newline) that are legal in Git paths. */
-    private function printable(string $path): string
-    {
-        return addcslashes($path, "\0..\37\177");
-    }
 }

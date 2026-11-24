@@ -1,0 +1,562 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Php\Internal;
+
+use PhpParser\Comment\Doc;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt;
+use PhpParser\NodeVisitorAbstract;
+use QaImpact\Model\Strength;
+use QaImpact\Php\Reference;
+use QaImpact\Php\ReferenceKind;
+use QaImpact\Php\SymbolId;
+use QaImpact\Php\UnresolvedReason;
+use QaImpact\Php\UnresolvedReference;
+
+/**
+ * Extracts references from method and function bodies with a light, flow-insensitive type scope:
+ *
+ *   - `$this->m()`, `self::m()`, `parent::m()`, `X::m()`, `new X`, `X::CONST`, `f()`  → proven
+ *   - `$this->prop->m()` via typed / promoted / @var-documented properties (Magento DI)  → inferred
+ *   - `$x->m()` via typed parameters, `@param`, `$x = new X`, inline `@var`              → inferred
+ *   - `static::m()` (late static binding), `$this->m()` inside a trait                   → inferred
+ *
+ * Anything else is recorded as an UnresolvedReference with a reason, never dropped silently.
+ *
+ * @internal
+ */
+final class ReferenceCollector extends NodeVisitorAbstract
+{
+    private const int MAX_EXPRESSION_LENGTH = 120;
+
+    /** @var list<Reference> */
+    private array $references = [];
+
+    /** @var list<UnresolvedReference> */
+    private array $unresolved = [];
+
+    /** @var array<string, true> */
+    private array $seen = [];
+
+    /** @var list<ClassContext> */
+    private array $classes = [];
+
+    /** @var array<int, SymbolId> enclosing symbol for the code being visited (the file at the bottom) */
+    private array $sources;
+
+    /** @var array<int, array<string, list<string>>> variable name → class FQNs, one scope per function */
+    private array $scopes = [[]];
+
+    /** @var list<bool> whether each FunctionLike pushed a source symbol */
+    private array $pushedSource = [];
+
+    public function __construct(
+        private readonly TypeResolver $types,
+        private readonly string $code,
+        string $path,
+    ) {
+        $this->sources = [SymbolId::file($path)];
+    }
+
+    /**
+     * @return list<Reference>
+     */
+    public function references(): array
+    {
+        return $this->references;
+    }
+
+    /**
+     * @return list<UnresolvedReference>
+     */
+    public function unresolved(): array
+    {
+        return $this->unresolved;
+    }
+
+    public function enterNode(Node $node): null
+    {
+        if ($node instanceof Stmt\ClassLike) {
+            $this->enterClassLike($node);
+        } elseif ($node instanceof Stmt\ClassMethod || $node instanceof Stmt\Function_) {
+            $this->enterFunction($node);
+        } elseif ($node instanceof Expr\Closure) {
+            $this->enterClosure($node);
+        } elseif ($node instanceof Expr\ArrowFunction) {
+            $this->enterArrowFunction($node);
+        } elseif ($node instanceof Stmt\TraitUse) {
+            $this->traitUse($node);
+        } elseif ($node instanceof Expr\Assign) {
+            $this->assign($node);
+        } elseif ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) {
+            $this->methodCall($node);
+        } elseif ($node instanceof Expr\StaticCall) {
+            $this->staticCall($node);
+        } elseif ($node instanceof Expr\New_) {
+            $this->newExpression($node);
+        } elseif ($node instanceof Expr\FuncCall) {
+            $this->functionCall($node);
+        } elseif ($node instanceof Expr\ClassConstFetch) {
+            $this->constFetch($node);
+        }
+
+        if ($node instanceof Stmt && !$node instanceof Stmt\ClassLike && !$node instanceof Stmt\ClassMethod && !$node instanceof Stmt\Function_) {
+            $this->inlineVarDocs($node);
+        }
+
+        return null;
+    }
+
+    public function leaveNode(Node $node): null
+    {
+        if ($node instanceof Stmt\ClassLike) {
+            array_pop($this->classes);
+        } elseif ($node instanceof Node\FunctionLike) {
+            array_pop($this->scopes);
+            if (array_pop($this->pushedSource) ?? false) {
+                array_pop($this->sources);
+            }
+        }
+
+        return null;
+    }
+
+    // --- declarations -----------------------------------------------------------------------
+
+    private function enterClassLike(Stmt\ClassLike $node): void
+    {
+        $fqn = null === $node->name ? null : ($node->namespacedName?->toString() ?? $node->name->toString());
+        $parent = $node instanceof Stmt\Class_ && null !== $node->extends ? $node->extends->toString() : null;
+        $context = new ClassContext($fqn, $parent, $node instanceof Stmt\Trait_);
+        $this->classes[] = $context;
+
+        foreach ($node->stmts as $stmt) {
+            if ($stmt instanceof Stmt\ClassMethod) {
+                $context->methods[$stmt->name->toLowerString()] = true;
+                $context->returnTypes[$stmt->name->toLowerString()] = $this->types->fromNode($stmt->returnType, $fqn, $parent)
+                    ?: $this->docTypes($stmt->getDocComment(), 'return', null, $fqn, $parent);
+                if ('__construct' === $stmt->name->toLowerString()) {
+                    foreach ($stmt->params as $param) {
+                        if (0 !== $param->flags && $param->var instanceof Expr\Variable && \is_string($param->var->name)) {
+                            $context->propertyTypes[$param->var->name] = $this->types->fromNode($param->type, $fqn, $parent)
+                                ?: $this->docTypes($stmt->getDocComment(), 'param', $param->var->name, $fqn, $parent);
+                        }
+                    }
+                }
+            } elseif ($stmt instanceof Stmt\Property) {
+                foreach ($stmt->props as $prop) {
+                    $context->propertyTypes[$prop->name->toString()] = $this->types->fromNode($stmt->type, $fqn, $parent)
+                        ?: $this->docTypes($stmt->getDocComment(), 'var', null, $fqn, $parent);
+                }
+            }
+        }
+
+        if (null === $fqn) {
+            return;
+        }
+        $source = SymbolId::classLike($fqn);
+        $line = $node->getStartLine();
+        if ($node instanceof Stmt\Class_) {
+            if (null !== $node->extends) {
+                $this->addReference($source, SymbolId::classLike($node->extends->toString()), ReferenceKind::Extends, Strength::Proven, $line);
+            }
+            foreach ($node->implements as $interface) {
+                $this->addReference($source, SymbolId::classLike($interface->toString()), ReferenceKind::Implements, Strength::Proven, $line);
+            }
+        } elseif ($node instanceof Stmt\Interface_) {
+            foreach ($node->extends as $interface) {
+                $this->addReference($source, SymbolId::classLike($interface->toString()), ReferenceKind::Extends, Strength::Proven, $line);
+            }
+        } elseif ($node instanceof Stmt\Enum_) {
+            foreach ($node->implements as $interface) {
+                $this->addReference($source, SymbolId::classLike($interface->toString()), ReferenceKind::Implements, Strength::Proven, $line);
+            }
+        }
+    }
+
+    private function traitUse(Stmt\TraitUse $node): void
+    {
+        $class = $this->currentClass();
+        if (null === $class?->fqn) {
+            return;
+        }
+        foreach ($node->traits as $trait) {
+            $this->addReference(SymbolId::classLike($class->fqn), SymbolId::classLike($trait->toString()), ReferenceKind::UsesTrait, Strength::Proven, $node->getStartLine());
+        }
+    }
+
+    private function enterFunction(Stmt\ClassMethod|Stmt\Function_ $node): void
+    {
+        $class = $this->currentClass();
+        $pushed = false;
+        if ($node instanceof Stmt\Function_) {
+            $this->sources[] = SymbolId::function($node->namespacedName?->toString() ?? $node->name->toString());
+            $pushed = true;
+        } elseif (null !== $class?->fqn) {
+            $this->sources[] = SymbolId::method($class->fqn, $node->name->toString());
+            $pushed = true;
+        } // methods of anonymous classes stay attributed to the enclosing symbol
+
+        $this->pushedSource[] = $pushed;
+        $this->scopes[] = $this->paramScope($node, []);
+    }
+
+    private function enterClosure(Expr\Closure $node): void
+    {
+        $parent = $this->scope();
+        $inherited = [];
+        foreach ($node->uses as $use) {
+            if (\is_string($use->var->name) && isset($parent[$use->var->name])) {
+                $inherited[$use->var->name] = $parent[$use->var->name];
+            }
+        }
+        $this->pushedSource[] = false;
+        $this->scopes[] = $this->paramScope($node, $inherited);
+    }
+
+    private function enterArrowFunction(Expr\ArrowFunction $node): void
+    {
+        $this->pushedSource[] = false;
+        $this->scopes[] = $this->paramScope($node, $this->scope());
+    }
+
+    /**
+     * @param array<string, list<string>> $scope
+     *
+     * @return array<string, list<string>>
+     */
+    private function paramScope(Node\FunctionLike $node, array $scope): array
+    {
+        $class = $this->currentClass();
+        $doc = $node instanceof Stmt\ClassMethod || $node instanceof Stmt\Function_ ? $node->getDocComment() : null;
+        foreach ($node->getParams() as $param) {
+            if ($param->var instanceof Expr\Variable && \is_string($param->var->name)) {
+                $types = $this->types->fromNode($param->type, $class?->fqn, $class?->parent)
+                    ?: $this->docTypes($doc, 'param', $param->var->name, $class?->fqn, $class?->parent);
+                if ([] !== $types) {
+                    $scope[$param->var->name] = $types;
+                }
+            }
+        }
+
+        return $scope;
+    }
+
+    // --- type tracking ----------------------------------------------------------------------
+
+    private function assign(Expr\Assign $node): void
+    {
+        if (!$node->var instanceof Expr\Variable || !\is_string($node->var->name)) {
+            return;
+        }
+        [$types] = $this->typeOf($node->expr);
+        if ([] !== $types) {
+            $this->setVariableType($node->var->name, $types);
+        }
+    }
+
+    /** `/** @var Foo $foo *\/` in front of a statement types `$foo` from here on. */
+    private function inlineVarDocs(Stmt $node): void
+    {
+        $doc = $node->getDocComment();
+        if (null === $doc || [] === $this->scopes || !str_contains($doc->getText(), '@var')) {
+            return;
+        }
+        $class = $this->currentClass();
+        preg_match_all('/@var\s+(?<type>[^\s$]+)\s+\$(?<var>\w+)/', $doc->getText(), $matches, \PREG_SET_ORDER);
+        foreach ($matches as $m) {
+            $types = $this->types->fromDocType($m['type'], $class?->fqn, $class?->parent);
+            if ([] !== $types) {
+                $this->setVariableType($m['var'], $types);
+            }
+        }
+    }
+
+    /**
+     * The class types an expression evaluates to, as far as this file can tell.
+     *
+     * @return array{list<string>, Strength, ?string, UnresolvedReason} types, strength, explanation, reason when empty
+     */
+    private function typeOf(Expr $expr): array
+    {
+        $class = $this->currentClass();
+
+        if ($expr instanceof Expr\Variable && 'this' === $expr->name) {
+            if (null === $class) {
+                return [[], Strength::Inferred, null, UnresolvedReason::UnknownReceiverType];
+            }
+            if (null === $class->fqn) {
+                return [[], Strength::Inferred, null, UnresolvedReason::AnonymousClass];
+            }
+
+            return $class->isTrait
+                ? [[$class->fqn], Strength::Inferred, '$this inside trait', UnresolvedReason::UnknownReceiverType]
+                : [[$class->fqn], Strength::Proven, null, UnresolvedReason::UnknownReceiverType];
+        }
+
+        if ($expr instanceof Expr\Variable && \is_string($expr->name)) {
+            return [$this->scope()[$expr->name] ?? [], Strength::Inferred, 'variable $' . $expr->name, UnresolvedReason::UnknownReceiverType];
+        }
+
+        if (($expr instanceof Expr\PropertyFetch || $expr instanceof Expr\NullsafePropertyFetch)
+            && $expr->var instanceof Expr\Variable && 'this' === $expr->var->name && $expr->name instanceof Identifier) {
+            if (null !== $class && null === $class->fqn) {
+                return [[], Strength::Inferred, null, UnresolvedReason::AnonymousClass];
+            }
+
+            return [$class?->propertyTypes[$expr->name->toString()] ?? [], Strength::Inferred, 'property $' . $expr->name->toString(), UnresolvedReason::UnknownReceiverType];
+        }
+
+        if ($expr instanceof Expr\MethodCall && $expr->var instanceof Expr\Variable && 'this' === $expr->var->name
+            && $expr->name instanceof Identifier && null !== $class?->fqn) {
+            return [$class->returnTypes[$expr->name->toLowerString()] ?? [], Strength::Inferred, 'return type of ' . $expr->name->toString() . '()', UnresolvedReason::UnknownReceiverType];
+        }
+
+        if ($expr instanceof Expr\New_ && $expr->class instanceof Name) {
+            return [$this->className($expr->class) ?? [], Strength::Proven, null, UnresolvedReason::UnknownReceiverType];
+        }
+
+        return [[], Strength::Inferred, null, UnresolvedReason::UnknownReceiverType];
+    }
+
+    // --- references -------------------------------------------------------------------------
+
+    private function methodCall(Expr\MethodCall|Expr\NullsafeMethodCall $node): void
+    {
+        if (!$node->name instanceof Identifier) {
+            $this->addUnresolved(UnresolvedReason::DynamicMethodName, $node, null);
+
+            return;
+        }
+        $method = $node->name->toString();
+        $line = $node->name->getStartLine();
+        [$types, $strength, $via, $reason] = $this->typeOf($node->var);
+
+        if (1 === \count($types)) {
+            $class = $this->currentClass();
+            $isThis = $node->var instanceof Expr\Variable && 'this' === $node->var->name;
+            if ($isThis && null !== $class && $class->handlesMagicCalls($method)) {
+                $this->addUnresolved(UnresolvedReason::MagicCall, $node, $method, $types);
+
+                return;
+            }
+            $this->addReference($this->source(), SymbolId::method($types[0], $method), ReferenceKind::Call, $strength, $line, $via);
+
+            return;
+        }
+
+        if (\count($types) > 1) {
+            $this->addUnresolved(UnresolvedReason::UnionReceiverType, $node, $method, $types);
+
+            return;
+        }
+
+        $this->addUnresolved($reason, $node, $method);
+    }
+
+    private function staticCall(Expr\StaticCall $node): void
+    {
+        if (!$node->name instanceof Identifier) {
+            $this->addUnresolved(UnresolvedReason::DynamicMethodName, $node, null);
+
+            return;
+        }
+        if (!$node->class instanceof Name) {
+            $this->addUnresolved(UnresolvedReason::VariableClass, $node, $node->name->toString());
+
+            return;
+        }
+        $classes = $this->className($node->class);
+        if (null === $classes || [] === $classes) {
+            $this->addUnresolved(null === $classes ? UnresolvedReason::AnonymousClass : UnresolvedReason::UnknownReceiverType, $node, $node->name->toString());
+
+            return;
+        }
+        $isStatic = 'static' === $node->class->toLowerString();
+        $this->addReference(
+            $this->source(),
+            SymbolId::method($classes[0], $node->name->toString()),
+            ReferenceKind::StaticCall,
+            $isStatic ? Strength::Inferred : Strength::Proven,
+            $node->name->getStartLine(),
+            $isStatic ? 'late static binding' : null,
+        );
+    }
+
+    private function newExpression(Expr\New_ $node): void
+    {
+        if ($node->class instanceof Stmt\Class_) {
+            return; // anonymous class: its members are analysed in place
+        }
+        if (!$node->class instanceof Name) {
+            $this->addUnresolved(UnresolvedReason::VariableClass, $node, '__construct');
+
+            return;
+        }
+        $classes = $this->className($node->class);
+        if (null === $classes || [] === $classes) {
+            $this->addUnresolved(null === $classes ? UnresolvedReason::AnonymousClass : UnresolvedReason::UnknownReceiverType, $node, '__construct');
+
+            return;
+        }
+        $isStatic = 'static' === $node->class->toLowerString();
+        $this->addReference(
+            $this->source(),
+            SymbolId::method($classes[0], '__construct'),
+            ReferenceKind::New,
+            $isStatic ? Strength::Inferred : Strength::Proven,
+            $node->getStartLine(),
+            $isStatic ? 'late static binding' : null,
+        );
+    }
+
+    private function functionCall(Expr\FuncCall $node): void
+    {
+        if (!$node->name instanceof Name) {
+            if (!$node->name instanceof Expr\Closure && !$node->name instanceof Expr\ArrowFunction) {
+                $this->addUnresolved(UnresolvedReason::DynamicFunction, $node, null);
+            }
+
+            return;
+        }
+
+        $name = $node->name;
+        $lower = strtolower($name->getLast());
+        if ('call_user_func' === $lower || 'call_user_func_array' === $lower) {
+            $this->addUnresolved(UnresolvedReason::CallUserFunc, $node, null);
+
+            return;
+        }
+
+        $namespaced = $name->getAttribute('namespacedName');
+        if ($name->isFullyQualified() || !$namespaced instanceof Name) {
+            // Resolved by `use function`, fully qualified, or global code: exact.
+            $fqn = $name->toString();
+            if (!self::isInternalFunction($fqn)) {
+                $this->addReference($this->source(), SymbolId::function($fqn), ReferenceKind::FunctionCall, Strength::Proven, $name->getStartLine());
+            }
+
+            return;
+        }
+
+        // Unqualified inside a namespace: PHP tries Ns\f() first, then the global f().
+        if (self::isInternalFunction($name->toString())) {
+            return;
+        }
+        $this->addReference($this->source(), SymbolId::function($namespaced->toString()), ReferenceKind::FunctionCall, Strength::Inferred, $name->getStartLine(), 'namespace fallback');
+    }
+
+    private function constFetch(Expr\ClassConstFetch $node): void
+    {
+        if (!$node->class instanceof Name || !$node->name instanceof Identifier || 'class' === $node->name->toLowerString()) {
+            return;
+        }
+        $classes = $this->className($node->class);
+        if (null === $classes || [] === $classes) {
+            return;
+        }
+        $this->addReference($this->source(), SymbolId::constant($classes[0], $node->name->toString()), ReferenceKind::ConstFetch, Strength::Proven, $node->getStartLine());
+    }
+
+    // --- helpers ----------------------------------------------------------------------------
+
+    /**
+     * @return list<string>|null class name(s); [] when self/parent cannot be resolved; null inside an anonymous class
+     */
+    private function className(Name $name): ?array
+    {
+        $class = $this->currentClass();
+        if (\in_array($name->toLowerString(), ['self', 'static', 'parent'], true) && null !== $class && null === $class->fqn) {
+            return null;
+        }
+
+        // Also resolves names NameResolver has not reached yet (e.g. `new X` inside an assignment).
+        return $this->types->fromNode($name, $class?->fqn, $class?->parent);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function docTypes(?Doc $doc, string $tag, ?string $variable, ?string $self, ?string $parent): array
+    {
+        if (null === $doc) {
+            return [];
+        }
+        $pattern = null === $variable
+            ? '/@' . $tag . '\s+(?<type>[^\s$]+)/'
+            : '/@' . $tag . '\s+(?<type>[^\s$]+)\s+(?:\.\.\.)?\$' . preg_quote($variable, '/') . '\b/';
+
+        return 1 === preg_match($pattern, $doc->getText(), $m) ? $this->types->fromDocType($m['type'], $self, $parent) : [];
+    }
+
+    private function addReference(SymbolId $source, SymbolId $target, ReferenceKind $kind, Strength $strength, int $line, ?string $via = null): void
+    {
+        $key = implode("\0", [$source->key, $target->key, $kind->value, $line]);
+        if (isset($this->seen[$key])) {
+            return;
+        }
+        $this->seen[$key] = true;
+        $this->references[] = new Reference($source, $target, $kind, $strength, $line, $via);
+    }
+
+    /**
+     * @param list<string> $candidates
+     */
+    private function addUnresolved(UnresolvedReason $reason, Expr $node, ?string $member, array $candidates = []): void
+    {
+        $line = $node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall
+            ? $node->name->getStartLine()
+            : $node->getStartLine();
+
+        $this->unresolved[] = new UnresolvedReference($this->source(), $reason, $this->expressionText($node), $line, $member, $candidates);
+    }
+
+    private function expressionText(Node $node): string
+    {
+        $start = $node->getStartFilePos();
+        $end = $node->getEndFilePos();
+        $text = $start >= 0 && $end >= $start ? substr($this->code, $start, $end - $start + 1) : '';
+        $text = trim((string) preg_replace('/\s+/', ' ', $text));
+
+        return mb_strlen($text) > self::MAX_EXPRESSION_LENGTH ? mb_substr($text, 0, self::MAX_EXPRESSION_LENGTH - 1) . '…' : $text;
+    }
+
+    /**
+     * @param list<string> $types
+     */
+    private function setVariableType(string $name, array $types): void
+    {
+        $last = array_key_last($this->scopes);
+        if (null !== $last) {
+            $this->scopes[$last][$name] = $types;
+        }
+    }
+
+    private function source(): SymbolId
+    {
+        return $this->sources[array_key_last($this->sources) ?? 0] ?? throw new \LogicException('Source stack is empty.');
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function scope(): array
+    {
+        return $this->scopes[array_key_last($this->scopes) ?? 0] ?? [];
+    }
+
+    private function currentClass(): ?ClassContext
+    {
+        return [] === $this->classes ? null : $this->classes[array_key_last($this->classes)];
+    }
+
+    private static function isInternalFunction(string $name): bool
+    {
+        return \function_exists($name) && (new \ReflectionFunction($name))->isInternal();
+    }
+}
