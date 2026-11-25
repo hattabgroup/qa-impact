@@ -22,6 +22,9 @@ use QaImpact\Php\Internal\TypeResolver;
  */
 final class PhpFileAnalyzer
 {
+    /** Bump when extraction output changes: the index then re-extracts instead of reusing old facts. */
+    public const string VERSION = '1';
+
     private readonly Parser $parser;
     private readonly Standard $printer;
 

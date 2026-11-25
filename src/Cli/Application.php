@@ -6,6 +6,11 @@ namespace QaImpact\Cli;
 
 use QaImpact\Cli\Command\ChangesCommand;
 use QaImpact\Cli\Command\ConfigDumpCommand;
+use QaImpact\Cli\Command\IndexBuildCommand;
+use QaImpact\Cli\Command\IndexCallersCommand;
+use QaImpact\Cli\Command\IndexGcCommand;
+use QaImpact\Cli\Command\IndexStatusCommand;
+use QaImpact\Cli\Command\IndexVerifyCommand;
 use QaImpact\Cli\Command\SymbolsChangedCommand;
 use QaImpact\Cli\Command\SymbolsFileCommand;
 use QaImpact\Cli\Command\SymbolsScanCommand;
@@ -40,6 +45,11 @@ final class Application extends ConsoleApplication
             new SymbolsChangedCommand($loader),
             new SymbolsFileCommand($loader),
             new SymbolsScanCommand($loader),
+            new IndexBuildCommand($loader),
+            new IndexVerifyCommand($loader),
+            new IndexStatusCommand($loader),
+            new IndexCallersCommand($loader),
+            new IndexGcCommand($loader),
         ]);
     }
 

@@ -67,6 +67,32 @@ final readonly class SymbolId implements \JsonSerializable, \Stringable
         return new self('file:' . $path, $path);
     }
 
+    /** Rebuilds an id read back from the index. */
+    public static function fromStored(string $key, string $display): self
+    {
+        return new self($key, $display);
+    }
+
+    /**
+     * Parses a symbol as a user writes it: `Acme\X`, `Acme\X::m()`, `Acme\X::$p`, `Acme\X::CONST`, `Acme\f()`.
+     */
+    public static function fromDisplay(string $text): self
+    {
+        $text = ltrim(trim($text), '\\');
+        $separator = strrpos($text, '::');
+        if (false === $separator) {
+            return str_ends_with($text, '()') ? self::function(substr($text, 0, -2)) : self::classLike($text);
+        }
+        $class = substr($text, 0, $separator);
+        $member = substr($text, $separator + 2);
+
+        return match (true) {
+            str_ends_with($member, '()') => self::method($class, substr($member, 0, -2)),
+            str_starts_with($member, '$') => self::property($class, substr($member, 1)),
+            default => self::constant($class, $member),
+        };
+    }
+
     public function __toString(): string
     {
         return $this->display;

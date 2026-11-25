@@ -18,3 +18,4 @@ Each decision lists the recommended default. Record the final choice and its dat
 | D10 | Release gate if thresholds are missed | Ship v0.1.0 only if there are 0 silent misses. Other threshold misses ship as `v0.1.0-beta` with published metrics. |
 | D11 | Public hosting | Public GitHub repo as the canonical home, with the internal GitLab mirror running the CI template. |
 | D12 | Expectation source enforcement | Missing `expected[].source` is an **error**, because the stage requires an approved source. `qa-lead` counts as a valid source type. |
+| D13 | Default `index.vendor` in CI | **Decide in Stage 8.** On the internal project, `all` costs 262 s cold, 4 s warm and a 426 MB index; `none` costs 5 s and about 20 MB but misses third-party callers. Recommended default: keep `all` locally. In CI, use `all` with the default-branch warm cache; if cache size is a problem, `xml-only` after Stage 5. |

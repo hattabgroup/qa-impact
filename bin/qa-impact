@@ -34,5 +34,42 @@ if (!$autoloaded) {
     exit(1);
 }
 
+// Indexing large code bases needs more than PHP's default 128M. Like Composer, raise the limit to
+// 1G unless it is already higher or unlimited; QA_IMPACT_MEMORY_LIMIT overrides (e.g. "2G", "-1").
+(static function (): void {
+    $toBytes = static function (string $value): int {
+        $value = trim($value);
+        if ('-1' === $value || '' === $value) {
+            return -1;
+        }
+        $number = (int) $value;
+        switch (strtolower(substr($value, -1))) { // no `match`: this file must parse on old PHP versions
+            case 'g': return $number * 1024 ** 3;
+            case 'm': return $number * 1024 ** 2;
+            case 'k': return $number * 1024;
+            default: return $number;
+        }
+    };
+    $requested = getenv('QA_IMPACT_MEMORY_LIMIT');
+    if (is_string($requested) && '' !== $requested) {
+        ini_set('memory_limit', $requested);
+    } else {
+        $current = $toBytes((string) ini_get('memory_limit'));
+        if (-1 !== $current && $current < 1024 ** 3) {
+            ini_set('memory_limit', '1G');
+        }
+    }
+})();
+
+// Fatal errors (e.g. memory exhaustion) cannot be caught; report them on one line and exit 1, not 255.
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+    if (null !== $error && in_array($error['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        $hint = str_contains($error['message'], 'Allowed memory size') ? ' Raise it with QA_IMPACT_MEMORY_LIMIT (e.g. 2G), or lower index.max_file_kb.' : '';
+        fwrite(STDERR, sprintf("[ERROR] PHP fatal error: %s (%s:%d).%s\n", $error['message'], $error['file'], $error['line'], $hint));
+        exit(1);
+    }
+});
+
 // Keep this file parseable by older PHP versions so the version check above can report clearly.
 exit((new Application(toolRoot: dirname(__DIR__)))->run());

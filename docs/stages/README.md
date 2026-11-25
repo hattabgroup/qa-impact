@@ -24,7 +24,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 1 | Package and CLI foundation | [stage-01-package-cli-foundation.md](stage-01-package-cli-foundation.md) | Done |
 | 2 | Git change detection | [stage-02-git-change-detection.md](stage-02-git-change-detection.md) | Done |
 | 3 | PHP symbol and reference analysis | [stage-03-php-symbol-analysis.md](stage-03-php-symbol-analysis.md) | Done |
-| 4 | Repository and dependency index | [stage-04-dependency-index.md](stage-04-dependency-index.md) | Planned |
+| 4 | Repository and dependency index | [stage-04-dependency-index.md](stage-04-dependency-index.md) | Done |
 | 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Planned |
 | 6 | Change impact analysis | [stage-06-impact-analysis.md](stage-06-impact-analysis.md) | Planned |
 | 7 | QA scenario mapping and reports | [stage-07-qa-scenarios-reports.md](stage-07-qa-scenarios-reports.md) | Planned |
@@ -45,7 +45,7 @@ Also see the [Post-v0.1 backlog](backlog-post-v0.1.md) and the [Open decisions](
 | `qa-impact-repo/` | Empty, not yet a Git repo. This is the **tool** repository. | Greenfield plan. Every path and command below is a **proposal**. |
 | `docs/qa-impact-planning-prompt.md` | Requirements only | None |
 | An internal Magento project in the workspace | Magento **2.4.7-p4** application with custom vendors in `app/code`. This is an **analyzed application**, not the tool. | Candidate private target for the Stage 9 evaluation. Never use its code, names or data in public fixtures. |
-| Host CLI | PHP **8.3.6**, git present, no `pdo_sqlite` extension | Meets the 8.3 floor (D2, resolved). Install `php8.3-sqlite3` before Stage 4. |
+| Host CLI | PHP **8.3.6**, git present, no `pdo_sqlite` extension | Meets the 8.3 floor (D2, resolved). The index (Stage 4+) needs `pdo_sqlite`: install `php8.3-sqlite3` or use the Docker images. |
 
 **Facts to re-verify before the support matrix is published** (task 10.3):
 - Secondary sources disagree on Magento 2.4.9 PHP support. All agree that 2.4.9 adds PHP 8.5. Some say 8.4 is supported, and others say it is allowed only for upgrades. Adobe's official system-requirements page is the source of truth.
@@ -129,8 +129,8 @@ qa-impact/
 │   ├── Model/{SourceLocation,Strength}.php          [S3]
 │   ├── Php/{PhpFileAnalyzer,ChangedSymbolMapper,SymbolId,Symbol,Reference,…}.php   [S3]
 │   ├── Php/Internal/{SymbolCollector,ReferenceCollector,TypeResolver,TokenHasher}.php [S3]
-│   ├── Index/{schema.sql,Migrator,IndexBuilder,SnapshotStore,
-│   │          IndexReader,BuildLock,CanonicalDump}.php              [S4]
+│   ├── Index/{schema/001_initial.sql,IndexDatabase,Migrator,BuildLock,SourceLister,
+│   │          IndexBuilder,IndexReader,CanonicalDump,GarbageCollector,IndexService}.php [S4]
 │   ├── Adapter/{FrameworkAdapter,AdapterRegistry}.php               [S5]
 │   ├── Adapter/Magento/{ModuleDiscovery,DiConfigReader,PluginReader,
 │   │     WebapiReader,EventsReader,CrontabReader,RoutesReader,

@@ -26,6 +26,13 @@ final class ConfigSchema
             'cache_dir' => ['type' => self::TYPE_PATH, 'default' => null],
             'adapters' => ['type' => self::TYPE_LIST, 'default' => ['magento'], 'choices' => ['magento']],
             'index.vendor' => ['type' => self::TYPE_ENUM, 'default' => 'all', 'choices' => ['all', 'xml-only', 'none']],
+            // Glob patterns (fnmatch, `*` also matches `/`); a trailing `/` means "this directory and everything below".
+            'index.exclude' => ['type' => self::TYPE_LIST, 'default' => [
+                'generated/', 'var/', 'pub/static/', 'pub/media/', 'node_modules/', 'dev/tests/',
+                'vendor/*/*/Test/', 'vendor/*/*/tests/', 'vendor/bin/',
+            ]],
+            // PHP files larger than this are recorded as skipped, not parsed (data tables such as PDF fonts).
+            'index.max_file_kb' => ['type' => self::TYPE_INT, 'default' => 1024, 'min' => 1],
             'analysis.max_depth' => ['type' => self::TYPE_INT, 'default' => 8, 'min' => 1],
             'analysis.max_fanout' => ['type' => self::TYPE_INT, 'default' => 200, 'min' => 1],
             'scenarios.catalogs' => ['type' => self::TYPE_LIST, 'default' => []],
