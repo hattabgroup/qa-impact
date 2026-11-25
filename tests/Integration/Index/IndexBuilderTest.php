@@ -180,7 +180,7 @@ final class IndexBuilderTest extends TestCase
         IndexDatabase::open($cache)->execute("UPDATE meta SET value = '99' WHERE key = 'schema_version'");
 
         $this->expectException(InvalidInputException::class);
-        $this->expectExceptionMessage('created by a newer QA Impact (schema 99; this version supports 1)');
+        $this->expectExceptionMessage('created by a newer QA Impact (schema 99; this version supports 2)');
 
         IndexDatabase::open($cache);
     }

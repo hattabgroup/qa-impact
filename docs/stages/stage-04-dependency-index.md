@@ -13,7 +13,7 @@
 
 ## Data model
 
-The schema is [src/Index/schema/001_initial.sql](../../src/Index/schema/001_initial.sql) (schema v1). It is stored at `<cache_dir>/index.sqlite`, with the writer lock at `<cache_dir>/index.lock`.
+The schema is [src/Index/schema/001_initial.sql](../../src/Index/schema/001_initial.sql) (schema v1). Stage 5 moved it to v2 (adapter facts, derived edges with their own path); see [Stage 5](stage-05-magento-adapter.md#schema-v2). It is stored at `<cache_dir>/index.sqlite`, with the writer lock at `<cache_dir>/index.lock`.
 
 | Table | Holds |
 |---|---|

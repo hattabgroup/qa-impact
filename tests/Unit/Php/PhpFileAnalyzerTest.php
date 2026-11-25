@@ -289,6 +289,68 @@ final class PhpFileAnalyzerTest extends TestCase
         self::assertSame(Strength::Proven, $analysis->references[0]->strength, '$this->total() inside the same class');
     }
 
+    public function testEventDispatchLinksToTheEventPseudoSymbol(): void
+    {
+        $analysis = $this->analyze(<<<'PHP'
+            <?php
+            namespace Acme;
+
+            use Magento\Framework\Event\ManagerInterface;
+
+            class Saver
+            {
+                public function __construct(private ManagerInterface $events, private Router $router) {}
+
+                public function save(string $suffix): void
+                {
+                    $this->events->dispatch('Acme_Saved', ['id' => 1]);
+                    $this->events->dispatch('acme_' . $suffix);
+                    $this->_eventManager->dispatch($this->prefix . '_after');
+                    $this->router->dispatch($suffix);
+                }
+            }
+            PHP);
+
+        $dispatch = array_values(array_filter(self::refs($analysis), static fn(array $r): bool => 'dispatch' === $r[2]));
+        self::assertSame([['Acme\Saver::save()', 'event:Acme_Saved', 'dispatch', 'inferred', 12, 'event name literal']], $dispatch);
+        self::assertSame('event:acme_saved', SymbolId::event('Acme_Saved')->key, 'event names are case-insensitive');
+
+        $dynamic = array_values(array_filter($analysis->unresolved, static fn(UnresolvedReference $u): bool => UnresolvedReason::DynamicEventName === $u->reason));
+        self::assertSame([13, 14], array_map(static fn(UnresolvedReference $u): int => $u->line, $dynamic), 'typed event manager and $_eventManager; Router::dispatch() is an ordinary call');
+    }
+
+    public function testSymbolFlags(): void
+    {
+        $analysis = $this->analyze(<<<'PHP'
+            <?php
+            abstract class Base
+            {
+                abstract protected function run(): void;
+                final public static function make(): static { return new static(); }
+                private function hidden(): void {}
+                function legacy() {}
+            }
+            final class Leaf extends Base { protected function run(): void {} }
+            PHP);
+
+        $flags = [];
+        foreach ($analysis->symbols as $symbol) {
+            if (SymbolKind::File !== $symbol->kind) {
+                $flags[$symbol->id->display] = $symbol->flags;
+            }
+        }
+
+        self::assertSame([
+            'Base' => 'abstract',
+            'Base::run()' => 'abstract protected',
+            'Base::make()' => 'final static public',
+            'Base::hidden()' => 'private',
+            'Base::legacy()' => 'public',
+            'Leaf' => 'final',
+            'Leaf::run()' => 'protected',
+        ], $flags);
+    }
+
     private function analyze(string $code, string $path = 'src/File.php'): FileAnalysis
     {
         return (new PhpFileAnalyzer())->analyze($code, self::REV, $path);

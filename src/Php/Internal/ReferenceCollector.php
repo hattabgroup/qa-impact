@@ -336,6 +336,9 @@ final class ReferenceCollector extends NodeVisitorAbstract
         $method = $node->name->toString();
         $line = $node->name->getStartLine();
         [$types, $strength, $via, $reason] = $this->typeOf($node->var);
+        if ('dispatch' === strtolower($method)) {
+            $this->eventDispatch($node, $types, $line);
+        }
 
         if (1 === \count($types)) {
             $class = $this->currentClass();
@@ -357,6 +360,34 @@ final class ReferenceCollector extends NodeVisitorAbstract
         }
 
         $this->addUnresolved($reason, $node, $method);
+    }
+
+    /**
+     * `->dispatch('event_name', …)` links the enclosing symbol to the `event:event_name` pseudo-symbol,
+     * which observers (Stage 5, events.xml) hang off. A computed name on something that looks like an
+     * event manager is recorded as unresolved; other `dispatch()` methods (front controllers,
+     * Symfony's dispatcher with an event object) are ordinary calls.
+     *
+     * @param list<string> $types
+     */
+    private function eventDispatch(Expr\MethodCall|Expr\NullsafeMethodCall $node, array $types, int $line): void
+    {
+        $first = $node->args[0] ?? null;
+        if (!$first instanceof Node\Arg) {
+            return;
+        }
+        if ($first->value instanceof Node\Scalar\String_ && 1 === preg_match('/^[A-Za-z0-9_.\-]+$/', $first->value->value)) {
+            $this->addReference($this->source(), SymbolId::event($first->value->value), ReferenceKind::Dispatch, Strength::Inferred, $line, 'event name literal');
+
+            return;
+        }
+        $eventManager = 1 === preg_match('/event_?manager/i', $this->expressionText($node->var));
+        foreach ($types as $type) {
+            $eventManager = $eventManager || 1 === preg_match('/\\\\event\\\\manager(interface)?$/i', $type);
+        }
+        if ($eventManager && !$first->value instanceof Node\Expr\New_) {
+            $this->addUnresolved(UnresolvedReason::DynamicEventName, $node, 'dispatch');
+        }
     }
 
     private function staticCall(Expr\StaticCall $node): void

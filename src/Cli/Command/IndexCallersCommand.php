@@ -57,9 +57,10 @@ final class IndexCallersCommand extends TargetCommand
         $output->writeln(\sprintf('%d direct caller(s)/reference(s):', \count($callers)));
         foreach ($callers as $edge) {
             $output->writeln(OutputFormatter::escape(\sprintf(
-                '  %-13s %-8s %s  %s:%d%s',
+                '  %-13s %-8s %s%s  %s:%d%s',
                 $edge->kind,
                 $edge->strength->value,
+                '*' === $edge->area ? '' : '[' . $edge->area . '] ',
                 $edge->source->display,
                 $edge->location->path,
                 $edge->location->startLine,

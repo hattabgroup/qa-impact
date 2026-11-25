@@ -30,6 +30,8 @@ final class ConfigSchema
             'index.exclude' => ['type' => self::TYPE_LIST, 'default' => [
                 'generated/', 'var/', 'pub/static/', 'pub/media/', 'node_modules/', 'dev/tests/',
                 'vendor/*/*/Test/', 'vendor/*/*/tests/', 'vendor/bin/',
+                // Sources Magento's Composer installer copies into the project root (setup/, app/etc/di.xml …).
+                'vendor/magento/magento2-base/', 'vendor/magento/magento2-ee-base/',
             ]],
             // PHP files larger than this are recorded as skipped, not parsed (data tables such as PDF fonts).
             'index.max_file_kb' => ['type' => self::TYPE_INT, 'default' => 1024, 'min' => 1],

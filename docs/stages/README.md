@@ -25,14 +25,14 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 2 | Git change detection | [stage-02-git-change-detection.md](stage-02-git-change-detection.md) | Done |
 | 3 | PHP symbol and reference analysis | [stage-03-php-symbol-analysis.md](stage-03-php-symbol-analysis.md) | Done |
 | 4 | Repository and dependency index | [stage-04-dependency-index.md](stage-04-dependency-index.md) | Done |
-| 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Planned |
+| 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Done |
 | 6 | Change impact analysis | [stage-06-impact-analysis.md](stage-06-impact-analysis.md) | Planned |
 | 7 | QA scenario mapping and reports | [stage-07-qa-scenarios-reports.md](stage-07-qa-scenarios-reports.md) | Planned |
 | 8 | GitLab CI and the deployed revision | [stage-08-gitlab-ci-deployments.md](stage-08-gitlab-ci-deployments.md) | Planned |
 | 9 | Validation across different changes | [stage-09-validation.md](stage-09-validation.md) | Planned |
 | 10 | Open-source release | [stage-10-open-source-release.md](stage-10-open-source-release.md) | Planned |
 
-Also see the [Post-v0.1 backlog](backlog-post-v0.1.md) and the [Open decisions](open-decisions.md).
+Also see the [Post-v0.1 backlog](backlog-post-v0.1.md), the [Open decisions](open-decisions.md) and the [Support matrix](../support-matrix.md).
 
 ## Context and inputs
 
@@ -45,7 +45,7 @@ Also see the [Post-v0.1 backlog](backlog-post-v0.1.md) and the [Open decisions](
 | `qa-impact-repo/` | Empty, not yet a Git repo. This is the **tool** repository. | Greenfield plan. Every path and command below is a **proposal**. |
 | `docs/qa-impact-planning-prompt.md` | Requirements only | None |
 | An internal Magento project in the workspace | Magento **2.4.7-p4** application with custom vendors in `app/code`. This is an **analyzed application**, not the tool. | Candidate private target for the Stage 9 evaluation. Never use its code, names or data in public fixtures. |
-| Host CLI | PHP **8.3.6**, git present, no `pdo_sqlite` extension | Meets the 8.3 floor (D2, resolved). The index (Stage 4+) needs `pdo_sqlite`: install `php8.3-sqlite3` or use the Docker images. |
+| Host CLI | PHP **8.3.6**, git present; `pdo_sqlite` installed, `dom` missing | Meets the 8.3 floor (D2, resolved). The index needs `pdo_sqlite` (Stage 4) and the Magento adapter needs `dom` (Stage 5): install `php8.3-sqlite3` and `php8.3-xml`, or use the Docker images. |
 
 **Facts to re-verify before the support matrix is published** (task 10.3):
 - Secondary sources disagree on Magento 2.4.9 PHP support. All agree that 2.4.9 adds PHP 8.5. Some say 8.4 is supported, and others say it is allowed only for upgrades. Adobe's official system-requirements page is the source of truth.
@@ -82,7 +82,7 @@ Day estimates are engineer-days for the owner role. Add 15% contingency at progr
 ```
 
 **Invariants**
-1. The target repository is read-only. File contents are read with `git cat-file --batch` at a given revision, and the working tree is never checked out. Untracked `vendor/` is the only exception (Stage 4).
+1. The target repository is read-only. File contents are read with `git cat-file --batch` at a given revision, and the working tree is never checked out. The only files read from disk are an untracked `vendor/` (Stage 4) and a git-ignored `app/etc/config.php` (Stage 5).
 2. Every finding carries `{rev, path, line}` evidence, and every hop is labelled with its evidence strength.
 3. Output is deterministic. Identical inputs produce byte-identical JSON, apart from `run.generated_at`, which honours `SOURCE_DATE_EPOCH`.
 4. Markdown is rendered **only** from the JSON document. It is never computed separately.
@@ -131,10 +131,13 @@ qa-impact/
 │   ├── Php/Internal/{SymbolCollector,ReferenceCollector,TypeResolver,TokenHasher}.php [S3]
 │   ├── Index/{schema/001_initial.sql,IndexDatabase,Migrator,BuildLock,SourceLister,
 │   │          IndexBuilder,IndexReader,CanonicalDump,GarbageCollector,IndexService}.php [S4]
+│   ├── Index/{Extraction,Derived}/, Index/SnapshotView.php, schema/002_adapters.sql   [S5]
 │   ├── Adapter/{FrameworkAdapter,AdapterRegistry}.php               [S5]
-│   ├── Adapter/Magento/{ModuleDiscovery,DiConfigReader,PluginReader,
-│   │     WebapiReader,EventsReader,CrontabReader,RoutesReader,
-│   │     QueueReader,GeneratedClassMapper,AreaMerger}.php           [S5]
+│   ├── Adapter/Magento/{MagentoAdapter,Area}.php                    [S5]
+│   ├── Adapter/Magento/Extractor/{Di,Webapi,Events,Crontab,Routes,QueueConsumer,
+│   │     Module}XmlExtractor.php, {Registration,ModuleConfig,GraphqlSchema}Extractor.php   [S5]
+│   ├── Adapter/Magento/Derivation/{ModuleDiscovery,ModuleMap,DiDerivation,EventDerivation,
+│   │     EntryPointDerivation,GeneratedClassMapper,Declaration,AreaCompressor}.php   [S5]
 │   ├── Impact/{ImpactTracer,PathSet,EntryPoint}.php                 [S6]
 │   ├── Result/{AnalysisResult,JsonWriter}.php       [S6]
 │   ├── Report/MarkdownRenderer.php                  [S6 minimal → S7 full]

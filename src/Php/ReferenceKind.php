@@ -19,4 +19,6 @@ enum ReferenceKind: string
     case Extends = 'extends';
     case Implements = 'implements';
     case UsesTrait = 'uses_trait';
+    /** `$eventManager->dispatch('event_name')` → the `event:event_name` pseudo-symbol */
+    case Dispatch = 'dispatch';
 }

@@ -22,4 +22,6 @@ enum UnresolvedReason: string
     case DynamicFunction = 'dynamic_function';
     /** `$this` inside an anonymous class */
     case AnonymousClass = 'anonymous_class';
+    /** An event manager dispatches an event whose name is computed (`$this->_eventPrefix . '_save_after'`). */
+    case DynamicEventName = 'dynamic_event_name';
 }

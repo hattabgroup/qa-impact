@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
 
-> **Status:** early development. Stages 1–4 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`) and the SQLite dependency index (`qa-impact index:build`). See [docs/stages/](docs/stages/README.md) for the staged plan.
+> **Status:** early development. Stages 1–5 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`) and the Magento adapter (modules, DI per area, plugins, entry points). See [docs/stages/](docs/stages/README.md) for the staged plan and [docs/support-matrix.md](docs/support-matrix.md) for what is supported.
 
 ## Requirements
 
@@ -29,9 +29,13 @@ bin/qa-impact symbols:changed --repo=/path/to/your/project --base=v1.2.0 --head=
 bin/qa-impact symbols:file app/code/Acme/Shop/Model/Cart.php --repo=/path/to/your/project --rev=HEAD
 bin/qa-impact index:build --repo=/path/to/your/project --rev=HEAD
 bin/qa-impact index:callers 'Acme\Shop\Model\Cart::save()' --repo=/path/to/your/project
+bin/qa-impact magento:modules --repo=/path/to/your/project
+bin/qa-impact magento:bindings 'Magento\Catalog\Api\ProductRepositoryInterface' --repo=/path/to/your/project
+bin/qa-impact magento:entry-points --kind=rest --repo=/path/to/your/project
+bin/qa-impact index:issues --repo=/path/to/your/project
 ```
 
-The target repository is only read. Nothing is checked out, fetched or written.
+The target repository is only read. Nothing is checked out, fetched or written. The working tree is read only for an installed `vendor/` whose `composer.lock` matches the revision, and for a git-ignored `app/etc/config.php`.
 
 ## Development
 

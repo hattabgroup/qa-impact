@@ -12,11 +12,12 @@ use QaImpact\Exception\InvalidInputException;
  */
 final class Migrator
 {
-    public const int SCHEMA_VERSION = 1;
+    public const int SCHEMA_VERSION = 2;
 
     /** @var array<int, string> version → SQL file */
     private const array MIGRATIONS = [
         1 => '001_initial.sql',
+        2 => '002_adapters.sql',
     ];
 
     public function migrate(IndexDatabase $database): void

@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Tests\Unit\Magento;
+
+use PHPUnit\Framework\TestCase;
+use QaImpact\Adapter\Magento\Derivation\ModuleDiscovery;
+use QaImpact\Adapter\Magento\Extractor\GraphqlSchemaExtractor;
+use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
+use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
+use QaImpact\Index\Extraction\ConfigFact;
+
+final class PhpConfigExtractorsTest extends TestCase
+{
+    private const string REV = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+    public function testRegistrationVariants(): void
+    {
+        $extract = fn(string $code, string $path = 'app/code/A/B/registration.php'): array => array_map(
+            static fn(ConfigFact $f): array => [$f->subject, $f->value, $f->data['root'] ?? null, $f->line],
+            (new RegistrationExtractor())->extract($code, self::REV, $path)->config,
+        );
+
+        self::assertSame([['A_B', 'module', 'app/code/A/B', 3]], $extract("<?php\nuse Magento\\Framework\\Component\\ComponentRegistrar;\nComponentRegistrar::register(ComponentRegistrar::MODULE, 'A_B', __DIR__);\n"));
+        self::assertSame([['A_B', 'module', 'vendor/a/b', 2]], $extract("<?php\n\\Magento\\Framework\\Component\\ComponentRegistrar::register(\n  \\Magento\\Framework\\Component\\ComponentRegistrar::MODULE, 'A_B', __DIR__\n);\n", 'vendor/a/b/registration.php'));
+        self::assertSame([['frontend/A/theme', 'theme', 'vendor/a/theme/src', 2]], $extract("<?php\nMagento\\Framework\\Component\\ComponentRegistrar::register('theme', 'frontend/A/theme', __DIR__ . '/src');\n", 'vendor/a/theme/registration.php'));
+        self::assertSame([['A_B', 'module', null, 2]], $extract("<?php\n\\Magento\\Framework\\Component\\ComponentRegistrar::register('module', 'A_B', BP . '/x');\n"));
+        self::assertSame([], $extract("<?php\n\\Other\\Registrar::register('module', 'A_B', __DIR__);\n"));
+        self::assertSame([], $extract("<?php\nthis is not php"));
+
+        self::assertTrue((new RegistrationExtractor())->supports('vendor/a/b/registration.php'));
+        self::assertFalse((new RegistrationExtractor())->supports('vendor/a/b/Registration.php.dist'));
+    }
+
+    public function testModuleConfig(): void
+    {
+        $facts = (new ModuleConfigExtractor())->extract(<<<'PHP'
+            <?php
+            return [
+                'scopes' => [],
+                'modules' => [
+                    'Magento_Store' => 1,
+                    'Magento_TwoFactorAuth' => 0,
+                    'A_B' => true,
+                ],
+            ];
+            PHP, self::REV, ModuleConfigExtractor::PATH)->config;
+
+        self::assertSame([
+            ['module_config', 'app/etc/config.php', 'ok', []],
+            ['module_status', 'Magento_Store', '1', ['position' => 0]],
+            ['module_status', 'Magento_TwoFactorAuth', '0', ['position' => 1]],
+            ['module_status', 'A_B', '1', ['position' => 2]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->type, $f->subject, $f->value, $f->data], $facts));
+
+        $unreadable = (new ModuleConfigExtractor())->extract("<?php\nreturn include 'other.php';\n", self::REV, ModuleConfigExtractor::PATH)->config;
+        self::assertSame('unreadable', $unreadable[0]->value);
+        self::assertTrue((new ModuleConfigExtractor())->supports('app/etc/config.php'));
+        self::assertFalse((new ModuleConfigExtractor())->supports('vendor/a/app/etc/config.php'));
+    }
+
+    public function testGraphqlResolvers(): void
+    {
+        $schema = <<<'GRAPHQL'
+            # comment with @resolver(class: "Not\\Me")
+            """
+            Block description mentioning type Fake { x: Int @resolver(class: "Not\\Me") }
+            """
+            type Query {
+                products (
+                    search: String @doc(description: "Text")
+                    filter: ProductAttributeFilterInput
+                ): Products @resolver(class: "Magento\\CatalogGraphQl\\Model\\Resolver\\Products") @cache(cacheIdentity: "X")
+                plain: String
+            }
+
+            extend type Mutation {
+                addToCart(input: AddInput!): AddOutput @resolver(class: "\\A\\Resolver\\AddToCart")
+            }
+
+            interface ProductInterface @typeResolver(class: "A\\TypeResolver") {
+                price_range: PriceRange! @resolver(class: "A\\Resolver\\PriceRange")
+            }
+            GRAPHQL;
+
+        self::assertSame([
+            ['Query', 'products', 'Magento\CatalogGraphQl\Model\Resolver\Products', 9],
+            ['Mutation', 'addToCart', 'A\Resolver\AddToCart', 14],
+            ['ProductInterface', 'price_range', 'A\Resolver\PriceRange', 18],
+        ], GraphqlSchemaExtractor::resolvers($schema));
+        self::assertTrue((new GraphqlSchemaExtractor())->supports('app/code/A/B/etc/schema.graphqls'));
+    }
+
+    public function testModulesWithoutConfigAreOrderedBySequence(): void
+    {
+        self::assertSame(
+            ['A_Base', 'C_Lib', 'B_Feature', 'D_Cycle2', 'D_Cycle1'],
+            ModuleDiscovery::sortBySequence(['B_Feature', 'D_Cycle2', 'A_Base', 'D_Cycle1', 'C_Lib'], [
+                'B_Feature' => ['C_Lib', 'A_Base', 'Not_Registered'],
+                'D_Cycle1' => ['D_Cycle2'],
+                'D_Cycle2' => ['D_Cycle1'],
+            ]),
+        );
+    }
+}

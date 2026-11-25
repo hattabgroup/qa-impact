@@ -17,6 +17,7 @@ namespace QaImpact\Php;
  *   constant   acme\pricing\calculator::SCALE        (also enum cases)
  *   property   acme\pricing\calculator::$currency
  *   file       file:src/Pricing/helpers.php
+ *   event      event:checkout_cart_add_product_complete
  *
  * `display` keeps the original spelling for reports.
  */
@@ -67,6 +68,15 @@ final readonly class SymbolId implements \JsonSerializable, \Stringable
         return new self('file:' . $path, $path);
     }
 
+    /**
+     * An event name as a pseudo-symbol, linking dispatch sites to observers. Event names are
+     * case-insensitive (Magento lowercases them before dispatching).
+     */
+    public static function event(string $name): self
+    {
+        return new self('event:' . strtolower($name), 'event:' . $name);
+    }
+
     /** Rebuilds an id read back from the index. */
     public static function fromStored(string $key, string $display): self
     {
@@ -74,11 +84,18 @@ final readonly class SymbolId implements \JsonSerializable, \Stringable
     }
 
     /**
-     * Parses a symbol as a user writes it: `Acme\X`, `Acme\X::m()`, `Acme\X::$p`, `Acme\X::CONST`, `Acme\f()`.
+     * Parses a symbol as a user writes it: `Acme\X`, `Acme\X::m()`, `Acme\X::$p`, `Acme\X::CONST`, `Acme\f()`,
+     * `event:checkout_cart_add_product_complete`, `file:src/helpers.php`.
      */
     public static function fromDisplay(string $text): self
     {
         $text = ltrim(trim($text), '\\');
+        if (str_starts_with($text, 'event:')) {
+            return self::event(substr($text, 6));
+        }
+        if (str_starts_with($text, 'file:')) {
+            return self::file(substr($text, 5));
+        }
         $separator = strrpos($text, '::');
         if (false === $separator) {
             return str_ends_with($text, '()') ? self::function(substr($text, 0, -2)) : self::classLike($text);

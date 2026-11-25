@@ -61,7 +61,7 @@ final class IndexCommandsTest extends TestCase
         $process = $this->cli(['index:verify', ...$common]);
 
         self::assertSame(ExitCode::InternalError->value, $process->getExitCode());
-        self::assertStringContainsString('differs from a clean rebuild (17 dump lines cached, 17 rebuilt)', $process->getErrorOutput());
+        self::assertStringContainsString('differs from a clean rebuild (18 dump lines cached, 18 rebuilt)', $process->getErrorOutput());
         self::assertStringContainsString("cached: edge\tsrc/Pricing/Cart.php\t116\t", $process->getErrorOutput(), 'the corrupted edge is shown');
     }
 
@@ -141,7 +141,8 @@ final class IndexCommandsTest extends TestCase
         $gc = $this->cli(['index:gc', '--keep=1', ...$common]);
 
         self::assertMatchesRegularExpression('/2 snapshot\(s\)\n  #2 .*complete .*\n  #1 .*complete/', $status->getOutput());
-        self::assertSame("Kept 1 snapshot(s); deleted 1 snapshot(s) and 1 unused fact set(s).\n", $gc->getOutput());
+        // v1's Calculator.php facts, plus v1's (empty) Magento derived set: derived facts are keyed by snapshot content.
+        self::assertSame("Kept 1 snapshot(s); deleted 1 snapshot(s) and 2 unused fact set(s).\n", $gc->getOutput());
     }
 
     private function queryCount(string $cache, string $sql): int

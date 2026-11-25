@@ -23,7 +23,14 @@ final readonly class Symbol
         public string $signatureHash,
         public string $tokenHash,
         public ?string $parentKey = null,
+        /** Space-separated modifiers: abstract final static public protected private readonly. */
+        public string $flags = '',
     ) {}
+
+    public function hasFlag(string $flag): bool
+    {
+        return \in_array($flag, explode(' ', $this->flags), true);
+    }
 
     public function overlaps(int $start, int $end): bool
     {

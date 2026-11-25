@@ -4,36 +4,51 @@ declare(strict_types=1);
 
 namespace QaImpact\Index;
 
+use QaImpact\Adapter\AdapterRegistry;
+use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Config\Config;
-use QaImpact\Php\PhpFileAnalyzer;
+use QaImpact\Index\Extraction\FileExtractor;
+use QaImpact\Index\Extraction\PhpExtractor;
 
 /**
  * Everything that decides what a snapshot contains. Its hash is part of a snapshot's identity,
- * so changing a setting or an extractor version never reuses a snapshot built under other rules.
+ * so changing a setting, an extractor or an adapter version never reuses a snapshot built under other rules.
  */
 final readonly class IndexSettings
 {
-    /** Files the index records; only some have an extractor today (PHP), the others are listed for Stage 5. */
+    /** Files the index records; files without an extractor are listed with their content SHA only. */
     public const array INDEXED_EXTENSIONS = ['php', 'phtml', 'xml', 'graphqls', 'json'];
 
+    /** @var list<FileExtractor> the PHP extractor first, then each adapter's */
+    public array $extractors;
+
     /**
-     * @param list<string>          $exclude    fnmatch patterns; a trailing "/" matches the directory and below
+     * @param list<string>            $exclude    fnmatch patterns; a trailing "/" matches the directory and below
      * @param 'all'|'xml-only'|'none' $vendorMode
+     * @param list<FrameworkAdapter>  $adapters
      */
     public function __construct(
         public array $exclude,
         public string $vendorMode,
         public int $maxFileBytes = 1024 * 1024,
-    ) {}
+        public array $adapters = [],
+    ) {
+        $extractors = [new PhpExtractor()];
+        foreach ($adapters as $adapter) {
+            $extractors = [...$extractors, ...$adapter->fileExtractors()];
+        }
+        $this->extractors = $extractors;
+    }
 
     public static function fromConfig(Config $config): self
     {
         $exclude = $config->get('index.exclude');
         $vendor = $config->get('index.vendor');
         $maxKb = $config->get('index.max_file_kb');
-        \assert(\is_array($exclude) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb));
+        $adapters = $config->get('adapters');
+        \assert(\is_array($exclude) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($adapters));
 
-        return new self(array_values(array_map('strval', $exclude)), $vendor, $maxKb * 1024);
+        return new self(array_values(array_map('strval', $exclude)), $vendor, $maxKb * 1024, AdapterRegistry::create(array_values(array_map('strval', $adapters))));
     }
 
     public function isIndexed(string $path): bool
@@ -51,17 +66,52 @@ final readonly class IndexSettings
         return true;
     }
 
-    /** Extractor identities; bumping a version produces new fact keys. */
-    public static function extractorFor(string $path): ?string
+    /**
+     * What `index.vendor: xml-only` keeps of vendor/: configuration (XML, GraphQL schemas) and the
+     * registration.php files that tell which module owns which directory.
+     */
+    public static function isConfigurationFile(string $path): bool
     {
-        return 'php' === strtolower(pathinfo($path, \PATHINFO_EXTENSION)) ? 'php@' . PhpFileAnalyzer::VERSION : null;
+        $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+
+        return 'xml' === $extension || 'graphqls' === $extension || 'registration.php' === basename($path);
+    }
+
+    /**
+     * @return list<FileExtractor>
+     */
+    public function extractorsFor(string $path): array
+    {
+        return array_values(array_filter($this->extractors, static fn(FileExtractor $e): bool => $e->supports($path)));
+    }
+
+    /** Combined extractor identity of a file ("php@2+magento-registration@1"), null when none applies. */
+    public function extractorIdFor(string $path): ?string
+    {
+        $ids = array_map(static fn(FileExtractor $e): string => $e->id(), $this->extractorsFor($path));
+
+        return [] === $ids ? null : implode('+', $ids);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function environmentFiles(): array
+    {
+        $files = [];
+        foreach ($this->adapters as $adapter) {
+            $files = [...$files, ...$adapter->environmentFiles()];
+        }
+
+        return array_values(array_unique($files));
     }
 
     public function inputHash(): string
     {
         return sha1(json_encode([
             'schema' => Migrator::SCHEMA_VERSION,
-            'extractors' => ['php@' . PhpFileAnalyzer::VERSION],
+            'extractors' => array_map(static fn(FileExtractor $e): string => $e->id(), $this->extractors),
+            'adapters' => array_map(static fn(FrameworkAdapter $a): string => $a->id() . '@' . $a->version(), $this->adapters),
             'extensions' => self::INDEXED_EXTENSIONS,
             'exclude' => $this->exclude,
             'vendor' => $this->vendorMode,

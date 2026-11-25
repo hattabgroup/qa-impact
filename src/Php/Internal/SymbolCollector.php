@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Php\Internal;
 
+use PhpParser\Modifiers;
 use PhpParser\Node;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeVisitorAbstract;
@@ -44,7 +45,7 @@ final class SymbolCollector extends NodeVisitorAbstract
         } elseif ($node instanceof Stmt\ClassMethod) {
             $class = $this->currentClass();
             if (null !== $class) {
-                $this->add(SymbolId::method($class, $node->name->toString()), SymbolKind::Method, $node, $this->signature($node), $class);
+                $this->add(SymbolId::method($class, $node->name->toString()), SymbolKind::Method, $node, $this->signature($node), $class, self::flags($node->flags, true));
             }
         } elseif ($node instanceof Stmt\Function_) {
             if (0 === $this->functionDepth && [] === $this->classStack) {
@@ -148,11 +149,12 @@ final class SymbolCollector extends NodeVisitorAbstract
             sha1($this->printer->prettyPrint([$header])),
             $this->hasher->hashNode($node, $members),
             null,
+            $node instanceof Stmt\Class_ ? self::flags($node->flags, false) : '',
         );
         $this->classStack[] = $fqn;
     }
 
-    private function add(SymbolId $id, SymbolKind $kind, Node $node, string $signatureHash, ?string $parentClass): void
+    private function add(SymbolId $id, SymbolKind $kind, Node $node, string $signatureHash, ?string $parentClass, string $flags = ''): void
     {
         $this->symbols[] = new Symbol(
             $id,
@@ -162,7 +164,30 @@ final class SymbolCollector extends NodeVisitorAbstract
             $signatureHash,
             $this->hasher->hashNode($node),
             null === $parentClass ? null : SymbolId::classLike($parentClass)->key,
+            $flags,
         );
+    }
+
+    /**
+     * Modifiers as space-separated words. Methods without a visibility modifier are public.
+     */
+    private static function flags(int $modifiers, bool $member): string
+    {
+        $flags = [];
+        foreach ([Modifiers::ABSTRACT => 'abstract', Modifiers::FINAL => 'final', Modifiers::STATIC => 'static', Modifiers::READONLY => 'readonly'] as $bit => $word) {
+            if (0 !== ($modifiers & $bit)) {
+                $flags[] = $word;
+            }
+        }
+        if ($member) {
+            $flags[] = match (true) {
+                0 !== ($modifiers & Modifiers::PRIVATE) => 'private',
+                0 !== ($modifiers & Modifiers::PROTECTED) => 'protected',
+                default => 'public',
+            };
+        }
+
+        return implode(' ', $flags);
     }
 
     /** The signature of a method or function: everything but its body and comments. */

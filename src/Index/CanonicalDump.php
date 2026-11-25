@@ -6,8 +6,9 @@ namespace QaImpact\Index;
 
 /**
  * An ID-free and timestamp-free text form of everything a snapshot contains. Two snapshots with
- * the same dump describe the same files, symbols, edges, unresolved calls and parse errors,
- * however they were built (incrementally or from scratch).
+ * the same dump describe the same files, symbols, edges, unresolved calls, parse errors,
+ * configuration declarations and adapter-derived facts, however they were built (incrementally or
+ * from scratch).
  *
  * Lines are streamed section by section, each section in a total SQL order (every output column,
  * byte collation), so dumps of a million lines can be hashed and compared in constant memory.
@@ -18,9 +19,9 @@ final class CanonicalDump
         'file' => 'SELECT sf.path, sf.content_sha, sf.source, coalesce(f.extractor, \'-\'), coalesce(f.status, \'-\')
             FROM snapshot_file sf LEFT JOIN fact_set f ON f.id = sf.fact_set_id WHERE sf.snapshot_id = ?
             ORDER BY 1, 2, 3, 4, 5',
-        'symbol' => 'SELECT sf.path, s.symbol_key, s.display, s.kind, coalesce(s.parent_key, \'-\'), s.start_line || \'-\' || s.end_line, s.signature_hash, s.token_hash
+        'symbol' => 'SELECT sf.path, s.symbol_key, s.display, s.kind, coalesce(s.parent_key, \'-\'), s.start_line || \'-\' || s.end_line, s.signature_hash, s.token_hash, s.flags
             FROM symbol s JOIN snapshot_file sf ON sf.fact_set_id = s.fact_set_id WHERE sf.snapshot_id = ?
-            ORDER BY 1, s.start_line, 2, 3, 4, 5, 6, 7, 8',
+            ORDER BY 1, s.start_line, 2, 3, 4, 5, 6, 7, 8, 9',
         'edge' => 'SELECT sf.path, e.line, e.src_key, e.kind, e.strength, e.area, e.dst_key, coalesce(e.via, \'-\')
             FROM edge e JOIN snapshot_file sf ON sf.fact_set_id = e.fact_set_id WHERE sf.snapshot_id = ?
             ORDER BY 1, 2, 3, 4, 5, 6, 7, 8',
@@ -30,6 +31,24 @@ final class CanonicalDump
         'parse_error' => 'SELECT sf.path, p.line, p.message
             FROM parse_error p JOIN snapshot_file sf ON sf.fact_set_id = p.fact_set_id WHERE sf.snapshot_id = ?
             ORDER BY 1, 2, 3',
+        'config' => 'SELECT sf.path, c.line, c.type, c.area, c.subject, c.name, c.value, c.data
+            FROM config_fact c JOIN snapshot_file sf ON sf.fact_set_id = c.fact_set_id WHERE sf.snapshot_id = ?
+            ORDER BY 1, 2, 3, 4, 5, 6, 7, 8',
+        // Facts adapters derived from many files at once.
+        'derived' => 'SELECT d.adapter, f.extractor FROM snapshot_derived d JOIN fact_set f ON f.id = d.fact_set_id WHERE d.snapshot_id = ?
+            ORDER BY 1, 2',
+        'derived_edge' => 'SELECT d.adapter, e.kind, e.src_key, e.area, e.dst_key, e.strength, coalesce(e.via, \'-\'), e.path, e.line, e.src_display, e.dst_display
+            FROM edge e JOIN snapshot_derived d ON d.fact_set_id = e.fact_set_id WHERE d.snapshot_id = ?
+            ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11',
+        'entry_point' => 'SELECT d.adapter, p.ep_id, p.target_key, p.kind, p.area, p.target_display, p.strength, coalesce(p.via, \'-\'), p.module, p.path, p.line
+            FROM entry_point p JOIN snapshot_derived d ON d.fact_set_id = p.fact_set_id WHERE d.snapshot_id = ?
+            ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11',
+        'module' => 'SELECT d.adapter, m.type, m.name, m.status, m.sequence, m.root, m.path, m.line
+            FROM module m JOIN snapshot_derived d ON d.fact_set_id = m.fact_set_id WHERE d.snapshot_id = ?
+            ORDER BY 1, 2, 3, 4, 5, 6, 7, 8',
+        'issue' => 'SELECT d.adapter, i.code, i.subject, i.path, i.line, i.message
+            FROM issue i JOIN snapshot_derived d ON d.fact_set_id = i.fact_set_id WHERE d.snapshot_id = ?
+            ORDER BY 1, 2, 3, 4, 5, 6',
     ];
 
     public function __construct(private readonly IndexDatabase $database) {}

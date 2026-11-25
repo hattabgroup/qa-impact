@@ -11,6 +11,7 @@ use QaImpact\Git\TreeLister;
  * Decides which files make up a revision's snapshot:
  *
  *  - every indexed file of the commit's Git tree (read from Git objects, never the working tree);
+ *  - environment files adapters need when the revision does not track them (read from disk);
  *  - plus, when `vendor/` is not tracked, the installed vendor files on disk, but only when the
  *    revision's composer.lock equals the composer.lock on disk (the one that vendor/ was
  *    installed from). Otherwise the snapshot records vendor as "unavailable".
@@ -36,7 +37,7 @@ final class SourceLister
                 // A committed vendor tree always contains Composer's autoloader; a stray tracked
                 // file such as vendor/.htaccess (common in Magento projects) does not count.
                 $vendorTracked = $vendorTracked || $vendorDir . '/autoload.php' === $file['path'];
-                if ('none' === $settings->vendorMode || ('xml-only' === $settings->vendorMode && !str_ends_with($file['path'], '.xml'))) {
+                if ('none' === $settings->vendorMode || ('xml-only' === $settings->vendorMode && !IndexSettings::isConfigurationFile($file['path']))) {
                     continue;
                 }
             }
@@ -46,6 +47,8 @@ final class SourceLister
                 }
             }
         }
+
+        $tracked = [...$tracked, ...$this->environmentFiles($all, $settings)];
 
         if ('none' === $settings->vendorMode) {
             return new SourceListing($tracked, SourceListing::VENDOR_DISABLED, $vendorDir);
@@ -65,6 +68,33 @@ final class SourceLister
         $installed = array_filter($this->vendorFiles($vendorDir, $settings), static fn(SourceEntry $e): bool => !isset($trackedPaths[$e->path]));
 
         return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_INDEXED, $vendorDir);
+    }
+
+    /**
+     * Files adapters need that this revision does not track (e.g. a git-ignored app/etc/config.php),
+     * read from the working tree. They become part of the snapshot's content hash, so a different
+     * file on disk gives a different snapshot.
+     *
+     * @param list<array{path: string, blob: string, mode: string}> $files
+     *
+     * @return list<SourceEntry>
+     */
+    private function environmentFiles(array $files, IndexSettings $settings): array
+    {
+        $trackedPaths = array_flip(array_map(static fn(array $f): string => $f['path'], $files));
+        $entries = [];
+        foreach ($settings->environmentFiles() as $path) {
+            $absolute = $this->repositoryRoot . '/' . $path;
+            if (isset($trackedPaths[$path]) || !is_file($absolute)) {
+                continue;
+            }
+            $content = file_get_contents($absolute);
+            if (false !== $content) {
+                $entries[] = new SourceEntry($path, SourceEntry::blobSha($content), SourceEntry::DISK, $absolute);
+            }
+        }
+
+        return $entries;
     }
 
     /**
@@ -140,7 +170,7 @@ final class SourceLister
                 continue;
             }
             $relative = $vendorDir . '/' . substr($file->getPathname(), \strlen($root) + 1);
-            if (!$settings->isIndexed($relative) || ('xml-only' === $settings->vendorMode && !str_ends_with($relative, '.xml'))) {
+            if (!$settings->isIndexed($relative) || ('xml-only' === $settings->vendorMode && !IndexSettings::isConfigurationFile($relative))) {
                 continue;
             }
             $stat = @stat($file->getPathname());

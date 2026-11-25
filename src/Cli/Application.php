@@ -9,8 +9,12 @@ use QaImpact\Cli\Command\ConfigDumpCommand;
 use QaImpact\Cli\Command\IndexBuildCommand;
 use QaImpact\Cli\Command\IndexCallersCommand;
 use QaImpact\Cli\Command\IndexGcCommand;
+use QaImpact\Cli\Command\IndexIssuesCommand;
 use QaImpact\Cli\Command\IndexStatusCommand;
 use QaImpact\Cli\Command\IndexVerifyCommand;
+use QaImpact\Cli\Command\MagentoBindingsCommand;
+use QaImpact\Cli\Command\MagentoEntryPointsCommand;
+use QaImpact\Cli\Command\MagentoModulesCommand;
 use QaImpact\Cli\Command\SymbolsChangedCommand;
 use QaImpact\Cli\Command\SymbolsFileCommand;
 use QaImpact\Cli\Command\SymbolsScanCommand;
@@ -50,6 +54,10 @@ final class Application extends ConsoleApplication
             new IndexStatusCommand($loader),
             new IndexCallersCommand($loader),
             new IndexGcCommand($loader),
+            new IndexIssuesCommand($loader),
+            new MagentoModulesCommand($loader),
+            new MagentoBindingsCommand($loader),
+            new MagentoEntryPointsCommand($loader),
         ]);
     }
 

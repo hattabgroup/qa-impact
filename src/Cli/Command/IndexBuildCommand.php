@@ -26,9 +26,10 @@ final class IndexBuildCommand extends TargetCommand
             ->addOption('lock-timeout', null, InputOption::VALUE_REQUIRED, 'Seconds to wait for another process writing the index', (string) IndexService::DEFAULT_LOCK_TIMEOUT)
             ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: text or json', 'text');
         $this->setHelp(<<<'HELP'
-            Indexes the PHP files of a revision (read from Git, never the working tree) into
-            <cache-dir>/index.sqlite. Unchanged files reuse the facts of earlier builds, and an
-            identical revision reuses its whole snapshot.
+            Indexes the PHP files and framework configuration of a revision (read from Git, never
+            the working tree) into <cache-dir>/index.sqlite. Unchanged files reuse the facts of
+            earlier builds, and an identical revision reuses its whole snapshot. Adapters (Magento)
+            then derive modules, the effective DI configuration per area and entry points.
 
               <info>qa-impact index:build --repo=. --rev=HEAD</info>
               <info>qa-impact index:build --repo=. --rev=origin/main --rebuild</info>
@@ -69,6 +70,23 @@ final class IndexBuildCommand extends TargetCommand
             $result->snapshot->vendorState,
             $result->seconds,
         )));
+        foreach ($result->adapters as $id => $summary) {
+            if (0 === $summary->moduleCount() && [] === $summary->components) {
+                continue;
+            }
+            $list = static fn(array $counts): string => implode(', ', array_map(static fn(string $k, int $n): string => "{$n} {$k}", array_keys($counts), $counts)) ?: 'none';
+            $output->writeln(OutputFormatter::escape(\sprintf(
+                '%s: %d modules (%s)%s; relations: %s; entry points: %s; %d issue(s)%s',
+                $id,
+                $summary->moduleCount(),
+                $list($summary->modules),
+                [] === $summary->components ? '' : ', ' . $list($summary->components),
+                $list($summary->edges),
+                $list($summary->entryPoints),
+                array_sum($summary->issues),
+                $result->reusedSnapshot ? '' : \sprintf(' (derived in %.2f s)', $result->deriveSeconds),
+            )));
+        }
         if ($result->reusedSnapshot) {
             $output->writeln('An identical snapshot was already indexed; nothing was parsed.');
         }

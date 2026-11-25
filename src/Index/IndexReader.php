@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace QaImpact\Index;
 
+use QaImpact\Index\Derived\Component;
+use QaImpact\Index\Derived\EntryPoint;
+use QaImpact\Index\Derived\Issue;
+use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Model\SourceLocation;
 use QaImpact\Model\Strength;
 use QaImpact\Php\SymbolId;
@@ -16,9 +20,13 @@ use QaImpact\Php\UnresolvedReason;
  */
 final class IndexReader
 {
-    private const string EDGE_SELECT = 'SELECT e.src_key, e.src_display, e.dst_key, e.dst_display, e.kind, e.strength, e.via, e.area, e.line, sf.path
-        FROM edge e JOIN snapshot_file sf ON sf.fact_set_id = e.fact_set_id WHERE sf.snapshot_id = ?';
-    private const string EDGE_ORDER = ' ORDER BY sf.path, e.line, e.src_key, e.dst_key, e.kind';
+    /** Per-file edges take the file's path; derived edges (merged configuration) carry their own. */
+    private const string EDGE_SELECT = 'SELECT e.src_key, e.src_display, e.dst_key, e.dst_display, e.kind, e.strength, e.via, e.area, e.line, sf.path AS path
+        FROM edge e JOIN snapshot_file sf ON sf.fact_set_id = e.fact_set_id WHERE sf.snapshot_id = ? AND %1$s
+        UNION ALL
+        SELECT e.src_key, e.src_display, e.dst_key, e.dst_display, e.kind, e.strength, e.via, e.area, e.line, e.path AS path
+        FROM edge e JOIN snapshot_derived d ON d.fact_set_id = e.fact_set_id WHERE d.snapshot_id = ? AND %1$s';
+    private const string EDGE_ORDER = ' ORDER BY path, line, src_key, dst_key, kind, area';
 
     public function __construct(private readonly IndexDatabase $database) {}
 
@@ -131,6 +139,153 @@ final class IndexReader
     }
 
     /**
+     * Edges an adapter derived from merged configuration, optionally of some kinds, touching one key
+     * (as source or target), or with a source key starting with a prefix (e.g. "acme\x::" for methods).
+     *
+     * @param list<string>|null $kinds
+     *
+     * @return list<IndexedEdge>
+     */
+    public function derivedEdges(Snapshot $snapshot, ?array $kinds = null, ?string $key = null, ?string $sourcePrefix = null): array
+    {
+        $sql = 'SELECT e.src_key, e.src_display, e.dst_key, e.dst_display, e.kind, e.strength, e.via, e.area, e.line, e.path
+            FROM edge e JOIN snapshot_derived d ON d.fact_set_id = e.fact_set_id WHERE d.snapshot_id = ?';
+        $params = [$snapshot->id];
+        if (null !== $kinds && [] !== $kinds) {
+            $sql .= ' AND e.kind IN (' . implode(', ', array_fill(0, \count($kinds), '?')) . ')';
+            $params = [...$params, ...$kinds];
+        }
+        if (null !== $key) {
+            $sql .= ' AND (e.src_key = ? OR e.dst_key = ?)';
+            $params = [...$params, $key, $key];
+        }
+        if (null !== $sourcePrefix) {
+            $sql = str_replace('FROM edge e JOIN snapshot_derived d', 'FROM edge e CROSS JOIN snapshot_derived d', $sql);
+            $sql .= ' AND e.src_key >= ? AND e.src_key < ?';
+            $params = [...$params, $sourcePrefix, $sourcePrefix . "\u{10FFFF}"];
+        }
+
+        return array_map(fn(array $row): IndexedEdge => $this->edge($snapshot, $row), $this->database->all($sql . ' ORDER BY e.kind, e.src_key, e.area, e.dst_key, e.path, e.line', $params));
+    }
+
+    /**
+     * @return list<EntryPoint> ordered by id
+     */
+    public function entryPoints(Snapshot $snapshot, ?string $kind = null, ?string $targetKey = null): array
+    {
+        $sql = 'SELECT p.* FROM entry_point p JOIN snapshot_derived d ON d.fact_set_id = p.fact_set_id WHERE d.snapshot_id = ?';
+        $params = [$snapshot->id];
+        if (null !== $kind) {
+            $sql .= ' AND p.kind = ?';
+            $params[] = $kind;
+        }
+        if (null !== $targetKey) {
+            $sql .= ' AND p.target_key = ?';
+            $params[] = $targetKey;
+        }
+
+        return array_map(static fn(array $row): EntryPoint => new EntryPoint(
+            (string) $row['ep_id'],
+            (string) $row['kind'],
+            (string) $row['area'],
+            SymbolId::fromStored((string) $row['target_key'], (string) $row['target_display']),
+            Strength::from((string) $row['strength']),
+            null === $row['via'] ? null : (string) $row['via'],
+            (string) $row['module'],
+            new SourceLocation($snapshot->commit, (string) $row['path'], (int) $row['line']),
+        ), $this->database->all($sql . ' ORDER BY p.ep_id, p.target_key', $params));
+    }
+
+    /**
+     * Discovered components (modules first, in load order).
+     *
+     * @return list<Component>
+     */
+    public function components(Snapshot $snapshot): array
+    {
+        return array_map(static fn(array $row): Component => new Component(
+            (string) $row['name'],
+            (string) $row['type'],
+            (string) $row['root'],
+            (string) $row['status'],
+            (int) $row['sequence'],
+            (string) $row['path'],
+            (int) $row['line'],
+        ), $this->database->all(
+            "SELECT m.* FROM module m JOIN snapshot_derived d ON d.fact_set_id = m.fact_set_id WHERE d.snapshot_id = ?
+             ORDER BY m.type <> 'module', m.type, m.sequence, m.name",
+            [$snapshot->id],
+        ));
+    }
+
+    /**
+     * @return list<Issue>
+     */
+    public function issues(Snapshot $snapshot, ?string $code = null): array
+    {
+        $sql = 'SELECT i.* FROM issue i JOIN snapshot_derived d ON d.fact_set_id = i.fact_set_id WHERE d.snapshot_id = ?';
+        $params = [$snapshot->id];
+        if (null !== $code) {
+            $sql .= ' AND i.code = ?';
+            $params[] = $code;
+        }
+
+        return array_map(
+            static fn(array $row): Issue => new Issue((string) $row['code'], (string) $row['subject'], (string) $row['message'], (string) $row['path'], (int) $row['line']),
+            $this->database->all($sql . ' ORDER BY i.code, i.subject, i.path, i.line', $params),
+        );
+    }
+
+    /**
+     * Raw configuration declarations, optionally only those about one subject (case-insensitive).
+     *
+     * @param list<string> $types
+     *
+     * @return list<array{location: SourceLocation, fact: ConfigFact}>
+     */
+    public function configFacts(Snapshot $snapshot, array $types, ?string $subject = null): array
+    {
+        $sql = 'SELECT sf.path, c.* FROM config_fact c JOIN snapshot_file sf ON sf.fact_set_id = c.fact_set_id
+            WHERE sf.snapshot_id = ? AND c.type IN (' . implode(', ', array_fill(0, \count($types), '?')) . ')';
+        $params = [$snapshot->id, ...$types];
+        if (null !== $subject) {
+            $sql .= ' AND lower(c.subject) = lower(?)';
+            $params[] = ltrim($subject, '\\');
+        }
+
+        return array_map(static function (array $row) use ($snapshot): array {
+            $data = json_decode((string) $row['data'], true);
+
+            return [
+                'location' => new SourceLocation($snapshot->commit, (string) $row['path'], (int) $row['line']),
+                'fact' => new ConfigFact((string) $row['type'], (string) $row['area'], (string) $row['subject'], (string) $row['name'], (string) $row['value'], \is_array($data) ? $data : [], (int) $row['line']),
+            ];
+        }, $this->database->all($sql . ' ORDER BY sf.path, c.line', $params));
+    }
+
+    /**
+     * @return array<string, AdapterSummary> keyed by adapter id
+     */
+    public function adapterSummaries(Snapshot $snapshot): array
+    {
+        $summaries = [];
+        foreach ($this->database->all('SELECT adapter, fact_set_id FROM snapshot_derived WHERE snapshot_id = ? ORDER BY adapter', [$snapshot->id]) as $row) {
+            $id = (int) $row['fact_set_id'];
+            $counts = fn(string $sql): array => array_map('intval', array_column($this->database->all($sql, [$id]), 'n', 'k'));
+            $summaries[(string) $row['adapter']] = new AdapterSummary(
+                (string) $row['adapter'],
+                $counts("SELECT status AS k, count(*) AS n FROM module WHERE fact_set_id = ? AND type = 'module' GROUP BY status ORDER BY status"),
+                $counts("SELECT type AS k, count(*) AS n FROM module WHERE fact_set_id = ? AND type <> 'module' GROUP BY type ORDER BY type"),
+                $counts('SELECT kind AS k, count(*) AS n FROM edge WHERE fact_set_id = ? GROUP BY kind ORDER BY kind'),
+                $counts('SELECT kind AS k, count(*) AS n FROM entry_point WHERE fact_set_id = ? GROUP BY kind ORDER BY kind'),
+                $counts('SELECT code AS k, count(*) AS n FROM issue WHERE fact_set_id = ? GROUP BY code ORDER BY code'),
+            );
+        }
+
+        return $summaries;
+    }
+
+    /**
      * @param array<int, scalar> $params
      *
      * @return list<IndexedSymbol>
@@ -160,14 +315,24 @@ final class IndexReader
      */
     private function edges(Snapshot $snapshot, string $column, string $key, ?array $kinds): array
     {
-        $sql = self::EDGE_SELECT . ' AND ' . $column . ' = ?';
-        $params = [$snapshot->id, $key];
+        $condition = $column . ' = ?';
+        $params = [$key];
         if (null !== $kinds && [] !== $kinds) {
-            $sql .= ' AND e.kind IN (' . implode(', ', array_fill(0, \count($kinds), '?')) . ')';
+            $condition .= ' AND e.kind IN (' . implode(', ', array_fill(0, \count($kinds), '?')) . ')';
             $params = [...$params, ...$kinds];
         }
+        $sql = \sprintf(self::EDGE_SELECT, $condition);
+        $params = [$snapshot->id, ...$params, $snapshot->id, ...$params];
 
-        return array_map(static fn(array $row): IndexedEdge => new IndexedEdge(
+        return array_map(fn(array $row): IndexedEdge => $this->edge($snapshot, $row), $this->database->all($sql . self::EDGE_ORDER, $params));
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function edge(Snapshot $snapshot, array $row): IndexedEdge
+    {
+        return new IndexedEdge(
             SymbolId::fromStored((string) $row['src_key'], (string) $row['src_display']),
             SymbolId::fromStored((string) $row['dst_key'], (string) $row['dst_display']),
             (string) $row['kind'],
@@ -175,6 +340,6 @@ final class IndexReader
             null === $row['via'] ? null : (string) $row['via'],
             (string) $row['area'],
             new SourceLocation($snapshot->commit, (string) $row['path'], (int) $row['line']),
-        ), $this->database->all($sql . self::EDGE_ORDER, $params));
+        );
     }
 }

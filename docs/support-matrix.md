@@ -1,0 +1,60 @@
+# Support matrix
+
+What QA Impact understands about a code base, and how it reports what it does not. The rule is **never drop something silently**. A relationship the tool cannot resolve is either recorded with a reason and a location, or listed as unsupported below.
+
+Evidence strengths:
+- `proven`: an exact static fact, such as a fully qualified call or an XML binding.
+- `inferred`: resolved through a declared type, a naming convention, an area merge or the class hierarchy.
+- `module`: the file is only associated with the module that owns it.
+
+## Tool runtime
+
+| Item | Status |
+|---|---|
+| PHP 8.3, 8.4, 8.5 | Tested in CI (`make check-all`) |
+| PHP 8.6 | Provisional until it is GA and green in CI |
+| PHP syntax understood | Up to PHP 8.5 (nikic/php-parser 5.x) |
+| Extensions | `dom`, `libxml`, `pdo_sqlite` |
+
+The tool's runtime PHP does not depend on the target project's PHP version, because the tool parses code and never executes it.
+
+## Magento adapter (v0.1)
+
+**Target versions.**
+- Magento **2.4.7** has been validated on a real 2.4.7-p4 project with vendor indexed: 501 modules discovered, matching `app/etc/config.php`.
+- **2.4.8** and **2.4.9** use the same configuration file formats and are covered by the fixtures only. Validation on real installations is planned for Stages 9 and 10.
+
+| Feature | Status | How it is reported |
+|---|---|---|
+| Module discovery: `app/code`, `app/design`, `app/i18n`, `lib/internal`, `setup/src`, Composer packages in `vendor/` | **Resolved** | `registration.php` is read statically. A file belongs to the component with the longest matching root (`magento:modules --owner=<path>`). |
+| Module status and load order | **Resolved** | Read from `app/etc/config.php` at the revision, or from disk when it is git-ignored (see the Notes). Issues are listed under the next three rows. |
+| Module registered but absent from `config.php` | Treated as enabled | Status `unlisted`, issue `module_unlisted`. Its place in the order comes from the `module.xml` sequence. |
+| Module listed in `config.php` but not registered | Reported | Status `missing`, issue `module_not_found`. The usual cause is that `vendor/` is not indexed. |
+| No `config.php` | Every registered module is enabled | Issue `module_config_missing`. Modules are ordered by their `module.xml` sequence. |
+| `di.xml` preferences, global and per area | **Resolved** | `di_preference`, `proven`, one effective binding per area. An area that only inherits the global declaration is marked "inherited from global configuration". |
+| Plugins: before/around/after, `disabled`, `sortOrder`, per area | **Resolved** | `plugin`, `proven`. Attributes are merged across declarations, so a later `disabled="true"` keeps the earlier type. |
+| Plugins declared on an interface or parent class | **Resolved** | Subtypes that declare the method get `plugin` edges, `inferred`. |
+| Plugin methods inherited from a parent plugin class | **Resolved** | The edge points at the declaring class's method. |
+| Plugins on virtual types | Not applied, because Magento does not apply them | Issue `plugin_on_virtual_type` |
+| Plugin without a type after merging | Reported | Issue `plugin_without_type` |
+| Plugin class not indexed | Partial | Only the class-level binding is recorded. Issue `plugin_methods_unknown`. |
+| Virtual types | Partial | `virtual_type` edge from the name to its base type, followed when resolving cron, observer, plugin and resolver classes. `<argument>` objects are recorded as evidence (`magento:bindings`) and are not traced. |
+| `webapi.xml` REST routes | **Resolved** | Entry point `ep:rest:<METHOD>:<url>`, `proven`, targeting the service interface method. The concrete class comes from the `webapi_rest` preference. |
+| SOAP | Partial | `ep:soap:<Interface>::<method>`, `inferred`: the same services as REST |
+| Observers and events | Partial | `events.xml` per area gives `event:<name> → Observer::execute()`, `proven`. PHP `->dispatch('literal')` gives `dispatch` edges. Computed names such as `$this->_eventPrefix . '_save_after'` become `unresolved(dynamic_event_name)`. |
+| Cron jobs | **Resolved** | `ep:cron:<job>`, `proven`, targeting `instance::method` |
+| Controllers | Partial | `ep:http:<area>:<frontName>/<controller>/<action>`, `inferred`, from the `routes.xml` frontName plus the `Controller/` class convention. Abstract classes are skipped. URL rewrites and custom routers are not resolved. |
+| Queue consumers | Partial | `ep:consumer:<name>` targeting the `handler`, `proven`. Without a handler, `consumerInstance::process()` is used, `inferred`, with issue `consumer_handler_unresolved`. `communication.xml` is not read, and publisher-to-topic links are not resolved. |
+| GraphQL | Detected | `schema.graphqls` `@resolver(class:)` gives `ep:graphql:<Type>.<field>` targeting `resolve()`, `inferred`. A pattern scanner is used, not a full GraphQL parser. |
+| Generated classes | Partial (convention) | `XFactory::create()` maps to `X::__construct()`, and `X\Proxy::m()` and `X\Interceptor::m()` map to `X::m()`. Edges are `generated`, `inferred`, and apply only when the generated class is not declared in the code base. `generated/` is never read. Extension attributes (`*ExtensionInterface`) are not mapped. |
+| Layout XML, templates, JS, LESS, UI components | Module-level | The owning component, via `magento:modules --owner`. Stage 6 reports these files at `module` strength. |
+| Dynamic dispatch, magic getters, `call_user_func` | Unresolved | Listed with reason and location (Stage 3) |
+| Malformed XML | Reported | A `parse_error` for that file only. Every other file is still indexed. |
+
+**Areas:** `global`, `frontend`, `adminhtml`, `webapi_rest`, `webapi_soap`, `graphql`, `crontab`. A relationship effective in all of them is stored once, with area `*`.
+
+## Notes
+
+- **Reading the configuration.** `app/etc/config.php` is read from the revision. When the project git-ignores it, the copy in the working tree is used and recorded with source `disk`. A different file on disk therefore produces a different snapshot. In CI, where no `config.php` exists, every registered module counts as enabled (open decision D14).
+- **Excluded vendor packages.** `vendor/magento/magento2-base/` and `vendor/magento/magento2-ee-base/` are excluded by default. They hold the sources of files that Magento's installer copies into the project root.
+- **Implementation and licensing.** The merge rules are reimplemented from Magento's public documentation. No Magento code or XSD is included (Magento code is OSL-3.0/AFL-3.0). Magector (semantic search over embeddings) is not a dependency, because it conflicts with the deterministic, offline, AI-off core and its license was not confirmed.

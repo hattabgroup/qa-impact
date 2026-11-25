@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace QaImpact\Index;
 
+use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Change\Revision;
 use QaImpact\Exception\HistoryUnavailableException;
 use QaImpact\Git\BlobReader;
-use QaImpact\Php\FileAnalysis;
-use QaImpact\Php\PhpFileAnalyzer;
+use QaImpact\Index\Derived\DerivedFacts;
+use QaImpact\Index\Extraction\FileFacts;
 
 /**
  * Builds the snapshot of one revision. Callers must hold the BuildLock.
@@ -16,8 +17,10 @@ use QaImpact\Php\PhpFileAnalyzer;
  *  1. Delete snapshots left in "building" state by an interrupted run (recovery).
  *  2. List the revision's files; if an identical complete snapshot exists, reuse it.
  *  3. Otherwise create a "building" snapshot and, per file, reuse the fact set with the same
- *     (content, path, extractor) or extract and insert a new one, in batched transactions.
- *  4. Mark the snapshot "complete" in a final transaction. Readers only ever see complete snapshots.
+ *     (content, path, extractors) or extract and insert a new one, in batched transactions.
+ *  4. Let each adapter derive its multi-file facts (reused when a snapshot with the same content
+ *     and settings derived them before).
+ *  5. Mark the snapshot "complete" in a final statement. Readers only ever see complete snapshots.
  */
 final class IndexBuilder
 {
@@ -33,7 +36,6 @@ final class IndexBuilder
         private readonly IndexDatabase $database,
         private readonly SourceLister $sources,
         private readonly BlobReader $blobs,
-        private readonly PhpFileAnalyzer $analyzer = new PhpFileAnalyzer(),
     ) {}
 
     public function build(Revision $revision, IndexSettings $settings): BuildResult
@@ -53,9 +55,9 @@ final class IndexBuilder
         if (null !== $existing) {
             $this->database->execute('UPDATE snapshot SET last_used_at = ? WHERE id = ?', [$now, $existing['id']]);
             $snapshot = Snapshot::fromRow([...$existing, 'last_used_at' => $now]);
-            $extracted = \count(array_filter($listing->entries, static fn(SourceEntry $e): bool => null !== IndexSettings::extractorFor($e->path)));
+            $extracted = \count(array_filter($listing->entries, static fn(SourceEntry $e): bool => null !== $settings->extractorIdFor($e->path)));
 
-            return $this->result($snapshot, true, $extracted, 0, $extracted, $started);
+            return $this->result($snapshot, true, $extracted, 0, $extracted, 0.0, $started);
         }
 
         $snapshotId = $this->database->transaction(function () use ($revision, $inputHash, $contentHash, $listing, $now): int {
@@ -75,7 +77,7 @@ final class IndexBuilder
             $this->database->transaction(function () use ($batch, $snapshotId, $revision, $settings, $throttle, &$extracted, &$parsed, &$reused): void {
                 foreach ($batch as $entry) {
                     $factSetId = null;
-                    $extractor = IndexSettings::extractorFor($entry->path);
+                    $extractor = $settings->extractorIdFor($entry->path);
                     if (null !== $extractor) {
                         ++$extracted;
                         $factKey = sha1($entry->contentSha . "\0" . $entry->path . "\0" . $extractor);
@@ -88,8 +90,7 @@ final class IndexBuilder
                                 // Not parsed: large data tables (fonts, SDK definitions) would exhaust memory and hold no logic.
                                 $factSetId = $this->insertSkipped($this->skippedKey($factKey, $settings), $entry, $extractor);
                             } else {
-                                $analysis = $this->analyzer->analyze($content, $revision->commit, $entry->path);
-                                $factSetId = $this->insertFacts($factKey, $entry, $extractor, $analysis);
+                                $factSetId = $this->insertFacts($factKey, $entry, $extractor, $this->extract($settings, $content, $revision, $entry));
                             }
                             ++$parsed;
                             if ($throttle > 0) {
@@ -103,11 +104,68 @@ final class IndexBuilder
             });
         }
 
+        $deriveStarted = hrtime(true);
+        $view = new SnapshotView($this->database, $snapshotId, $revision->commit);
+        foreach ($settings->adapters as $adapter) {
+            $this->derive($adapter, $view, $inputHash, $contentHash);
+        }
+        $deriveSeconds = (hrtime(true) - $deriveStarted) / 1e9;
+
         $this->database->execute("UPDATE snapshot SET status = 'complete', last_used_at = ? WHERE id = ?", [time(), $snapshotId]);
         $row = $this->database->one('SELECT * FROM snapshot WHERE id = ?', [$snapshotId]);
         \assert(null !== $row);
 
-        return $this->result(Snapshot::fromRow($row), false, $extracted, $parsed, $reused, $started);
+        return $this->result(Snapshot::fromRow($row), false, $extracted, $parsed, $reused, $deriveSeconds, $started);
+    }
+
+    /**
+     * Derived facts depend on the whole snapshot, so they are keyed by its content and settings:
+     * an identical file set (another commit with the same tree) reuses them.
+     */
+    private function derive(FrameworkAdapter $adapter, SnapshotView $view, string $inputHash, string $contentHash): void
+    {
+        $extractor = $adapter->id() . '-derived@' . $adapter->version();
+        $factKey = sha1($extractor . "\0" . $inputHash . "\0" . $contentHash);
+        $this->database->transaction(function () use ($adapter, $view, $extractor, $factKey, $contentHash, $inputHash): void {
+            $factSetId = $this->findFactSet($factKey) ?? $this->insertDerived($factKey, $contentHash, $extractor, $adapter->derive($view));
+            $this->database->execute('INSERT INTO snapshot_derived (snapshot_id, adapter, input_hash, fact_set_id) VALUES (?, ?, ?, ?)', [$view->snapshotId, $adapter->id(), $inputHash, $factSetId]);
+        });
+    }
+
+    private function insertDerived(string $factKey, string $contentHash, string $extractor, DerivedFacts $facts): int
+    {
+        $this->statement('insertFactSet', 'INSERT INTO fact_set (fact_key, content_sha, path, extractor, status, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$factKey, $contentHash, '', $extractor, 'ok', time()]);
+        $id = (int) $this->database->pdo->lastInsertId();
+
+        $edge = $this->statement('insertDerivedEdge', 'INSERT INTO edge (fact_set_id, src_key, src_display, dst_key, dst_display, kind, strength, via, area, path, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($facts->edges as $e) {
+            $edge->execute([$id, $e->source->key, $e->source->display, $e->target->key, $e->target->display, $e->kind, $e->strength->value, $e->via, $e->area, $e->path, $e->line]);
+        }
+        $entryPoint = $this->statement('insertEntryPoint', 'INSERT INTO entry_point (fact_set_id, ep_id, kind, area, target_key, target_display, strength, via, module, path, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($facts->entryPoints as $ep) {
+            $entryPoint->execute([$id, $ep->id, $ep->kind, $ep->area, $ep->target->key, $ep->target->display, $ep->strength->value, $ep->via, $ep->module, $ep->location->path, $ep->location->startLine]);
+        }
+        $module = $this->statement('insertModule', 'INSERT INTO module (fact_set_id, name, type, root, status, sequence, path, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($facts->components as $c) {
+            $module->execute([$id, $c->name, $c->type, $c->root, $c->status, $c->sequence, $c->path, $c->line]);
+        }
+        $issue = $this->statement('insertIssue', 'INSERT INTO issue (fact_set_id, code, subject, message, path, line) VALUES (?, ?, ?, ?, ?, ?)');
+        foreach ($facts->issues as $i) {
+            $issue->execute([$id, $i->code, $i->subject, $i->message, $i->path, $i->line]);
+        }
+
+        return $id;
+    }
+
+    private function extract(IndexSettings $settings, string $content, Revision $revision, SourceEntry $entry): FileFacts
+    {
+        $facts = new FileFacts();
+        foreach ($settings->extractorsFor($entry->path) as $extractor) {
+            $facts = $facts->merge($extractor->extract($content, $revision->commit, $entry->path));
+        }
+
+        return $facts;
     }
 
     /**
@@ -153,17 +211,22 @@ final class IndexBuilder
         return false === $id ? null : (int) $id;
     }
 
-    private function insertFacts(string $factKey, SourceEntry $entry, string $extractor, FileAnalysis $analysis): int
+    private function insertFacts(string $factKey, SourceEntry $entry, string $extractor, FileFacts $analysis): int
     {
         $this->statement('insertFactSet', 'INSERT INTO fact_set (fact_key, content_sha, path, extractor, status, created_at) VALUES (?, ?, ?, ?, ?, ?)')
             ->execute([$factKey, $entry->contentSha, $entry->path, $extractor, $analysis->hasParseErrors() ? 'parse_error' : 'ok', time()]);
         $id = (int) $this->database->pdo->lastInsertId();
 
-        $symbol = $this->statement('insertSymbol', 'INSERT INTO symbol (fact_set_id, symbol_key, display, kind, parent_key, start_line, end_line, signature_hash, token_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $symbol = $this->statement('insertSymbol', 'INSERT INTO symbol (fact_set_id, symbol_key, display, kind, parent_key, start_line, end_line, signature_hash, token_hash, flags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($analysis->symbols as $s) {
-            $symbol->execute([$id, $s->id->key, $s->id->display, $s->kind->value, $s->parentKey, $s->startLine, $s->endLine, $s->signatureHash, $s->tokenHash]);
+            $symbol->execute([$id, $s->id->key, $s->id->display, $s->kind->value, $s->parentKey, $s->startLine, $s->endLine, $s->signatureHash, $s->tokenHash, $s->flags]);
         }
-        $edge = $this->statement('insertEdge', "INSERT INTO edge (fact_set_id, src_key, src_display, dst_key, dst_display, kind, strength, via, area, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'global', ?)");
+        $config = $this->statement('insertConfigFact', 'INSERT INTO config_fact (fact_set_id, type, area, subject, name, value, data, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($analysis->config as $c) {
+            $config->execute([$id, $c->type, $c->area, $c->subject, $c->name, $c->value, json_encode((object) $c->data, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE), $c->line]);
+        }
+        // PHP code is area-independent: '*' (every area).
+        $edge = $this->statement('insertEdge', "INSERT INTO edge (fact_set_id, src_key, src_display, dst_key, dst_display, kind, strength, via, area, line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '*', ?)");
         foreach ($analysis->references as $r) {
             $edge->execute([$id, $r->source->key, $r->source->display, $r->target->key, $r->target->display, $r->kind->value, $r->strength->value, $r->via, $r->line]);
         }
@@ -179,12 +242,13 @@ final class IndexBuilder
         return $id;
     }
 
-    private function result(Snapshot $snapshot, bool $reusedSnapshot, int $extracted, int $parsed, int $reused, int|float $started): BuildResult
+    private function result(Snapshot $snapshot, bool $reusedSnapshot, int $extracted, int $parsed, int $reused, float $deriveSeconds, int|float $started): BuildResult
     {
         $count = fn(string $table): int => (int) $this->database->scalar(
             "SELECT count(*) FROM {$table} t JOIN snapshot_file sf ON sf.fact_set_id = t.fact_set_id WHERE sf.snapshot_id = ?",
             [$snapshot->id],
         );
+        $derivedEdges = (int) $this->database->scalar('SELECT count(*) FROM edge e JOIN snapshot_derived d ON d.fact_set_id = e.fact_set_id WHERE d.snapshot_id = ?', [$snapshot->id]);
 
         return new BuildResult(
             $snapshot,
@@ -196,10 +260,12 @@ final class IndexBuilder
             (int) $this->database->scalar("SELECT count(*) FROM snapshot_file sf JOIN fact_set f ON f.id = sf.fact_set_id WHERE sf.snapshot_id = ? AND f.status = 'parse_error'", [$snapshot->id]),
             (int) $this->database->scalar("SELECT count(*) FROM snapshot_file sf JOIN fact_set f ON f.id = sf.fact_set_id WHERE sf.snapshot_id = ? AND f.status = 'skipped'", [$snapshot->id]),
             $count('symbol'),
-            $count('edge'),
+            $count('edge') + $derivedEdges,
             $count('unresolved'),
             round((hrtime(true) - $started) / 1e9, 2),
             round(memory_get_peak_usage(true) / 1048576, 1),
+            (new IndexReader($this->database))->adapterSummaries($snapshot),
+            round($deriveSeconds, 2),
         );
     }
 
