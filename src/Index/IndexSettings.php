@@ -40,6 +40,16 @@ final readonly class IndexSettings
         $this->extractors = $extractors;
     }
 
+    /**
+     * The same settings with another index.vendor mode.
+     *
+     * @param 'all'|'xml-only'|'none' $vendorMode
+     */
+    public function withVendorMode(string $vendorMode): self
+    {
+        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters);
+    }
+
     public static function fromConfig(Config $config): self
     {
         $exclude = $config->get('index.exclude');

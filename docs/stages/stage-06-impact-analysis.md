@@ -43,6 +43,7 @@ No scenario catalog is needed. Scenarios arrive in Stage 7.
    - **Configuration.** Derived relationships of kinds `di_preference`, `plugin`, `virtual_type` and `observer` are compared **per area** between the two snapshots. Each difference (added, removed, changed) seeds the bound type, the intercepted method or the event, in the areas where it differs.
      - The "inherited from global configuration" note is ignored when comparing, so the same declaration stored once as `*` or once per area is not a change.
      - A plugin change with method-level edges seeds the intercepted methods, not the whole class.
+     - **Vendor on one side only.** When only one revision has vendor code indexed (usually `composer.lock` changed and the installed `vendor/` matches one side), that side is compared through a snapshot built without `vendor/`. Its facts are reused from the index. Otherwise every vendor declaration would look added or removed. `coverage.configuration_compared` records `with_vendor` or `without_vendor`.
    - **Entry points.** Entry points that were added, removed, or whose target, area, strength or module changed are reported directly.
 2. **Graph** (`ImpactGraph`). This is the reverse view of one snapshot. For a node it lists the hops whose `from` may run it.
    - It follows stored edges: calls, `new`, static calls, plugins, observers, dispatches and generated classes.
@@ -50,15 +51,25 @@ No scenario catalog is needed. Scenarios arrive in Stage 7.
 
      | Rule | When |
      |---|---|
-     | `C::m → I::m` through a `di.xml` preference `I → C` | Per area, and through virtual-type aliases |
+     | `C::m → I::m` through a `di.xml` preference `I → C` | Per area, and through virtual-type aliases. Never for constructors: `new T()` runs `T`'s constructor, never a subclass's. |
      | `C::m → T::m` through `extends`/`implements` | Only when `T` has no preference at all. Otherwise its preferences decide, which keeps one area's preference from leaking into the others. A note `implementation_not_preferred` is added instead. |
      | `P::m → D::m` | For subclasses `D` that inherit `m` without overriding it |
      | `C → C::m` | A changed class or binding reaches every method of the class |
+
+     A plugin's class-level binding (`Type → Plugin`) is followed only when the plugin has no method-level edges. Otherwise it would reach every method of `Type`, not just the intercepted ones.
 3. **Trace** (`ImpactTracer`). A reverse breadth-first search over `(symbol, area)` states.
    - Area `*` is compatible with every area. Once a path passes an area-specific hop, it stays in that area.
+   - A state also records **why** the symbol is in the trace:
+     - `runs`: its code runs the changed code. This covers the seed itself, its callers, plugins and observers.
+     - `dispatch`: a call to it may land on the changed code. A state gets this after a lift to a parent type, an interface or a preferred type.
+
+     Only a `runs` method is followed down to subclasses that inherit it. When `C::m()` overrides `T::m()`, another subclass `D` that inherits `T::m()` runs `T`'s code, not `C`'s.
+   - A lifted state remembers the class it was lifted from. A `$this->x()` call inside the parent `T` (a call within one class) reaches `C`'s code only when the object is a `C`:
+     - If `C` inherits `x()`, the call is followed as `C::x()`, with `via` "$this is a C, which inherits x() from T".
+     - If `C` declares its own `x()`, the call is dropped.
    - A state is visited once, so cycles terminate.
    - Hierarchy hops (`member`, `inherited`, `implements`, `extends`) do not use up `max_depth`. Only real steps such as calls, plugins and preferences count.
-   - More than `max_fanout` predecessors, or reaching `max_depth`, records a `truncated` entry. That makes the result partial.
+   - More than `max_fanout` predecessors, reaching `max_depth`, or more than 50,000 states in one trace (`max_states`, a guard) records a `truncated` entry. That makes the result partial.
 4. **Paths.** For each (seed, entry point) pair, the shortest path is kept by hop count. Ties are broken by the lexical order of the hop keys, and the number of other paths is recorded as `alternatives_count`. A path's strength is its weakest hop.
 5. **Result** (`ImpactAnalyzer`). The analyzer combines the paths with:
    - the changed files, grouped by kind: `php`, `configuration`, `module_level`, `binary`, `dependencies` and `project`
@@ -85,7 +96,7 @@ A partial result exits with code 3.
 | `parse_error` | A changed file could not be parsed on the side it is traced |
 | `vendor_side_unavailable` | The installed `vendor/` was built from another `composer.lock` than that revision |
 | `vendor_not_indexed` | `composer.lock` changed, but vendor is not indexed (`index.vendor`, or no `vendor/` installed) |
-| `truncated` | A trace hit `max_depth` or `max_fanout` |
+| `truncated` | A trace hit `max_depth`, `max_fanout` or the 50,000-state guard |
 | `module_config_unreadable` | `app/etc/config.php` could not be read at that revision |
 | `unowned_path` | A changed file under `app/code/`, `app/design/`, `app/i18n/` or `lib/internal/` that no registered component owns |
 
@@ -220,6 +231,9 @@ The plan expected 3 entry points. The tool reports 6 for two reasons:
 | Observer change | `testObserverChangeReachesTheDispatchers` | Path `entry_point → di_preference → dispatch → observer`, through `event:acme_greeting_sent`. Acme_Audit is affected. |
 | Partial results | `testPartialResults` | A broken file gives `parse_error`, and a file in an unregistered `app/code/Acme/Orphan/` gives `unowned_path`. With `max_depth=1`, `truncated`, and only the two 1-step entry points remain. |
 | Determinism and evidence | `testDocumentIsDeterministicAndEveryHopHasEvidence` | Two runs give byte-identical JSON. Every hop has rev, path, line, kind and strength. No `observed` value. The top-level, entry-point and step keys match the draft schema, in order. A full schema validator comes with the frozen v1 in Stage 7. |
+| Hierarchy precision (`Shape`, with `Square` overriding `area()` and the constructor, and `Circle` overriding nothing) | `ImpactPrecisionTest::testHierarchyLiftsReachOnlyCodeThatCanRunTheChange` | Reaches `square_area`, `shape_area`, `square_describe` (through `$this->area()` on a `Square`) and `new_square`. Does not reach `circle_area`, `circle_describe` or `new_shape`. |
+| Plugin class change | `testPluginClassChangeFollowsOnlyTheInterceptedMethods` | A plugin on `Report::build()` reaches `report_build` only, not `report_title` |
+| Vendor indexed at head only | `testConfigurationIsComparedWithoutVendorWhenOnlyOneSideHasIt` | Configuration is compared without vendor. The only configuration change is the one made in `app/code`. The result is partial with `vendor_side_unavailable`. |
 | Command | `AnalyzeCommandTest` (4 tests) | Writes both files with `--out`, prints a reproducible report, exits 3 on a partial result and still writes the files, exits 2 on invalid input |
 | Factory typing (unit) | `PhpFileAnalyzerTest::testGeneratedFactoryCreateIsTypedAsItsProduct` | `$this->fooFactory->create()->bar()` gives an inferred call to `Foo::bar()` |
 
@@ -231,15 +245,15 @@ The plan expected 3 entry points. The tool reports 6 for two reasons:
 | Every hop in the JSON has `{rev, path, line, kind, strength}` | `testDocumentIsDeterministicAndEveryHopHasEvidence` |
 | JSON contains no `observed` values | Same test |
 | **Milestone M2:** `analyze` on the internal Magento project writes `qa-impact.json` and `qa-impact.md` with no scenarios | See the real-repository check below |
-| Quality gates | 147 tests and 767 assertions, green on PHP 8.3, 8.4 and 8.5. PHPStan level 8 is clean, and php-cs-fixer reports nothing to fix. |
+| Quality gates | 150 tests and 775 assertions, green on PHP 8.3, 8.4 and 8.5. PHPStan level 8 is clean, and php-cs-fixer reports nothing to fix. Disabling any one of the five precision fixes makes its test fail. |
 
 ## Real-repository check (internal Magento 2.4.7-p4, read-only, Docker PHP 8.3)
 
 | Run | Result |
 |---|---|
 | A merge commit of one internal merge request (an early run, before the fixes listed in the next section) | **PARTIAL**, in about 8 s on a warm index.<br>• Changes: 14 changed files (12 PHP, 1 configuration, 1 module-level), 33 changed symbols, 6 configuration changes, 42 seeds.<br>• Result: 1 entry point, an `adminhtml` sales controller reached through preference → plugin → call. 3 affected modules.<br>• Why it was partial: `vendor_side_unavailable` on both sides, because the installed `vendor/` matches the newer `composer.lock` on the main branch, plus 42 `truncated` traces. |
-| Release merge, cold rebuild of the head snapshot (PHP facts re-extracted with `php@3`) | 51,729 files, 46,104 PHP (44,365 parsed, 1,739 reused), 374,125 symbols, 533,197 edges, 138,355 unresolved. Derivation took 2.35 s, and the build **232 s** in total. |
-| Release merge, `analyze` and a repeated run compared byte for byte | _In progress. Results will be added here._ |
+| Release merge, cold rebuild of the head snapshot (PHP facts re-extracted with `php@3`) | 51,729 files, 46,104 PHP (44,365 parsed, 1,739 reused), 374,125 symbols, 533,197 edges, 138,355 unresolved. Derivation took 2.35 s, and the build **232 s** in total. The base snapshot took 77 s. |
+| Release merge (42 changed files, `composer.lock` bumped), `analyze` on a warm index | **17 s**. Two runs give byte-identical JSON.<br>• Changes: 48 changed symbols, 17 configuration changes, 65 seeds.<br>• Result: **124 entry points** (44 HTTP, 27 REST, 23 SOAP, 22 GraphQL, 8 cron), all `inferred`. 25 "may also reach" entries, and 55 possible-caller method names.<br>• Partial: the base side's vendor is unavailable, and 2,850 traces stopped at `max_depth` (plus 49 at `max_fanout`). Configuration is compared without vendor. |
 
 ## Problems found while validating, all fixed with regression tests
 
@@ -248,12 +262,25 @@ The plan expected 3 entry points. The tool reports 6 for two reasons:
 3. **False configuration changes.** The same global declaration is stored once for all areas (`*`) or once per area, depending on overrides elsewhere. Comparing its "inherited from global configuration" note made unchanged declarations look changed. The note is now ignored when comparing.
 4. **`unowned_path` was checked for one file kind only.** It now applies to every changed file under a code directory.
 
+The first run on the release merge, with vendor indexed at head only, **did not finish in 30 minutes**. Five causes were found and fixed. Each has a test in `ImpactPrecisionTest`; disabling any one fix makes its test fail.
+
+5. **18,211 fake configuration seeds.** Every vendor declaration looked added because the base side had no vendor index. Some `app/etc/di.xml` preferences looked removed, because vendor modules override them. Configuration is now compared without vendor when only one side has it, which leaves 17 real changes.
+6. **A slow query.** `unresolvedIn` took 30 ms per traced method, because SQLite walked the whole snapshot. This is the same planner problem as in Stage 5, with the same fix: a `CROSS JOIN` keeps the `src_key` index first, and the query now takes under 1 ms.
+7. **Zigzag through the class hierarchy.** After lifting `C::m()` to `T::m()`, the tracer walked down to every other subclass inheriting `T::m()`. One trace visited 239,309 states and ran out of 4 GB of memory. The `runs`/`dispatch` mode fixes this.
+8. **Constructors were lifted.** A changed constructor reached all 744 `new DataObject(…)` sites through `extends`. Constructors are now never lifted.
+9. **`$this` calls in a parent class.** A changed `Creditmemo::newPage()` reached invoice PDFs through `AbstractPdf`'s own `$this->newPage()`. Those calls now follow only the subclass the trace came from.
+10. **Class-level plugin bindings were followed.** A plugin class change reached every method of the intercepted type, not just the intercepted methods. One merge request went from 385 entry points to 124 after this fix.
+
+A guard of 50,000 states per trace now makes a runaway trace partial instead of hanging.
+
 ## Deviations from the original plan
 
 - **Factory typing (PHP analyzer `php@3`).** `$this->fooFactory->create()` is typed as `Foo`, `inferred`, with `via` set to "factory create() on property $fooFactory". Without this, much of Magento's code stops at the factory. The extractor version changed, so the first build after upgrading re-parses every PHP file.
 - **Schema v3.** `003_unresolved_member.sql` indexes unresolved calls by lower-cased member name, for the possible-callers lookup. The migration runs automatically.
 - **Possible callers** are a new section (see above). The plan had only "may also reach…".
-- **Hierarchy hops** do not count toward `max_depth`.
+- **Hierarchy hops** do not count toward `max_depth`. The `runs`/`dispatch` mode and the `$this` context keep them precise.
+- **Configuration comparison without vendor** when only one side has vendor indexed (`coverage.configuration_compared`).
+- **A guard of 50,000 states per trace** (`max_states` truncation), which is not configurable yet.
 - **Implements and extends rule.** `C::m → T::m` is followed only when `T` has no `di.xml` preference. Otherwise the preference decides per area, which is what makes the area-subtlety test pass. The plan followed `implements` unconditionally.
 - **Plugin direction.** As in Stage 5, edges run `Type::m() → Plugin::aroundM()`. A changed plugin method is therefore reached from the callers of the intercepted method.
 - **`PathSet`** is not a separate class. The tracer keeps the shortest path per pair in `ReachedEntryPoint`.
@@ -268,15 +295,18 @@ src/Result/{AnalysisResult,PartialReason,JsonWriter}.php
 src/Report/MarkdownRenderer.php
 src/Cli/Command/AnalyzeCommand.php
 src/Index/schema/003_unresolved_member.sql, Migrator.php (schema v3)
-src/Index/IndexReader.php (methodsOf, declares, configFactsAt, parseErrorsAt, unresolvedCallsTo)
+src/Index/IndexReader.php (methodsOf, declares, configFactsAt, parseErrorsAt, unresolvedCallsTo; unresolvedIn uses CROSS JOIN)
+src/Index/{IndexService::withSettings, IndexSettings::withVendorMode} (configuration comparison without vendor)
 src/Php/Internal/ReferenceCollector.php (factory create() typing), PhpFileAnalyzer.php (VERSION 3)
 resources/schema/qa-impact-result.v1.json (draft)
 tests/Support/AcmeShopFixture.php
-tests/Integration/Impact/ImpactAnalyzerTest.php, tests/Integration/Cli/AnalyzeCommandTest.php
+tests/Integration/Impact/{ImpactAnalyzerTest,ImpactPrecisionTest}.php, tests/Integration/Cli/AnalyzeCommandTest.php
 ```
 
 ## Notes for Stage 7
 
 - Scenario selectors match the JSON `id`s directly: `ep:rest:GET:/V1/acme/greeting`, `sym:…`, and module names from `affected_modules`.
 - Use `entry_points[].strength` and `hops` for the "Evidence" column and the questions for uncovered entry points. `paths[0].steps` is the "Why" line.
+- **Report size.** On the release merge the Markdown is 687 KB and the JSON 7.4 MB. Most of that is the 2,899 stopped traces and the full paths for every seed. Group the stopped traces by symbol, and keep one path per entry point in the Markdown.
+- `affected_modules` lists 150 modules on the release merge, because every module a trace passes through counts as "reached". For QA, show modules with an entry point first.
 - Freeze the schema: rename `1.0-draft` to `1.0` and add `scenarios`, `uncovered_entry_points` and `questions`. Keep the parity test: the Markdown anchors equal the JSON ids.

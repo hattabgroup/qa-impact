@@ -56,7 +56,8 @@ final class ImpactAnalyzer
         $modules = ['base' => new ModuleMap($reader->components($base)), 'head' => new ModuleMap($reader->components($head))];
 
         $builder = new SeedBuilder();
-        $seeds = [...$builder->fromSymbols($symbols), ...$builder->fromConfiguration($reader, $base, $head)];
+        [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
+        $seeds = [...$builder->fromSymbols($symbols), ...$builder->fromConfiguration($reader, $compareBase, $compareHead)];
 
         $tracer = new ImpactTracer($this->maxDepth, $this->maxFanout);
         $reached = [];
@@ -103,7 +104,7 @@ final class ImpactAnalyzer
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
         if ([] !== $truncations) {
-            $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf('%d trace(s) stopped at analysis.max_depth=%d or analysis.max_fanout=%d; see "truncated".', \count($truncations), $this->maxDepth, $this->maxFanout));
+            $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf('%d trace(s) stopped at analysis.max_depth=%d, analysis.max_fanout=%d or %d states per trace; see "truncated".', \count($truncations), $this->maxDepth, $this->maxFanout, ImpactTracer::MAX_STATES));
         }
         usort($partial, static fn(PartialReason $a, PartialReason $b): int => strcmp($a->sortKey(), $b->sortKey()));
         usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
@@ -132,6 +133,7 @@ final class ImpactAnalyzer
                 'unresolved_on_paths' => \count($notes),
                 'possible_caller_sites' => array_sum(array_map(static fn(PossibleCallers $p): int => $p->total, $possible)),
                 'vendor' => ['base' => $base->vendorState, 'head' => $head->vendorState],
+                'configuration_compared' => $configurationCompared,
             ],
             $generatedAt ?? self::generatedAt(),
         );
@@ -216,6 +218,32 @@ final class ImpactAnalyzer
         }
 
         return [$reasons, $notes];
+    }
+
+    /**
+     * Snapshots whose configuration can be compared. When only one side has vendor code indexed
+     * (typically composer.lock changed and the installed vendor/ matches one revision), every
+     * vendor declaration would look added or removed, and vendor modules change the merged
+     * result of app/etc/di.xml. That side is then compared through a snapshot built without
+     * vendor/ (its facts are reused from the index). Traces still use the full snapshots; the
+     * missing side is already a partial reason.
+     *
+     * @return array{Snapshot, Snapshot, string} base, head, "with_vendor" or "without_vendor"
+     */
+    private function comparableSnapshots(Snapshot $base, Snapshot $head, ChangeSet $changes, float $lockTimeout): array
+    {
+        $hasVendor = static fn(Snapshot $s): bool => \in_array($s->vendorState, [SourceListing::VENDOR_INDEXED, SourceListing::VENDOR_TRACKED], true);
+        if ($hasVendor($base) === $hasVendor($head)) {
+            return [$base, $head, $hasVendor($head) ? 'with_vendor' : 'without_vendor'];
+        }
+        $withoutVendor = $this->index->withSettings($this->index->settings()->withVendorMode('none'));
+        if ($hasVendor($base)) {
+            $base = $withoutVendor->build($changes->base, $lockTimeout)->snapshot;
+        } else {
+            $head = $withoutVendor->build($changes->head, $lockTimeout)->snapshot;
+        }
+
+        return [$base, $head, 'without_vendor'];
     }
 
     /**

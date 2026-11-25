@@ -176,7 +176,7 @@ final class MarkdownRenderer
         $out[] = '## Coverage';
         $out[] = '';
         $out[] = \sprintf(
-            'Changed files %d (%s) · seeds %d · unresolved on traced paths %d · possible caller sites %d · vendor: base %s, head %s',
+            'Changed files %d (%s) · seeds %d · unresolved on traced paths %d · possible caller sites %d · vendor: base %s, head %s' . ('without_vendor' === ($coverage['configuration_compared'] ?? null) && ($vendor['base'] ?? null) !== ($vendor['head'] ?? null) ? ' · configuration compared without vendor (only one side has vendor indexed)' : ''),
             (int) ($coverage['changed_files'] ?? 0),
             [] === $kinds ? 'none' : implode(', ', array_map(static fn(string $k, mixed $n): string => self::text($n) . ' ' . str_replace('_', ' ', $k), array_keys($kinds), $kinds)),
             (int) ($coverage['seeds'] ?? 0),

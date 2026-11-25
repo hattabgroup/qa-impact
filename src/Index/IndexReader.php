@@ -104,8 +104,10 @@ final class IndexReader
     public function unresolvedIn(Snapshot $snapshot, string $symbolKey): array
     {
         $rows = $this->database->all(
-            'SELECT u.*, sf.path FROM unresolved u JOIN snapshot_file sf ON sf.fact_set_id = u.fact_set_id
-             WHERE sf.snapshot_id = ? AND u.src_key = ? ORDER BY sf.path, u.line, u.expression',
+            // CROSS JOIN keeps the src_key index lookup first; a plain JOIN lets SQLite walk the
+            // whole snapshot (about 30 ms per call on a full Magento index).
+            'SELECT u.*, sf.path FROM unresolved u CROSS JOIN snapshot_file sf ON sf.fact_set_id = u.fact_set_id AND sf.snapshot_id = ?
+             WHERE u.src_key = ? ORDER BY sf.path, u.line, u.expression',
             [$snapshot->id, $symbolKey],
         );
 

@@ -58,15 +58,17 @@ The tool's runtime PHP does not depend on the target project's PHP version, beca
 | Feature | Status | How it is reported |
 |---|---|---|
 | Changed PHP methods, functions, classes and properties | **Resolved** | Removed code is traced in the base revision, added and changed code in the head revision, and changed signatures in both. A changed property affects every method of its class. |
-| Changed preferences, plugins, virtual types and observers | **Resolved** | Compared per area between the two revisions, and listed under `config_changes`. Each difference is traced in the areas where it differs. |
+| Changed preferences, plugins, virtual types and observers | **Resolved** | Compared per area between the two revisions, and listed under `config_changes`. Each difference is traced in the areas where it differs. When only one revision has vendor code indexed, both are compared without vendor (`coverage.configuration_compared`). |
 | Added, removed or changed entry points | **Resolved** | Reported directly |
 | Changed `<argument>` objects in `di.xml` | Not traced | Listed with the note `configuration_not_traced` |
-| Interfaces and parent classes | **Resolved** | Followed through `di.xml` preferences per area. A type with no preference is followed through `implements`/`extends`. Inherited methods are followed to subclasses that do not override them. |
+| Interfaces and parent classes | **Resolved** | Followed through `di.xml` preferences per area. A type with no preference is followed through `implements`/`extends`. Inherited methods are followed to subclasses that do not override them, but only for code that runs the change, never for sibling classes. Constructors are not lifted to parent types. |
+| `$this->m()` inside a parent class | **Resolved** | Followed only for the subclass that contains the change |
+| Plugins | **Resolved** | Followed through the intercepted methods. The plugin's class-level binding is used only when its methods are unknown. |
 | Areas | **Resolved** | A path through an area-specific binding stays in that area. A frontend-only preference does not reach `adminhtml` or REST. |
 | Calls on an unknown or union receiver type | Not followed | Listed under "Possible callers" when the method name matches a traced method: a count and three sample sites per name |
 | Computed method, class, function or event names on traced code | Not followed | Listed under "May also reach" with their location |
 | Templates, layout, JS and other module-level files | Module-level | The owning module is listed as affected |
-| Trace limits | `analysis.max_depth` 8, `analysis.max_fanout` 200 | Hitting either limit gives partial reason `truncated` and lists the stopped traces. Steps within the type hierarchy do not count toward the depth limit. |
+| Trace limits | `analysis.max_depth` 8, `analysis.max_fanout` 200, and 50,000 states per trace | Hitting any limit gives partial reason `truncated` and lists the stopped traces. Steps within the type hierarchy do not count toward the depth limit. |
 | Missing vendor side, parse errors, unreadable `config.php`, unowned code paths | Partial | `partial_reasons`, exit code 3 |
 
 ## Notes

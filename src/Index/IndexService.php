@@ -127,6 +127,12 @@ final class IndexService
         ];
     }
 
+    /** The same index (repository, cache and database) built with other settings. */
+    public function withSettings(IndexSettings $settings): self
+    {
+        return new self($this->repositoryRoot, $this->cacheDir, $settings);
+    }
+
     public function settings(): IndexSettings
     {
         return $this->settings;

@@ -19,6 +19,7 @@ use QaImpact\Php\SymbolId;
  * polymorphism rules:
  *
  *   C::m → I::m  through di.xml preferences I → C (per area, through virtual types);
+ *                never for constructors, which are not dispatched;
  *   C::m → T::m  through extends/implements, but only when T has no di.xml preference at all
  *                (a type with preferences is resolved by its preferences, which keeps an area's
  *                own preference from leaking into other areas);
@@ -66,9 +67,16 @@ final class ImpactGraph
         }
         $hops = [];
         foreach ($this->reader->callersOf($this->snapshot, $node->key) as $edge) {
-            if (!\in_array($edge->kind, self::STRUCTURAL, true)) {
-                $hops[] = self::hop($edge->source, $node, $edge);
+            if (\in_array($edge->kind, self::STRUCTURAL, true)) {
+                continue;
             }
+            // A plugin's class-level binding (Type → Plugin) stands for its method-level edges
+            // (Type::m → Plugin::aroundM). Following it would reach every method of Type, so it is
+            // used only for a plugin whose methods are unknown.
+            if ('plugin' === $edge->kind && 'class' === self::nodeType($node->key) && $this->hasMethodLevelPluginEdges($node)) {
+                continue;
+            }
+            $hops[] = self::hop($edge->source, $node, $edge);
         }
         $hops = match (self::nodeType($node->key)) {
             'method' => [...$hops, ...$this->methodRules($node)],
@@ -123,6 +131,14 @@ final class ImpactGraph
         return $this->possibleCallers[$member] ??= $this->reader->unresolvedCallsTo($this->snapshot, $member, self::POSSIBLE_CALLER_SAMPLE);
     }
 
+    /** @var array<string, bool> */
+    private array $declares = [];
+
+    public function declares(string $key): bool
+    {
+        return $this->declares[$key] ??= $this->reader->declares($this->snapshot, $key);
+    }
+
     public static function nodeType(string $key): string
     {
         return match (true) {
@@ -145,6 +161,12 @@ final class ImpactGraph
         $name = substr($method->display, $separator + 2, -2);
         $class = SymbolId::classLike($classDisplay);
         $hops = [];
+
+        // A constructor is not dispatched: `new T()` runs T's constructor, never a subclass's. Only
+        // subclasses that inherit it are followed.
+        if ('__construct' === strtolower($name)) {
+            return $this->inheritedBy($class, $method, $name);
+        }
 
         // Interfaces (and other types) bound to this class, or to a virtual type of it, by di.xml.
         $preferred = [];
@@ -172,7 +194,17 @@ final class ImpactGraph
             $hops[] = new Hop(SymbolId::method($edge->target->display, $name), $method, $edge->kind, Strength::Inferred, '*', $class->display . ' ' . $edge->kind . ' ' . $edge->target->display, $edge->location);
         }
 
-        // Subclasses that inherit the method: callers typed against them run this code.
+        return [...$hops, ...$this->inheritedBy($class, $method, $name)];
+    }
+
+    /**
+     * Subclasses that inherit the method: callers typed against them run this code.
+     *
+     * @return list<Hop>
+     */
+    private function inheritedBy(SymbolId $class, SymbolId $method, string $name): array
+    {
+        $hops = [];
         foreach ($this->reader->callersOf($this->snapshot, $class->key, ['extends']) as $edge) {
             $inherited = SymbolId::method($edge->source->display, $name);
             if (!$this->reader->declares($this->snapshot, $inherited->key)) {
@@ -220,6 +252,17 @@ final class ImpactGraph
         }
 
         return $aliases;
+    }
+
+    private function hasMethodLevelPluginEdges(SymbolId $pluginClass): bool
+    {
+        foreach ($this->reader->methodsOf($this->snapshot, $pluginClass->key) as $method) {
+            if ([] !== $this->reader->callersOf($this->snapshot, $method->id->key, ['plugin'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function hasPreferences(string $typeKey): bool
