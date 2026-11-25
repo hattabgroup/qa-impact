@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Impact;
+
+use QaImpact\Index\Derived\EntryPoint;
+use QaImpact\Index\IndexedEdge;
+use QaImpact\Index\IndexReader;
+use QaImpact\Index\Snapshot;
+use QaImpact\Model\SourceLocation;
+use QaImpact\Model\Strength;
+use QaImpact\Php\SymbolId;
+
+/**
+ * The reverse view of one snapshot the tracer walks: for a node, the hops whose `from` may run it.
+ *
+ * Besides stored edges (calls, plugins, observers, dispatches, generated classes), it applies
+ * polymorphism rules:
+ *
+ *   C::m → I::m  through di.xml preferences I → C (per area, through virtual types);
+ *   C::m → T::m  through extends/implements, but only when T has no di.xml preference at all
+ *                (a type with preferences is resolved by its preferences, which keeps an area's
+ *                own preference from leaking into other areas);
+ *   P::m → D::m  for subclasses D that inherit m without overriding it;
+ *   C   → C::m   for a changed class or binding: every method of the class.
+ */
+final class ImpactGraph
+{
+    /** Structural edges handled by the rules above, never followed as "callers". */
+    private const array STRUCTURAL = ['extends', 'implements', 'uses_trait', 'di_preference', 'virtual_type'];
+
+    /** Hops that move within the type hierarchy rather than along a call: they do not use up analysis.max_depth. */
+    public const array HIERARCHY_HOPS = ['member', 'inherited', 'implements', 'extends'];
+
+    /** Unresolved constructs inside a traced symbol worth a manual look (computed names, callables). */
+    private const array DYNAMIC_REASONS = ['dynamic_method_name', 'variable_class', 'call_user_func', 'dynamic_function', 'dynamic_event_name'];
+
+    private const int POSSIBLE_CALLER_SAMPLE = 3;
+
+    /** @var array<string, array{total: int, sites: list<\QaImpact\Index\IndexedUnresolved>}> member → unresolved calls */
+    private array $possibleCallers = [];
+
+    /** @var array<string, list<Hop>> */
+    private array $predecessors = [];
+
+    /** @var array<string, bool> */
+    private array $hasPreferences = [];
+
+    /** @var array<string, list<Note>> node key → notes found while expanding it */
+    private array $notes = [];
+
+    public function __construct(
+        private readonly IndexReader $reader,
+        public readonly Snapshot $snapshot,
+        public readonly string $side,
+    ) {}
+
+    /**
+     * @return list<Hop> sorted
+     */
+    public function predecessors(SymbolId $node): array
+    {
+        if (isset($this->predecessors[$node->key])) {
+            return $this->predecessors[$node->key];
+        }
+        $hops = [];
+        foreach ($this->reader->callersOf($this->snapshot, $node->key) as $edge) {
+            if (!\in_array($edge->kind, self::STRUCTURAL, true)) {
+                $hops[] = self::hop($edge->source, $node, $edge);
+            }
+        }
+        $hops = match (self::nodeType($node->key)) {
+            'method' => [...$hops, ...$this->methodRules($node)],
+            'class' => [...$hops, ...$this->classRules($node)],
+            default => $hops,
+        };
+        usort($hops, static fn(Hop $a, Hop $b): int => strcmp($a->sortKey(), $b->sortKey()));
+
+        return $this->predecessors[$node->key] = $hops;
+    }
+
+    /**
+     * @return list<EntryPoint>
+     */
+    public function entryPointsAt(string $key): array
+    {
+        return $this->reader->entryPoints($this->snapshot, null, $key);
+    }
+
+    /**
+     * Dynamic constructs inside a symbol (computed method or event names, callables), plus notes
+     * found while expanding it.
+     *
+     * @return list<Note>
+     */
+    public function notesFor(SymbolId $node): array
+    {
+        $notes = $this->notes[$node->key] ?? [];
+        if ('method' === self::nodeType($node->key) || 'function' === self::nodeType($node->key)) {
+            foreach ($this->reader->unresolvedIn($this->snapshot, $node->key) as $u) {
+                if (\in_array($u->reason->value, self::DYNAMIC_REASONS, true)) {
+                    $notes[] = new Note($u->source->display, $u->reason->value, $u->expression, $u->location, $this->side);
+                }
+            }
+        }
+
+        return $notes;
+    }
+
+    /**
+     * Unresolved `->name()` call sites anywhere in the snapshot, for a traced method's name.
+     *
+     * @return array{total: int, sites: list<\QaImpact\Index\IndexedUnresolved>}|null null when the node is not a method
+     */
+    public function possibleCallers(SymbolId $node): ?array
+    {
+        if ('method' !== self::nodeType($node->key)) {
+            return null;
+        }
+        $member = substr($node->key, (int) strrpos($node->key, '::') + 2, -2);
+
+        return $this->possibleCallers[$member] ??= $this->reader->unresolvedCallsTo($this->snapshot, $member, self::POSSIBLE_CALLER_SAMPLE);
+    }
+
+    public static function nodeType(string $key): string
+    {
+        return match (true) {
+            str_starts_with($key, 'event:') => 'event',
+            str_starts_with($key, 'file:') => 'file',
+            str_contains($key, '::') && str_ends_with($key, '()') => 'method',
+            str_ends_with($key, '()') => 'function',
+            str_contains($key, '::') => 'member',
+            default => 'class',
+        };
+    }
+
+    /**
+     * @return list<Hop>
+     */
+    private function methodRules(SymbolId $method): array
+    {
+        $separator = (int) strrpos($method->display, '::');
+        $classDisplay = substr($method->display, 0, $separator);
+        $name = substr($method->display, $separator + 2, -2);
+        $class = SymbolId::classLike($classDisplay);
+        $hops = [];
+
+        // Interfaces (and other types) bound to this class, or to a virtual type of it, by di.xml.
+        $preferred = [];
+        foreach ($this->aliases($class) as [$alias, $virtual]) {
+            foreach ($this->reader->callersOf($this->snapshot, $alias->key, ['di_preference']) as $edge) {
+                $preferred[$edge->source->key] = true;
+                $via = 'preference ' . $edge->source->display . ' → ' . $alias->display . (null === $virtual ? '' : ' (' . $virtual . ')');
+                $hops[] = new Hop(SymbolId::method($edge->source->display, $name), $method, 'di_preference', Strength::Inferred, $edge->area, $via, $edge->location);
+            }
+        }
+
+        // Supertypes without preferences: callers typed against them may run this class's method.
+        foreach ($this->reader->edgesFrom($this->snapshot, $class->key, ['extends', 'implements']) as $edge) {
+            if ($this->hasPreferences($edge->target->key)) {
+                if (!isset($preferred[$edge->target->key])) {
+                    $this->notes[$method->key][] = new Note($method->display, 'implementation_not_preferred', \sprintf(
+                        '%s %s %s, but di.xml prefers another class for it in every area; injections through <argument> are not traced',
+                        $class->display,
+                        $edge->kind,
+                        $edge->target->display,
+                    ), $edge->location, $this->side);
+                }
+                continue;
+            }
+            $hops[] = new Hop(SymbolId::method($edge->target->display, $name), $method, $edge->kind, Strength::Inferred, '*', $class->display . ' ' . $edge->kind . ' ' . $edge->target->display, $edge->location);
+        }
+
+        // Subclasses that inherit the method: callers typed against them run this code.
+        foreach ($this->reader->callersOf($this->snapshot, $class->key, ['extends']) as $edge) {
+            $inherited = SymbolId::method($edge->source->display, $name);
+            if (!$this->reader->declares($this->snapshot, $inherited->key)) {
+                $hops[] = new Hop($inherited, $method, 'inherited', Strength::Inferred, '*', $edge->source->display . ' inherits ' . $name . '() from ' . $class->display, $edge->location);
+            }
+        }
+
+        return $hops;
+    }
+
+    /**
+     * A changed class or binding affects every method of the class, and the types bound to it.
+     *
+     * @return list<Hop>
+     */
+    private function classRules(SymbolId $class): array
+    {
+        $hops = [];
+        foreach ($this->reader->methodsOf($this->snapshot, $class->key) as $method) {
+            $hops[] = new Hop($method->id, $class, 'member', Strength::Inferred, '*', 'method of ' . $class->display, $method->location);
+        }
+        foreach ($this->reader->callersOf($this->snapshot, $class->key, ['di_preference', 'virtual_type']) as $edge) {
+            $hops[] = self::hop($edge->source, $class, $edge, Strength::Inferred);
+        }
+
+        return $hops;
+    }
+
+    /**
+     * The class itself and the virtual types based on it (transitively).
+     *
+     * @return list<array{SymbolId, ?string}> [alias, explanation]
+     */
+    private function aliases(SymbolId $class): array
+    {
+        $aliases = [[$class, null]];
+        $seen = [$class->key => true];
+        for ($i = 0; $i < \count($aliases) && $i < 20; ++$i) {
+            foreach ($this->reader->callersOf($this->snapshot, $aliases[$i][0]->key, ['virtual_type']) as $edge) {
+                if (!isset($seen[$edge->source->key])) {
+                    $seen[$edge->source->key] = true;
+                    $aliases[] = [$edge->source, 'virtual type of ' . $class->display];
+                }
+            }
+        }
+
+        return $aliases;
+    }
+
+    private function hasPreferences(string $typeKey): bool
+    {
+        return $this->hasPreferences[$typeKey] ??= [] !== $this->reader->edgesFrom($this->snapshot, $typeKey, ['di_preference']);
+    }
+
+    private static function hop(SymbolId $from, SymbolId $to, IndexedEdge $edge, ?Strength $strength = null): Hop
+    {
+        return new Hop($from, $to, $edge->kind, $strength ?? $edge->strength, $edge->area, $edge->via, $edge->location);
+    }
+
+    /** The entry point itself as the first hop of a path. */
+    public static function entryHop(EntryPoint $ep): Hop
+    {
+        return new Hop(SymbolId::fromStored($ep->id, $ep->id), $ep->target, 'entry_point', $ep->strength, $ep->area, $ep->via, new SourceLocation($ep->location->rev, $ep->location->path, $ep->location->startLine));
+    }
+}

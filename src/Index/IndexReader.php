@@ -109,18 +109,24 @@ final class IndexReader
             [$snapshot->id, $symbolKey],
         );
 
-        return array_map(function (array $row) use ($snapshot): IndexedUnresolved {
-            $candidates = json_decode((string) $row['candidates'], true);
+        return array_map(fn(array $row): IndexedUnresolved => $this->unresolved($snapshot, $row), $rows);
+    }
 
-            return new IndexedUnresolved(
-                SymbolId::fromStored((string) $row['src_key'], (string) $row['src_display']),
-                UnresolvedReason::from((string) $row['reason']),
-                (string) $row['expression'],
-                null === $row['member'] ? null : (string) $row['member'],
-                \is_array($candidates) ? array_values(array_map('strval', $candidates)) : [],
-                new SourceLocation($snapshot->commit, (string) $row['path'], (int) $row['line']),
-            );
-        }, $rows);
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function unresolved(Snapshot $snapshot, array $row): IndexedUnresolved
+    {
+        $candidates = json_decode((string) $row['candidates'], true);
+
+        return new IndexedUnresolved(
+            SymbolId::fromStored((string) $row['src_key'], (string) $row['src_display']),
+            UnresolvedReason::from((string) $row['reason']),
+            (string) $row['expression'],
+            null === $row['member'] ? null : (string) $row['member'],
+            \is_array($candidates) ? array_values(array_map('strval', $candidates)) : [],
+            new SourceLocation($snapshot->commit, (string) $row['path'], (int) $row['line']),
+        );
     }
 
     /**
@@ -237,6 +243,84 @@ final class IndexReader
     }
 
     /**
+     * Methods declared in a class, interface, trait or enum (key-range lookup on the symbol index).
+     *
+     * @return list<IndexedSymbol>
+     */
+    public function methodsOf(Snapshot $snapshot, string $classKey): array
+    {
+        $rows = $this->database->all(
+            "SELECT s.*, sf.path FROM symbol s CROSS JOIN snapshot_file sf ON sf.fact_set_id = s.fact_set_id AND sf.snapshot_id = ?
+             WHERE s.symbol_key >= ? AND s.symbol_key < ? AND s.kind = 'method' ORDER BY s.symbol_key, sf.path",
+            [$snapshot->id, $classKey . '::', $classKey . "::\u{10FFFF}"],
+        );
+
+        return array_map(self::indexedSymbol($snapshot), $rows);
+    }
+
+    public function declares(Snapshot $snapshot, string $key): bool
+    {
+        return null !== $this->database->one(
+            'SELECT 1 FROM symbol s CROSS JOIN snapshot_file sf ON sf.fact_set_id = s.fact_set_id AND sf.snapshot_id = ? WHERE s.symbol_key = ? LIMIT 1',
+            [$snapshot->id, $key],
+        );
+    }
+
+    /**
+     * Raw configuration declarations of one file, in line order.
+     *
+     * @return list<ConfigFact>
+     */
+    public function configFactsAt(Snapshot $snapshot, string $path): array
+    {
+        return array_map(static function (array $row): ConfigFact {
+            $data = json_decode((string) $row['data'], true);
+
+            return new ConfigFact((string) $row['type'], (string) $row['area'], (string) $row['subject'], (string) $row['name'], (string) $row['value'], \is_array($data) ? $data : [], (int) $row['line']);
+        }, $this->database->all(
+            'SELECT c.* FROM snapshot_file sf JOIN config_fact c ON c.fact_set_id = sf.fact_set_id WHERE sf.snapshot_id = ? AND sf.path = ?
+             ORDER BY c.line, c.type, c.subject, c.name',
+            [$snapshot->id, $path],
+        ));
+    }
+
+    /**
+     * Unresolved call sites that call a method of this name on a receiver of unknown type: callers the
+     * index could not prove. Returns the total and the first `$limit` sites in (path, line) order.
+     *
+     * @return array{total: int, sites: list<IndexedUnresolved>}
+     */
+    public function unresolvedCallsTo(Snapshot $snapshot, string $member, int $limit = 3): array
+    {
+        $where = "FROM unresolved u CROSS JOIN snapshot_file sf ON sf.fact_set_id = u.fact_set_id AND sf.snapshot_id = ?
+            WHERE lower(u.member) = ? AND u.reason IN ('unknown_receiver_type', 'union_receiver_type')";
+        $params = [$snapshot->id, strtolower($member)];
+        $total = (int) $this->database->scalar('SELECT count(*) ' . $where, $params);
+        if (0 === $total) {
+            return ['total' => 0, 'sites' => []];
+        }
+        $rows = $this->database->all('SELECT u.*, sf.path ' . $where . ' ORDER BY sf.path, u.line, u.expression LIMIT ' . max(0, $limit), $params);
+
+        return ['total' => $total, 'sites' => array_map(fn(array $row): IndexedUnresolved => $this->unresolved($snapshot, $row), $rows)];
+    }
+
+    /**
+     * Parse errors of one file in the snapshot.
+     *
+     * @return list<array{line: int, message: string}>
+     */
+    public function parseErrorsAt(Snapshot $snapshot, string $path): array
+    {
+        return array_map(
+            static fn(array $row): array => ['line' => (int) $row['line'], 'message' => (string) $row['message']],
+            $this->database->all(
+                'SELECT p.line, p.message FROM snapshot_file sf JOIN parse_error p ON p.fact_set_id = sf.fact_set_id WHERE sf.snapshot_id = ? AND sf.path = ? ORDER BY p.line',
+                [$snapshot->id, $path],
+            ),
+        );
+    }
+
+    /**
      * Raw configuration declarations, optionally only those about one subject (case-insensitive).
      *
      * @param list<string> $types
@@ -298,14 +382,22 @@ final class IndexReader
             [$snapshot->id, ...$params],
         );
 
-        return array_map(static fn(array $row): IndexedSymbol => new IndexedSymbol(
+        return array_map(self::indexedSymbol($snapshot), $rows);
+    }
+
+    /**
+     * @return \Closure(array<string, mixed>): IndexedSymbol
+     */
+    private static function indexedSymbol(Snapshot $snapshot): \Closure
+    {
+        return static fn(array $row): IndexedSymbol => new IndexedSymbol(
             SymbolId::fromStored((string) $row['symbol_key'], (string) $row['display']),
             SymbolKind::from((string) $row['kind']),
             null === $row['parent_key'] ? null : (string) $row['parent_key'],
             (string) $row['signature_hash'],
             (string) $row['token_hash'],
             new SourceLocation($snapshot->commit, (string) $row['path'], (int) $row['start_line'], (int) $row['end_line']),
-        ), $rows);
+        );
     }
 
     /**

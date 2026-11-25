@@ -23,7 +23,7 @@ use QaImpact\Php\Internal\TypeResolver;
 final class PhpFileAnalyzer
 {
     /** Bump when extraction output changes: the index then re-extracts instead of reusing old facts. */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     private readonly Parser $parser;
     private readonly Standard $printer;

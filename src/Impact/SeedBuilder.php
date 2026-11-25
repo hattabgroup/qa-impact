@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Impact;
+
+use QaImpact\Adapter\Magento\Area;
+use QaImpact\Index\Derived\EntryPoint;
+use QaImpact\Index\IndexedEdge;
+use QaImpact\Index\IndexReader;
+use QaImpact\Index\Snapshot;
+use QaImpact\Php\ChangedSymbols;
+use QaImpact\Php\SymbolChange;
+use QaImpact\Php\SymbolChangeKind;
+use QaImpact\Php\SymbolId;
+use QaImpact\Php\SymbolKind;
+
+/**
+ * Turns changes into trace seeds.
+ *
+ * PHP symbols: removed and signature-changed code is traced in the **base** snapshot (who called
+ * it before), added, body-changed and class-level changes in the **head** snapshot; a signature
+ * change on both sides. Formatting-only and moved symbols are listed but not traced. A changed
+ * class or property affects every method of its class.
+ *
+ * Configuration: derived relationships (preferences, plugins, virtual types, observers) are
+ * compared per area between the two snapshots; each difference seeds the bound type, intercepted
+ * method or event in the areas where it differs. Entry points whose definition changed are
+ * reported directly.
+ */
+final class SeedBuilder
+{
+    private const array CONFIG_KINDS = ['di_preference', 'plugin', 'virtual_type', 'observer'];
+
+    /** @var list<ConfigChange> */
+    public array $configChanges = [];
+
+    /** @var list<array{EntryPoint, string, string}> entry point, side, change */
+    public array $changedEntryPoints = [];
+
+    /**
+     * @return list<Seed>
+     */
+    public function fromSymbols(ChangedSymbols $changed): array
+    {
+        $seeds = [];
+        foreach ($changed->changes as $change) {
+            $sides = match ($change->change) {
+                SymbolChangeKind::Removed => ['base'],
+                SymbolChangeKind::SignatureChanged => ['base', 'head'],
+                SymbolChangeKind::Added, SymbolChangeKind::BodyChanged, SymbolChangeKind::ClassLevel => ['head'],
+                default => [],
+            };
+            foreach ($sides as $side) {
+                $location = 'base' === $side ? $change->base : $change->head;
+                if (null === $location) {
+                    continue;
+                }
+                $node = self::node($change);
+                $id = 'sym:' . $change->symbol->display . '@' . $side;
+                $seeds[$id] = new Seed($id, Seed::SYMBOL, $node, $side, '*', $change->change->value, $location);
+            }
+        }
+        ksort($seeds, \SORT_STRING);
+
+        return array_values($seeds);
+    }
+
+    /**
+     * @return list<Seed>
+     */
+    public function fromConfiguration(IndexReader $reader, Snapshot $base, Snapshot $head): array
+    {
+        $before = self::perArea($reader->derivedEdges($base, self::CONFIG_KINDS));
+        $after = self::perArea($reader->derivedEdges($head, self::CONFIG_KINDS));
+
+        /** @var array<string, array{change: string, edge: IndexedEdge, before: ?IndexedEdge, side: string, areas: list<string>}> $groups */
+        $groups = [];
+        foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $identity) {
+            foreach (Area::AREAS as $area) {
+                $old = $before[$identity][$area] ?? null;
+                $new = $after[$identity][$area] ?? null;
+                if (null === $old && null !== $new) {
+                    [$change, $edge, $side] = ['added', $new, 'head'];
+                } elseif (null !== $old && null === $new) {
+                    [$change, $edge, $side] = ['removed', $old, 'base'];
+                } elseif (null !== $old && self::meaning($old->via) !== self::meaning($new->via)) {
+                    [$change, $edge, $side] = ['changed', $new, 'head'];
+                } else {
+                    continue;
+                }
+                $group = $identity . "\0" . $change . "\0" . self::meaning($edge->via);
+                $groups[$group] ??= ['change' => $change, 'edge' => $edge, 'before' => 'changed' === $change ? $old : null, 'side' => $side, 'areas' => []];
+                $groups[$group]['areas'][] = $area;
+            }
+        }
+        ksort($groups, \SORT_STRING);
+
+        $seeds = [];
+        $methodLevelPlugins = [];
+        foreach ($groups as $group) {
+            if ('plugin' === $group['edge']->kind && str_contains($group['edge']->source->key, '::')) {
+                $methodLevelPlugins[$group['change'] . "\0" . substr($group['edge']->source->key, 0, (int) strpos($group['edge']->source->key, '::'))] = true;
+            }
+        }
+        foreach ($groups as $group) {
+            $edge = $group['edge'];
+            $areas = \count($group['areas']) === \count(Area::AREAS) ? ['*'] : $group['areas'];
+            $this->configChanges[] = new ConfigChange($group['change'], $edge->kind, $edge->source->display, $edge->target->display, $areas, $edge->via, $group['before']?->via, $group['side'], $edge->location);
+
+            $node = match ($edge->kind) {
+                'observer' => $edge->source,
+                'plugin' => str_contains($edge->source->key, '::') || !isset($methodLevelPlugins[$group['change'] . "\0" . $edge->source->key]) ? $edge->source : null,
+                default => SymbolId::classLike($edge->source->display),
+            };
+            if (null === $node) {
+                continue; // the method-level edges of the same plugin seed the intercepted methods
+            }
+            foreach ($areas as $area) {
+                $id = \sprintf('cfg:%s:%s→%s@%s:%s', $edge->kind, $edge->source->display, $edge->target->display, $area, $group['change']);
+                $seeds[$id] = new Seed($id, Seed::CONFIGURATION, $node, $group['side'], $area, $edge->kind . '_' . $group['change'], $edge->location);
+            }
+        }
+
+        $this->entryPoints($reader, $base, $head);
+        ksort($seeds, \SORT_STRING);
+
+        return array_values($seeds);
+    }
+
+    /**
+     * Entry points added, removed, or whose target, area or strength changed.
+     */
+    private function entryPoints(IndexReader $reader, Snapshot $base, Snapshot $head): void
+    {
+        $index = static function (array $entryPoints): array {
+            $byKey = [];
+            foreach ($entryPoints as $ep) {
+                \assert($ep instanceof EntryPoint);
+                $byKey[$ep->id . "\0" . $ep->target->key] = $ep;
+            }
+
+            return $byKey;
+        };
+        $before = $index($reader->entryPoints($base));
+        $after = $index($reader->entryPoints($head));
+        foreach ($after as $key => $ep) {
+            $old = $before[$key] ?? null;
+            if (null === $old) {
+                $this->changedEntryPoints[] = [$ep, 'head', 'added'];
+            } elseif ([$old->area, $old->strength, $old->module] !== [$ep->area, $ep->strength, $ep->module]) {
+                $this->changedEntryPoints[] = [$ep, 'head', 'changed'];
+            }
+        }
+        foreach ($before as $key => $ep) {
+            if (!isset($after[$key])) {
+                $this->changedEntryPoints[] = [$ep, 'base', 'removed'];
+            }
+        }
+    }
+
+    /**
+     * What a relationship's explanation says about its configuration (plugin name, sort order,
+     * virtual type), without the note on whether an area inherits it: the same global declaration
+     * is stored once for every area or once per area depending on overrides elsewhere.
+     */
+    private static function meaning(?string $via): string
+    {
+        return trim((string) preg_replace('/;?\s*inherited from global configuration$/', '', (string) $via));
+    }
+
+    /**
+     * @param list<IndexedEdge> $edges
+     *
+     * @return array<string, array<string, IndexedEdge>> identity → area → edge
+     */
+    private static function perArea(array $edges): array
+    {
+        $result = [];
+        foreach ($edges as $edge) {
+            $identity = $edge->kind . "\0" . $edge->source->key . "\0" . $edge->target->key;
+            foreach ('*' === $edge->area ? Area::AREAS : [$edge->area] as $area) {
+                $result[$identity][$area] = $edge;
+            }
+        }
+
+        return $result;
+    }
+
+    private static function node(SymbolChange $change): SymbolId
+    {
+        if ($change->kind->isClassLike()) {
+            return $change->symbol;
+        }
+        if (SymbolKind::Property === $change->kind) {
+            // A property's default or type affects any method of its class.
+            return SymbolId::classLike(substr($change->symbol->display, 0, (int) strrpos($change->symbol->display, '::')));
+        }
+
+        return $change->symbol;
+    }
+}

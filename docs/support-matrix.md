@@ -46,12 +46,28 @@ The tool's runtime PHP does not depend on the target project's PHP version, beca
 | Controllers | Partial | `ep:http:<area>:<frontName>/<controller>/<action>`, `inferred`, from the `routes.xml` frontName plus the `Controller/` class convention. Abstract classes are skipped. URL rewrites and custom routers are not resolved. |
 | Queue consumers | Partial | `ep:consumer:<name>` targeting the `handler`, `proven`. Without a handler, `consumerInstance::process()` is used, `inferred`, with issue `consumer_handler_unresolved`. `communication.xml` is not read, and publisher-to-topic links are not resolved. |
 | GraphQL | Detected | `schema.graphqls` `@resolver(class:)` gives `ep:graphql:<Type>.<field>` targeting `resolve()`, `inferred`. A pattern scanner is used, not a full GraphQL parser. |
-| Generated classes | Partial (convention) | `XFactory::create()` maps to `X::__construct()`, and `X\Proxy::m()` and `X\Interceptor::m()` map to `X::m()`. Edges are `generated`, `inferred`, and apply only when the generated class is not declared in the code base. `generated/` is never read. Extension attributes (`*ExtensionInterface`) are not mapped. |
-| Layout XML, templates, JS, LESS, UI components | Module-level | The owning component, via `magento:modules --owner`. Stage 6 reports these files at `module` strength. |
-| Dynamic dispatch, magic getters, `call_user_func` | Unresolved | Listed with reason and location (Stage 3) |
+| Generated classes | Partial (convention) | `XFactory::create()` maps to `X::__construct()`, and `X\Proxy::m()` and `X\Interceptor::m()` map to `X::m()`. A call on the factory's product, such as `$this->fooFactory->create()->bar()`, resolves to `Foo::bar()`, `inferred`, with the factory named in the evidence. Edges are `generated`, `inferred`, and apply only when the generated class is not declared in the code base. `generated/` is never read. Extension attributes (`*ExtensionInterface`) are not mapped. |
+| Layout XML, templates, JS, LESS, UI components | Module-level | The owning component, via `magento:modules --owner`. `analyze` lists the owning module as affected (`module_level_file`). It does not trace these files to entry points. |
+| Dynamic dispatch, magic getters, `call_user_func` | Unresolved | Listed with reason and location (Stage 3). `analyze` lists computed names on traced code under "May also reach", and calls on an unknown receiver type under "Possible callers" (see below). |
 | Malformed XML | Reported | A `parse_error` for that file only. Every other file is still indexed. |
 
 **Areas:** `global`, `frontend`, `adminhtml`, `webapi_rest`, `webapi_soap`, `graphql`, `crontab`. A relationship effective in all of them is stored once, with area `*`.
+
+## Impact analysis (`analyze`)
+
+| Feature | Status | How it is reported |
+|---|---|---|
+| Changed PHP methods, functions, classes and properties | **Resolved** | Removed code is traced in the base revision, added and changed code in the head revision, and changed signatures in both. A changed property affects every method of its class. |
+| Changed preferences, plugins, virtual types and observers | **Resolved** | Compared per area between the two revisions, and listed under `config_changes`. Each difference is traced in the areas where it differs. |
+| Added, removed or changed entry points | **Resolved** | Reported directly |
+| Changed `<argument>` objects in `di.xml` | Not traced | Listed with the note `configuration_not_traced` |
+| Interfaces and parent classes | **Resolved** | Followed through `di.xml` preferences per area. A type with no preference is followed through `implements`/`extends`. Inherited methods are followed to subclasses that do not override them. |
+| Areas | **Resolved** | A path through an area-specific binding stays in that area. A frontend-only preference does not reach `adminhtml` or REST. |
+| Calls on an unknown or union receiver type | Not followed | Listed under "Possible callers" when the method name matches a traced method: a count and three sample sites per name |
+| Computed method, class, function or event names on traced code | Not followed | Listed under "May also reach" with their location |
+| Templates, layout, JS and other module-level files | Module-level | The owning module is listed as affected |
+| Trace limits | `analysis.max_depth` 8, `analysis.max_fanout` 200 | Hitting either limit gives partial reason `truncated` and lists the stopped traces. Steps within the type hierarchy do not count toward the depth limit. |
+| Missing vendor side, parse errors, unreadable `config.php`, unowned code paths | Partial | `partial_reasons`, exit code 3 |
 
 ## Notes
 

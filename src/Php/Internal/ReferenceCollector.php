@@ -24,6 +24,7 @@ use QaImpact\Php\UnresolvedReference;
  *   - `$this->m()`, `self::m()`, `parent::m()`, `X::m()`, `new X`, `X::CONST`, `f()`  → proven
  *   - `$this->prop->m()` via typed / promoted / @var-documented properties (Magento DI)  → inferred
  *   - `$x->m()` via typed parameters, `@param`, `$x = new X`, inline `@var`              → inferred
+ *   - `$this->xFactory->create()->m()` (Magento generated factory returns X)             → inferred
  *   - `static::m()` (late static binding), `$this->m()` inside a trait                   → inferred
  *
  * Anything else is recorded as an UnresolvedReference with a reason, never dropped silently.
@@ -319,6 +320,14 @@ final class ReferenceCollector extends NodeVisitorAbstract
 
         if ($expr instanceof Expr\New_ && $expr->class instanceof Name) {
             return [$this->className($expr->class) ?? [], Strength::Proven, null, UnresolvedReason::UnknownReceiverType];
+        }
+
+        // Magento's generated factories: XFactory::create() returns an X.
+        if (($expr instanceof Expr\MethodCall || $expr instanceof Expr\NullsafeMethodCall) && $expr->name instanceof Identifier && 'create' === $expr->name->toLowerString()) {
+            [$factories, , $factoryVia] = $this->typeOf($expr->var);
+            if (1 === \count($factories) && 1 === preg_match('/^(.*[^\\\\])Factory$/', $factories[0], $m)) {
+                return [[$m[1]], Strength::Inferred, 'factory create()' . (null === $factoryVia ? '' : ' on ' . $factoryVia), UnresolvedReason::UnknownReceiverType];
+            }
         }
 
         return [[], Strength::Inferred, null, UnresolvedReason::UnknownReceiverType];

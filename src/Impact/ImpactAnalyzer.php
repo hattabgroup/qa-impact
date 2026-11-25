@@ -1,0 +1,321 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Impact;
+
+use QaImpact\Adapter\Magento\Derivation\ModuleMap;
+use QaImpact\Change\ChangeSet;
+use QaImpact\Change\FileChange;
+use QaImpact\Cli\Application;
+use QaImpact\Git\BlobReader;
+use QaImpact\Index\Derived\Component;
+use QaImpact\Index\IndexReader;
+use QaImpact\Index\IndexService;
+use QaImpact\Index\Snapshot;
+use QaImpact\Index\SourceListing;
+use QaImpact\Model\SourceLocation;
+use QaImpact\Php\ChangedSymbolMapper;
+use QaImpact\Result\AnalysisResult;
+use QaImpact\Result\PartialReason;
+
+/**
+ * Change → impact:
+ *
+ *  1. map changed lines to PHP symbols (Stage 3);
+ *  2. build or reuse the base and head snapshots (Stage 4/5);
+ *  3. seed from changed symbols and from configuration that differs between the snapshots;
+ *  4. trace each seed backwards in its side's snapshot to entry points;
+ *  5. classify every changed file, collect affected modules, unresolved notes and partial reasons.
+ */
+final class ImpactAnalyzer
+{
+    /** Changed files under these directories must belong to a component; otherwise the result is partial. */
+    private const array CODE_DIRECTORIES = ['app/code/', 'app/design/', 'app/i18n/', 'lib/internal/'];
+
+    public function __construct(
+        private readonly IndexService $index,
+        private readonly int $maxDepth = 8,
+        private readonly int $maxFanout = 200,
+    ) {}
+
+    public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null): AnalysisResult
+    {
+        $blobs = new BlobReader($this->index->repositoryRoot());
+        try {
+            $symbols = (new ChangedSymbolMapper($blobs))->map($changes);
+        } finally {
+            $blobs->close();
+        }
+
+        $head = $this->index->build($changes->head, $lockTimeout)->snapshot;
+        $base = $changes->base->commit === $changes->head->commit ? $head : $this->index->build($changes->base, $lockTimeout)->snapshot;
+        $reader = $this->index->reader();
+        $snapshots = ['base' => $base, 'head' => $head];
+        $graphs = ['base' => new ImpactGraph($reader, $base, 'base'), 'head' => new ImpactGraph($reader, $head, 'head')];
+        $modules = ['base' => new ModuleMap($reader->components($base)), 'head' => new ModuleMap($reader->components($head))];
+
+        $builder = new SeedBuilder();
+        $seeds = [...$builder->fromSymbols($symbols), ...$builder->fromConfiguration($reader, $base, $head)];
+
+        $tracer = new ImpactTracer($this->maxDepth, $this->maxFanout);
+        $reached = [];
+        $notes = [];
+        $truncations = [];
+        $followed = [];
+        $visited = 0;
+        /** @var array<string, PossibleCallers> $possible side + member → merged entry */
+        $possible = [];
+        foreach ($seeds as $seed) {
+            $outcome = $tracer->trace($seed, $graphs[$seed->side]);
+            $reached = [...$reached, ...$outcome->entryPoints];
+            foreach ($outcome->notes as $note) {
+                $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
+            }
+            $truncations = [...$truncations, ...$outcome->truncations];
+            foreach ($outcome->hops as $hop) {
+                $followed[$seed->side][] = $hop;
+            }
+            $visited += $outcome->visited;
+            foreach ($outcome->possibleCallers as $p) {
+                $key = $p->side . "\0" . strtolower($p->member);
+                $methods = array_values(array_unique([...($possible[$key]->methods ?? []), ...$p->methods]));
+                sort($methods, \SORT_STRING);
+                $possible[$key] = new PossibleCallers($p->member, $methods, $p->total, $p->sample, $p->side);
+            }
+        }
+        // Most specific first: a method name few unresolved calls share is the one worth checking.
+        uasort($possible, static fn(PossibleCallers $a, PossibleCallers $b): int => [$a->total, strtolower($a->member), $a->side] <=> [$b->total, strtolower($b->member), $b->side]);
+        foreach ($builder->changedEntryPoints as [$ep, $side, $change]) {
+            $seed = new Seed('ep:' . $ep->id . '@' . $side, Seed::ENTRY_POINT, $ep->target, $side, $ep->area, 'entry_point_' . $change, $ep->location);
+            $seeds[] = $seed;
+            $reached[] = new ReachedEntryPoint($ep, $seed, [ImpactGraph::entryHop($ep)], 0);
+        }
+
+        [$files, $fileReasons, $fileNotes, $counts] = $this->classifyFiles($changes, $reader, $snapshots, $modules);
+        foreach ($fileNotes as $note) {
+            $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
+        }
+        ksort($notes, \SORT_STRING);
+
+        $partial = [...$fileReasons, ...$this->snapshotReasons($changes, $reader, $snapshots)];
+        foreach ($symbols->parseErrors as $error) {
+            $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
+        }
+        if ([] !== $truncations) {
+            $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf('%d trace(s) stopped at analysis.max_depth=%d or analysis.max_fanout=%d; see "truncated".', \count($truncations), $this->maxDepth, $this->maxFanout));
+        }
+        usort($partial, static fn(PartialReason $a, PartialReason $b): int => strcmp($a->sortKey(), $b->sortKey()));
+        usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
+        usort($seeds, static fn(Seed $a, Seed $b): int => strcmp($a->id, $b->id));
+
+        return new AnalysisResult(
+            Application::VERSION,
+            $this->adapterVersions(),
+            $changes,
+            ['max_depth' => $this->maxDepth, 'max_fanout' => $this->maxFanout, 'index_settings' => $this->index->settings()->inputHash()],
+            $files,
+            $symbols->changes,
+            $builder->configChanges,
+            $seeds,
+            $reached,
+            $this->affectedModules($files, $followed, $reached, $seeds, $modules),
+            array_values($notes),
+            array_values($possible),
+            $truncations,
+            $partial,
+            [
+                'changed_files' => \count($changes->files),
+                'files_by_kind' => (object) $counts,
+                'seeds' => \count($seeds),
+                'visited_states' => $visited,
+                'unresolved_on_paths' => \count($notes),
+                'possible_caller_sites' => array_sum(array_map(static fn(PossibleCallers $p): int => $p->total, $possible)),
+                'vendor' => ['base' => $base->vendorState, 'head' => $head->vendorState],
+            ],
+            $generatedAt ?? self::generatedAt(),
+        );
+    }
+
+    /**
+     * @param array{base: Snapshot, head: Snapshot}   $snapshots
+     * @param array{base: ModuleMap, head: ModuleMap} $modules
+     *
+     * @return array{list<array{path: string, old_path: ?string, status: string, kind: string, module: ?string}>, list<PartialReason>, list<Note>, array<string, int>}
+     */
+    private function classifyFiles(ChangeSet $changes, IndexReader $reader, array $snapshots, array $modules): array
+    {
+        $files = [];
+        $reasons = [];
+        $notes = [];
+        $counts = [];
+        $settings = $this->index->settings();
+        foreach ($changes->files as $file) {
+            $path = $file->path();
+            $side = null === $file->newPath ? 'base' : 'head';
+            $owner = $modules[$side]->ownerOf($path);
+            $kind = match (true) {
+                $file->binary => 'binary',
+                'composer.lock' === $path => 'dependencies',
+                ChangedSymbolMapper::isPhp($path) => 'php',
+                null !== $settings->extractorIdFor($path) => 'configuration',
+                null !== $owner => 'module_level',
+                default => 'project',
+            };
+            $counts[$kind] = ($counts[$kind] ?? 0) + 1;
+            $files[] = ['path' => $path, 'old_path' => $file->oldPath !== $file->newPath ? $file->oldPath : null, 'status' => $file->status->value, 'kind' => $kind, 'module' => $owner?->name];
+
+            if (null === $owner && self::isCodePath($path)) {
+                $reasons[] = new PartialReason(PartialReason::UNOWNED_PATH, 'Changed file is under a code directory but no registered component owns it.', $path, $snapshots[$side]->commit);
+            }
+            if ('configuration' === $kind) {
+                [$fileReasons, $fileNotes] = $this->configurationFile($file, $reader, $snapshots);
+                $reasons = [...$reasons, ...$fileReasons];
+                $notes = [...$notes, ...$fileNotes];
+            }
+        }
+        ksort($counts, \SORT_STRING);
+
+        return [$files, $reasons, $notes, $counts];
+    }
+
+    /**
+     * Parse errors of a changed configuration file, and declaration changes the tracer does not follow
+     * (object arguments).
+     *
+     * @param array{base: Snapshot, head: Snapshot} $snapshots
+     *
+     * @return array{list<PartialReason>, list<Note>}
+     */
+    private function configurationFile(FileChange $file, IndexReader $reader, array $snapshots): array
+    {
+        $reasons = [];
+        $sides = array_filter(['base' => $file->oldPath, 'head' => $file->newPath], static fn(?string $p): bool => null !== $p);
+        foreach ($sides as $side => $path) {
+            foreach ($reader->parseErrorsAt($snapshots[$side], $path) as $error) {
+                $reasons[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $path, $snapshots[$side]->commit, $error['line']);
+            }
+        }
+
+        $arguments = [];
+        foreach ($sides as $side => $path) {
+            foreach ($reader->configFactsAt($snapshots[$side], $path) as $fact) {
+                if ('argument' === $fact->type) {
+                    $arguments[$side][$fact->subject . "\0" . $fact->name . "\0" . $fact->value . "\0" . $fact->area] = $fact;
+                }
+            }
+        }
+        $notes = [];
+        $added = array_diff_key($arguments['head'] ?? [], $arguments['base'] ?? []);
+        $removed = array_diff_key($arguments['base'] ?? [], $arguments['head'] ?? []);
+        foreach (['head' => $added, 'base' => $removed] as $side => $changed) {
+            $path = ('head' === $side ? $file->newPath : $file->oldPath) ?? $file->path();
+            foreach ($changed as $fact) {
+                $notes[] = new Note($fact->subject, 'configuration_not_traced', \sprintf('object argument "%s" = %s %s (%s); di.xml arguments are not traced', $fact->name, $fact->value, 'head' === $side ? 'added' : 'removed', $fact->area), new SourceLocation($snapshots[$side]->commit, $path, $fact->line), $side);
+            }
+        }
+
+        return [$reasons, $notes];
+    }
+
+    /**
+     * @param array{base: Snapshot, head: Snapshot} $snapshots
+     *
+     * @return list<PartialReason>
+     */
+    private function snapshotReasons(ChangeSet $changes, IndexReader $reader, array $snapshots): array
+    {
+        $reasons = [];
+        $lockChanged = [] !== array_filter($changes->files, static fn(FileChange $f): bool => 'composer.lock' === $f->path());
+        foreach ($snapshots as $side => $snapshot) {
+            if (SourceListing::VENDOR_UNAVAILABLE === $snapshot->vendorState) {
+                $reasons[$side . 'vendor'] = new PartialReason(PartialReason::VENDOR_SIDE_UNAVAILABLE, \sprintf('The installed vendor/ was built from another composer.lock than the %s revision, so its vendor code was not indexed.', $side), null, $snapshot->commit);
+            } elseif ($lockChanged && \in_array($snapshot->vendorState, [SourceListing::VENDOR_NONE, SourceListing::VENDOR_DISABLED], true)) {
+                $reasons[$side . 'vendor'] = new PartialReason(PartialReason::VENDOR_NOT_INDEXED, \sprintf('composer.lock changed but vendor/ is not indexed at the %s revision (index.vendor or no vendor/ installed).', $side), 'composer.lock', $snapshot->commit);
+            }
+            foreach ($reader->issues($snapshot, 'module_config_unreadable') as $issue) {
+                $reasons[$side . 'config'] = new PartialReason(PartialReason::MODULE_CONFIG_UNREADABLE, $issue->message, $issue->path, $snapshot->commit, $issue->line);
+            }
+        }
+
+        return array_values($reasons);
+    }
+
+    /**
+     * @param list<array{path: string, old_path: ?string, status: string, kind: string, module: ?string}> $files
+     * @param array<string, list<Hop>>                                                                    $followed
+     * @param list<ReachedEntryPoint>                                                                     $reached
+     * @param list<Seed>                                                                                  $seeds
+     * @param array{base: ModuleMap, head: ModuleMap}                                                     $modules
+     *
+     * @return list<array{name: string, type: string, status: string, reasons: list<string>}>
+     */
+    private function affectedModules(array $files, array $followed, array $reached, array $seeds, array $modules): array
+    {
+        $affected = [];
+        $add = static function (?Component $component, string $reason) use (&$affected): void {
+            if (null === $component) {
+                return;
+            }
+            $affected[$component->name] ??= ['name' => $component->name, 'type' => $component->type, 'status' => $component->status, 'reasons' => []];
+            $affected[$component->name]['reasons'][$reason] = true;
+        };
+        foreach ($files as $file) {
+            $add($modules['head']->ownerOf($file['path']) ?? (null === $file['old_path'] ? null : $modules['base']->ownerOf($file['old_path'])) ?? $modules['base']->ownerOf($file['path']), 'module_level' === $file['kind'] ? 'module_level_file' : 'changed');
+        }
+        foreach ($seeds as $seed) {
+            $add($modules[$seed->side]->ownerOf($seed->location->path), 'changed');
+        }
+        foreach ($followed as $side => $hops) {
+            foreach ($hops as $hop) {
+                $add($modules[$side]->ownerOf($hop->location->path), 'reached');
+            }
+        }
+        foreach ($reached as $r) {
+            $add($modules[$r->seed->side]->module($r->entryPoint->module), 'entry_point');
+        }
+        ksort($affected, \SORT_STRING);
+
+        $order = ['changed' => 0, 'module_level_file' => 1, 'reached' => 2, 'entry_point' => 3];
+
+        return array_values(array_map(static function (array $m) use ($order): array {
+            $reasons = array_keys($m['reasons']);
+            usort($reasons, static fn(string $a, string $b): int => $order[$a] <=> $order[$b]);
+            $m['reasons'] = $reasons;
+
+            return $m;
+        }, $affected));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function adapterVersions(): array
+    {
+        $versions = [];
+        foreach ($this->index->settings()->adapters as $adapter) {
+            $versions[$adapter->id()] = $adapter->version();
+        }
+
+        return $versions;
+    }
+
+    private static function isCodePath(string $path): bool
+    {
+        foreach (self::CODE_DIRECTORIES as $directory) {
+            if (str_starts_with($path, $directory)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** SOURCE_DATE_EPOCH makes the document reproducible. */
+    private static function generatedAt(): int
+    {
+        $epoch = getenv('SOURCE_DATE_EPOCH');
+
+        return \is_string($epoch) && ctype_digit($epoch) ? (int) $epoch : time();
+    }
+}

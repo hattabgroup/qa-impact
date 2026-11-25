@@ -127,6 +127,16 @@ final class IndexService
         ];
     }
 
+    public function settings(): IndexSettings
+    {
+        return $this->settings;
+    }
+
+    public function repositoryRoot(): string
+    {
+        return $this->repositoryRoot;
+    }
+
     public function database(): IndexDatabase
     {
         return $this->database ??= IndexDatabase::open($this->cacheDir);

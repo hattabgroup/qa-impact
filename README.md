@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
 
-> **Status:** early development. Stages 1–5 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`) and the Magento adapter (modules, DI per area, plugins, entry points). See [docs/stages/](docs/stages/README.md) for the staged plan and [docs/support-matrix.md](docs/support-matrix.md) for what is supported.
+> **Status:** early development. Stages 1–6 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points) and change impact analysis (`qa-impact analyze`), which writes a JSON result and a Markdown report. See [docs/stages/](docs/stages/README.md) for the staged plan and [docs/support-matrix.md](docs/support-matrix.md) for what is supported.
 
 ## Requirements
 
@@ -33,7 +33,16 @@ bin/qa-impact magento:modules --repo=/path/to/your/project
 bin/qa-impact magento:bindings 'Magento\Catalog\Api\ProductRepositoryInterface' --repo=/path/to/your/project
 bin/qa-impact magento:entry-points --kind=rest --repo=/path/to/your/project
 bin/qa-impact index:issues --repo=/path/to/your/project
+bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 --out=qa-impact-out
 ```
+
+`analyze` writes `qa-impact-out/qa-impact.json` and `qa-impact-out/qa-impact.md`. The report lists:
+- the entry points the change can reach: REST and SOAP services, controllers, cron jobs, queue consumers and GraphQL fields
+- the shortest evidence path to each one, with revision, file and line for every hop
+- the affected modules
+- the places the trace could not follow, and possible callers it could not prove
+
+Without `--out`, the Markdown report is printed (`--format=json` prints the JSON). The index is built for both revisions as needed. Exit code 3 means the result is partial, and the report says why.
 
 The target repository is only read. Nothing is checked out, fetched or written. The working tree is read only for an installed `vendor/` whose `composer.lock` matches the revision, and for a git-ignored `app/etc/config.php`.
 

@@ -26,7 +26,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 3 | PHP symbol and reference analysis | [stage-03-php-symbol-analysis.md](stage-03-php-symbol-analysis.md) | Done |
 | 4 | Repository and dependency index | [stage-04-dependency-index.md](stage-04-dependency-index.md) | Done |
 | 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Done |
-| 6 | Change impact analysis | [stage-06-impact-analysis.md](stage-06-impact-analysis.md) | Planned |
+| 6 | Change impact analysis | [stage-06-impact-analysis.md](stage-06-impact-analysis.md) | Done |
 | 7 | QA scenario mapping and reports | [stage-07-qa-scenarios-reports.md](stage-07-qa-scenarios-reports.md) | Planned |
 | 8 | GitLab CI and the deployed revision | [stage-08-gitlab-ci-deployments.md](stage-08-gitlab-ci-deployments.md) | Planned |
 | 9 | Validation across different changes | [stage-09-validation.md](stage-09-validation.md) | Planned |

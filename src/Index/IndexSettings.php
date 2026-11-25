@@ -85,7 +85,7 @@ final readonly class IndexSettings
         return array_values(array_filter($this->extractors, static fn(FileExtractor $e): bool => $e->supports($path)));
     }
 
-    /** Combined extractor identity of a file ("php@2+magento-registration@1"), null when none applies. */
+    /** Combined extractor identity of a file ("php@3+magento-registration@1"), null when none applies. */
     public function extractorIdFor(string $path): ?string
     {
         $ids = array_map(static fn(FileExtractor $e): string => $e->id(), $this->extractorsFor($path));

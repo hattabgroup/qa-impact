@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Cli;
 
+use QaImpact\Cli\Command\AnalyzeCommand;
 use QaImpact\Cli\Command\ChangesCommand;
 use QaImpact\Cli\Command\ConfigDumpCommand;
 use QaImpact\Cli\Command\IndexBuildCommand;
@@ -45,6 +46,7 @@ final class Application extends ConsoleApplication
         $loader = new ConfigLoader($toolRoot);
         $this->addCommands([
             new ConfigDumpCommand($loader),
+            new AnalyzeCommand($loader),
             new ChangesCommand($loader),
             new SymbolsChangedCommand($loader),
             new SymbolsFileCommand($loader),

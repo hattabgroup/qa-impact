@@ -319,6 +319,31 @@ final class PhpFileAnalyzerTest extends TestCase
         self::assertSame([13, 14], array_map(static fn(UnresolvedReference $u): int => $u->line, $dynamic), 'typed event manager and $_eventManager; Router::dispatch() is an ordinary call');
     }
 
+    public function testGeneratedFactoryCreateIsTypedAsItsProduct(): void
+    {
+        $analysis = $this->analyze(<<<'PHP'
+            <?php
+            namespace Acme;
+
+            use Magento\Catalog\Model\ProductFactory;
+
+            class Loader
+            {
+                public function __construct(private ProductFactory $productFactory, private \Acme\Factory $factory) {}
+
+                public function load(int $id): void
+                {
+                    $this->productFactory->create()->load($id);
+                    $this->factory->create()->load($id);
+                }
+            }
+            PHP);
+
+        $calls = array_values(array_filter(self::refs($analysis), static fn(array $r): bool => str_ends_with($r[1], '::load()')));
+        self::assertSame([['Acme\Loader::load()', 'Magento\Catalog\Model\Product::load()', 'call', 'inferred', 12, 'factory create() on property $productFactory']], $calls);
+        self::assertSame(['load'], array_map(static fn(UnresolvedReference $u): ?string => $u->member, $analysis->unresolved), 'a class named just "Factory" is not a generated factory');
+    }
+
     public function testSymbolFlags(): void
     {
         $analysis = $this->analyze(<<<'PHP'

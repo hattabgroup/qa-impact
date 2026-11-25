@@ -1,0 +1,108 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://qa-impact.dev/schema/qa-impact-result.v1.json",
+    "title": "QA Impact analysis result",
+    "description": "DRAFT (Stage 6). Frozen as v1 in Stage 7. Arrays are sorted and objects have a fixed key order; only run.generated_at varies between identical runs (it honours SOURCE_DATE_EPOCH).",
+    "type": "object",
+    "required": ["schema_version", "tool", "input", "status", "partial_reasons", "coverage", "changes", "changed_symbols", "config_changes", "seeds", "entry_points", "affected_modules", "unresolved", "possible_callers", "truncated", "run"],
+    "additionalProperties": false,
+    "$defs": {
+        "revision": {
+            "type": ["object", "null"],
+            "required": ["ref", "commit"],
+            "properties": {"ref": {"type": "string"}, "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}}
+        },
+        "location": {
+            "type": "object",
+            "required": ["rev", "path", "start_line", "end_line"],
+            "properties": {
+                "rev": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                "path": {"type": "string", "minLength": 1},
+                "start_line": {"type": "integer", "minimum": 1},
+                "end_line": {"type": "integer", "minimum": 1}
+            }
+        },
+        "strength": {"enum": ["proven", "inferred"]},
+        "step": {
+            "description": "One hop in call direction: running `from` can run `to`. Every hop cites rev, path and line.",
+            "type": "object",
+            "required": ["from", "to", "kind", "strength", "area", "via", "rev", "path", "line"],
+            "properties": {
+                "from": {"type": "string"},
+                "to": {"type": "string"},
+                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member"},
+                "strength": {"$ref": "#/$defs/strength"},
+                "area": {"type": "string", "description": "\"*\" or one area"},
+                "via": {"type": ["string", "null"]},
+                "rev": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                "path": {"type": "string", "minLength": 1},
+                "line": {"type": "integer", "minimum": 1}
+            }
+        }
+    },
+    "properties": {
+        "schema_version": {"const": "1.0-draft"},
+        "tool": {
+            "type": "object",
+            "required": ["name", "version", "adapters"],
+            "properties": {"name": {"const": "qa-impact"}, "version": {"type": "string"}, "adapters": {"type": "object", "additionalProperties": {"type": "string"}}}
+        },
+        "input": {
+            "type": "object",
+            "required": ["mode", "base", "head", "target", "settings"],
+            "properties": {
+                "mode": {"enum": ["explicit", "merge_request"]},
+                "base": {"$ref": "#/$defs/revision"},
+                "head": {"$ref": "#/$defs/revision"},
+                "target": {"$ref": "#/$defs/revision"},
+                "settings": {"type": "object"}
+            }
+        },
+        "status": {"enum": ["complete", "partial"]},
+        "partial_reasons": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["code", "message", "path", "rev", "line"],
+                "properties": {"code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "truncated", "module_config_unreadable", "unowned_path"]}}
+            }
+        },
+        "coverage": {"type": "object"},
+        "changes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["path", "old_path", "status", "kind", "module"],
+                "properties": {"kind": {"enum": ["php", "configuration", "module_level", "binary", "dependencies", "project"]}}
+            }
+        },
+        "changed_symbols": {"type": "array", "items": {"type": "object", "required": ["id", "change", "kind", "symbol", "base", "head"]}},
+        "config_changes": {"type": "array", "items": {"type": "object", "required": ["id", "change", "kind", "source", "target", "areas", "via", "via_before", "side", "location"]}},
+        "seeds": {"type": "array", "items": {"type": "object", "required": ["id", "origin", "symbol", "change", "side", "area", "location"]}},
+        "entry_points": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "kind", "area", "target", "module", "declared_at", "strength", "hops", "sides", "paths"],
+                "properties": {
+                    "id": {"type": "string", "pattern": "^ep:(rest|soap|http|graphql|cron|consumer):"},
+                    "strength": {"$ref": "#/$defs/strength"},
+                    "paths": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "required": ["seed", "change", "side", "strength", "hops", "alternatives_count", "steps"],
+                            "properties": {"steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}}}
+                        }
+                    }
+                }
+            }
+        },
+        "affected_modules": {"type": "array", "items": {"type": "object", "required": ["name", "type", "status", "reasons"]}},
+        "unresolved": {"type": "array", "items": {"type": "object", "required": ["symbol", "reason", "detail", "side", "location"]}},
+        "possible_callers": {"type": "array", "items": {"type": "object", "required": ["member", "side", "traced_methods", "sites", "sample"]}},
+        "truncated": {"type": "array", "items": {"type": "object", "required": ["symbol", "reason", "callers", "followed", "seed", "side"]}},
+        "run": {"type": "object", "required": ["generated_at"], "properties": {"generated_at": {"type": "string"}}}
+    }
+}
