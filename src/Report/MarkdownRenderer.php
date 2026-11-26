@@ -500,7 +500,7 @@ final class MarkdownRenderer
             (int) ($coverage['possible_caller_sites'] ?? 0),
             self::text($vendor['base'] ?? '?'),
             self::text($vendor['head'] ?? '?'),
-            'without_vendor' === ($coverage['configuration_compared'] ?? null) && ($vendor['base'] ?? null) !== ($vendor['head'] ?? null) ? ' · configuration compared without vendor (only one side has vendor indexed)' : '',
+            'without_vendor' === ($coverage['configuration_compared'] ?? null) && [] !== array_intersect([$vendor['base'] ?? null, $vendor['head'] ?? null], ['indexed', 'partial', 'tracked']) ? ' · configuration compared without vendor (the two sides do not hold the same vendor code)' : '',
         );
         $out[] = '';
         $out[] = \sprintf(
@@ -562,7 +562,7 @@ final class MarkdownRenderer
     {
         $seed = $this->seeds[$seedId] ?? null;
 
-        return null === $seed ? (string) preg_replace('/^(sym|ep):|@(base|head)$/', '', $seedId) : Labels::shortSymbol(self::text($seed['symbol'] ?? '')) . ' (' . str_replace('_', ' ', self::text($seed['change'] ?? '')) . ')';
+        return null === $seed ? (string) preg_replace('/^(sym|ep|file):|@(base|head)$/', '', $seedId) : Labels::shortSymbol(self::text($seed['symbol'] ?? '')) . ' (' . str_replace('_', ' ', self::text($seed['change'] ?? '')) . ')';
     }
 
     private function testLabel(string $id): string

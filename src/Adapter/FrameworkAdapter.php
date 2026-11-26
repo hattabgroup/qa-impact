@@ -38,4 +38,14 @@ interface FrameworkAdapter
     public function environmentFiles(): array;
 
     public function derive(SnapshotView $view): DerivedFacts;
+
+    /**
+     * Interface methods only the framework's generic machinery calls (an event invoker, a resolver
+     * runner), for implementations the adapter already links to their real callers through
+     * configuration (events.xml observers, schema resolvers). The tracer does not lift an
+     * implementation to them: from there it would reach every dispatch site in the code base.
+     *
+     * @return list<string> method keys, e.g. "magento\\framework\\event\\observerinterface::execute()"
+     */
+    public function frameworkDispatchedMethods(): array;
 }

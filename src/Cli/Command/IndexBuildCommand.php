@@ -67,7 +67,7 @@ final class IndexBuildCommand extends TargetCommand
             $result->symbols,
             $result->edges,
             $result->unresolved,
-            $result->snapshot->vendorState,
+            $result->snapshot->vendorState . ([] === $result->snapshot->vendorSkipped ? '' : \sprintf(' (%d package(s) at another version not indexed)', \count($result->snapshot->vendorSkipped))),
             $result->seconds,
         )));
         foreach ($result->adapters as $id => $summary) {

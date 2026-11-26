@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace QaImpact\Impact;
 
 use QaImpact\Adapter\Magento\Area;
+use QaImpact\Change\ChangeSet;
+use QaImpact\Change\ChangeStatus;
 use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\IndexedEdge;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\Snapshot;
+use QaImpact\Model\SourceLocation;
+use QaImpact\Php\ChangedSymbolMapper;
 use QaImpact\Php\ChangedSymbols;
 use QaImpact\Php\SymbolChange;
 use QaImpact\Php\SymbolChangeKind;
@@ -27,6 +31,10 @@ use QaImpact\Php\SymbolKind;
  * compared per area between the two snapshots; each difference seeds the bound type, intercepted
  * method or event in the areas where it differs. Entry points whose definition changed are
  * reported directly.
+ *
+ * Files: a changed file that is not PHP seeds `file:<path>` when the snapshot's graph links it to
+ * something (an adapter's edge, e.g. a page's layout file or a template a layout file renders): in
+ * the head snapshot, or the base snapshot for a deleted file.
  */
 final class SeedBuilder
 {
@@ -60,6 +68,41 @@ final class SeedBuilder
                 $id = 'sym:' . $change->symbol->display . '@' . $side;
                 $seeds[$id] = new Seed($id, Seed::SYMBOL, $node, $side, '*', $change->change->value, $location);
             }
+        }
+        ksort($seeds, \SORT_STRING);
+
+        return array_values($seeds);
+    }
+
+    /**
+     * @param \Closure(string, SymbolId): bool $linked whether the side's graph links the node to anything
+     *
+     * @return list<Seed>
+     */
+    public function fromFiles(ChangeSet $changes, \Closure $linked): array
+    {
+        $seeds = [];
+        foreach ($changes->files as $file) {
+            if ($file->binary || ChangedSymbolMapper::isPhp($file->path())) {
+                continue;
+            }
+            [$side, $path, $ranges, $revision] = null === $file->newPath
+                ? ['base', $file->oldPath, $file->oldRanges(), $changes->base]
+                : ['head', $file->newPath, $file->newRanges(), $changes->head];
+            \assert(null !== $path);
+            $node = SymbolId::file($path);
+            if (!$linked($side, $node)) {
+                continue;
+            }
+            $change = match ($file->status) {
+                ChangeStatus::Added, ChangeStatus::Copied => 'file_added',
+                ChangeStatus::Deleted => 'file_removed',
+                ChangeStatus::Renamed => [] === $ranges ? 'file_renamed' : 'file_renamed_changed',
+                default => 'file_changed',
+            };
+            $location = [] === $ranges ? new SourceLocation($revision->commit, $path, 1) : new SourceLocation($revision->commit, $path, $ranges[0]->start, $ranges[\count($ranges) - 1]->end);
+            $id = 'file:' . $path . '@' . $side;
+            $seeds[$id] = new Seed($id, Seed::FILE, $node, $side, '*', $change, $location);
         }
         ksort($seeds, \SORT_STRING);
 
@@ -130,6 +173,11 @@ final class SeedBuilder
 
     /**
      * Entry points added, removed, or whose target, area or strength changed.
+     *
+     * Pages that target a layout handle are left out: they exist while the handle has a layout
+     * file, so they come and go with layout files, which are seeds of their own (fromFiles). The
+     * configuration comparison may also use snapshots without vendor/, where a project file can
+     * look like the first file of a handle Magento itself declares.
      */
     private function entryPoints(IndexReader $reader, Snapshot $base, Snapshot $head): void
     {
@@ -137,6 +185,9 @@ final class SeedBuilder
             $byKey = [];
             foreach ($entryPoints as $ep) {
                 \assert($ep instanceof EntryPoint);
+                if ('layout' === ImpactGraph::nodeType($ep->target->key)) {
+                    continue;
+                }
                 $byKey[$ep->id . "\0" . $ep->target->key] = $ep;
             }
 

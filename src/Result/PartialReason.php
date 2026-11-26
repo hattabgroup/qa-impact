@@ -12,6 +12,7 @@ final readonly class PartialReason implements \JsonSerializable
     public const string PARSE_ERROR = 'parse_error';
     public const string VENDOR_SIDE_UNAVAILABLE = 'vendor_side_unavailable';
     public const string VENDOR_NOT_INDEXED = 'vendor_not_indexed';
+    public const string VENDOR_PACKAGES_SKIPPED = 'vendor_packages_skipped';
     public const string TRUNCATED = 'truncated';
     public const string MODULE_CONFIG_UNREADABLE = 'module_config_unreadable';
     public const string UNOWNED_PATH = 'unowned_path';

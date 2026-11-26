@@ -67,6 +67,7 @@ Each `entry_points` item has exactly one key. In a value, `*` matches any charac
 | `rest` | `"GET /V1/carts/mine"`, `"/V1/carts/*"` (any method) | A REST route from `webapi.xml` |
 | `soap` | `'Magento\Quote\Api\CartManagementInterface::placeOrder'` | A SOAP service operation |
 | `http` | `"frontend:checkout/cart/add"`, `"checkout/cart/*"` (any area) | A controller: `[area:]frontName/controller/action` |
+| `layout` | `"frontend:catalog_product_view"`, `"default"` (every page), `"customer_account*"` | A page by its layout handle: `[area:]handle`. The handle is the layout file's name, which for a page is usually `frontName_controller_action`. |
 | `graphql` | `"Query.products"`, `"Mutation.placeOrder"` | A GraphQL field with a resolver |
 | `cron` | `"sales_clean_quotes"` | A cron job |
 | `consumer` | `"async.operations.all"` | A message-queue consumer |
@@ -75,7 +76,7 @@ Each `entry_points` item has exactly one key. In a value, `*` matches any charac
 | `symbol` | `'Magento\Quote\Model\QuoteManagement::placeOrder'` or `'Acme\Cart\Model\Adder'` | A PHP method (or a class and all its methods) whose code can run the changed code |
 | `module` | `"Magento_Checkout"` | A module with a changed file, or whose entry point the change reaches. A module the trace only passes through does not count. |
 
-Only the entry-point selectors (`rest` … `entry_point`) **cover** an entry point. A scenario matched through `symbol`, `event` or `module` is still listed under "Scenarios to run", but it does not remove entry points from "Entry points without a scenario". Prefer entry-point selectors: they say what QA actually calls.
+Only the entry-point selectors (`rest` … `entry_point`, including `layout`) **cover** an entry point. A scenario matched through `symbol`, `event` or `module` is still listed under "Scenarios to run", but it does not remove entry points from "Entry points without a scenario". Prefer entry-point selectors: they say what QA actually calls.
 
 The easiest way to write a selector is to copy it from a report. The "Entry points without a scenario" section shows each entry point as, for example, REST `POST /V1/carts/mine`, which you write as `rest: "POST /V1/carts/mine"`.
 

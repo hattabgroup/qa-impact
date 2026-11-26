@@ -41,7 +41,8 @@ final class QuestionBuilder
                 $text = \sprintf('The definition of %s changed (%s, `%s:%d`). %s', $label, str_replace('_', ' ', substr($seed->change, \strlen('entry_point_'))), $seed->location->path, $seed->location->startLine, self::ASK);
             } else {
                 $steps = \is_array($first['steps'] ?? null) ? $first['steps'] : [];
-                $handler = \is_array($steps[0] ?? null) && \is_string($steps[0]['to'] ?? null) ? $steps[0]['to'] : null;
+                // A file seed reaches a page through its layout handle, which is not a handler.
+                $handler = Seed::FILE !== $seed->origin && \is_array($steps[0] ?? null) && \is_string($steps[0]['to'] ?? null) ? $steps[0]['to'] : null;
                 $text = \sprintf(
                     '`%s` changed (%s, `%s:%d`) and %s reaches it in %d hop(s), %s evidence%s.%s %s',
                     Labels::shortSymbol($seed->node->display),

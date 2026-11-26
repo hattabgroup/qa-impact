@@ -20,6 +20,8 @@ final class SelectorTest extends TestCase
         yield 'rest without method' => ['rest', '/V1/carts/mine', ['ep:rest:GET:/V1/carts/mine', 'ep:rest:PUT:/V1/carts/mine'], ['ep:soap:x']];
         yield 'soap without ()' => ['soap', '\Acme\Cart\Api\CartItemManagementInterface::add', ['ep:soap:Acme\Cart\Api\CartItemManagementInterface::add()'], []];
         yield 'http with area' => ['http', 'frontend:acme_cart/index/add', ['ep:http:frontend:acme_cart/index/add'], ['ep:http:adminhtml:acme_cart/index/add']];
+        yield 'layout with area' => ['layout', 'frontend:catalog_product_view', ['ep:layout:frontend:catalog_product_view'], ['ep:layout:adminhtml:catalog_product_view', 'ep:layout:frontend:catalog_product_view_type_simple']];
+        yield 'layout any area' => ['layout', 'customer_account*', ['ep:layout:frontend:customer_account', 'ep:layout:frontend:customer_account_index'], ['ep:layout:frontend:default', 'ep:http:frontend:customer_account']];
         yield 'http any area' => ['http', 'acme_cart/*', ['ep:http:frontend:acme_cart/index/add', 'ep:http:adminhtml:acme_cart/x/y'], ['ep:http:frontend:checkout/cart/add']];
         yield 'graphql' => ['graphql', 'Query.acmeGreeting', ['ep:graphql:Query.acmeGreeting'], ['ep:graphql:Query.acmeGreetings']];
         yield 'cron' => ['cron', 'acme_checkout_reminder', ['ep:cron:acme_checkout_reminder'], ['ep:cron:acme_checkout_reminder_2']];

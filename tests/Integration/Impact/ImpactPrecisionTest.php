@@ -105,6 +105,96 @@ final class ImpactPrecisionTest extends TestCase
         self::assertContains('vendor_side_unavailable', array_column($doc['partial_reasons'], 'code'));
     }
 
+    public function testParentCallsInSiblingClassesDoNotReachAnOverride(): void
+    {
+        $repo = self::shapes();
+        $m = self::MODULE;
+        // Hexagon overrides area() and calls parent::area(): it runs Shape's code, never Square's.
+        $repo->write("{$m}/Model/Hexagon.php", "<?php\n\nnamespace Acme\\Shapes\\Model;\n\nclass Hexagon extends Shape\n{\n    public function area(): float\n    {\n        return parent::area() + 6.0;\n    }\n}\n")
+            ->write("{$m}/Cron/HexagonArea.php", "<?php\n\nnamespace Acme\\Shapes\\Cron;\n\nclass HexagonArea\n{\n    public function __construct(private \\Acme\\Shapes\\Model\\Hexagon \$shape)\n    {\n    }\n\n    public function execute(): void\n    {\n        \$this->shape->area();\n    }\n}\n")
+            ->write("{$m}/etc/crontab.xml", str_replace('    </group>', "        <job name=\"hexagon_area\" instance=\"Acme\\Shapes\\Cron\\HexagonArea\" method=\"execute\"><schedule>* * * * *</schedule></job>\n    </group>", $repo->read("{$m}/etc/crontab.xml")));
+        $repo->commit('hexagon');
+        $repo->tag('v1b');
+        $square = "{$m}/Model/Square.php";
+        $repo->write($square, str_replace('return 1.0;', 'return 2.0;', $repo->read($square)));
+        $repo->commit('square area');
+        $repo->tag('v2');
+        $shape = "{$m}/Model/Shape.php";
+        $repo->write($shape, str_replace('return 0.0;', 'return -1.0;', $repo->read($shape)));
+        $repo->commit('shape area');
+        $repo->tag('v3');
+
+        $square = array_column(self::analyze($repo, 'v1b', 'v2')['entry_points'], 'id');
+        self::assertNotContains('ep:cron:hexagon_area', $square);
+        self::assertContains('ep:cron:square_area', $square);
+        self::assertContains('ep:cron:hexagon_area', array_column(self::analyze($repo, 'v2', 'v3')['entry_points'], 'id'), 'a change in Shape::area() runs through parent::area()');
+    }
+
+    public function testAnObserverIsReachedThroughItsEventsNotThroughTheGenericInvoker(): void
+    {
+        $m = 'app/code/Acme/Watch';
+        $cron = static fn(string $class, string $property, string $body): string => "<?php\n\nnamespace Acme\\Watch\\Cron;\n\nclass {$class}\n{\n    public function __construct(private {$property})\n    {\n    }\n\n    public function execute(): void\n    {\n        {$body}\n    }\n}\n";
+        $repo = TempGitRepo::create();
+        $repo->write('app/etc/config.php', "<?php\nreturn ['modules' => ['Acme_Watch' => 1]];\n")
+            ->write('lib/internal/Magento/Framework/Event/ObserverInterface.php', "<?php\n\nnamespace Magento\\Framework\\Event;\n\ninterface ObserverInterface\n{\n    public function execute(Observer \$observer);\n}\n")
+            ->write('lib/internal/Magento/Framework/Event/ManagerInterface.php', "<?php\n\nnamespace Magento\\Framework\\Event;\n\ninterface ManagerInterface\n{\n    public function dispatch(\$eventName, array \$data = []);\n}\n")
+            // Magento's invoker calls every observer of every event through the interface.
+            ->write('lib/internal/Magento/Framework/Event/Invoker.php', "<?php\n\nnamespace Magento\\Framework\\Event;\n\nclass Invoker\n{\n    public function call(ObserverInterface \$object, Observer \$observer): void\n    {\n        \$object->execute(\$observer);\n    }\n}\n")
+            ->write("{$m}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_Watch'))
+            ->write("{$m}/etc/module.xml", AcmeGreetingFixture::module('Acme_Watch'))
+            ->write("{$m}/etc/events.xml", "<?xml version=\"1.0\"?>\n<config>\n    <event name=\"acme_saved\">\n        <observer name=\"watch\" instance=\"Acme\\Watch\\Observer\\Watch\"/>\n    </event>\n</config>\n")
+            ->write("{$m}/Observer/Watch.php", "<?php\n\nnamespace Acme\\Watch\\Observer;\n\nclass Watch implements \\Magento\\Framework\\Event\\ObserverInterface\n{\n    public function execute(\\Magento\\Framework\\Event\\Observer \$observer)\n    {\n        return 1;\n    }\n}\n")
+            ->write("{$m}/Cron/Save.php", $cron('Save', '\\Magento\\Framework\\Event\\ManagerInterface $events', "\$this->events->dispatch('acme_saved');"))
+            ->write("{$m}/Cron/Other.php", $cron('Other', '\\Magento\\Framework\\Event\\ManagerInterface $events', "\$this->events->dispatch('acme_other');"))
+            ->write("{$m}/Cron/Generic.php", $cron('Generic', '\\Magento\\Framework\\Event\\Invoker $invoker', "\$this->invoker->call(new \\Acme\\Watch\\Observer\\Watch(), new \\Magento\\Framework\\Event\\Observer());"))
+            ->write("{$m}/etc/crontab.xml", "<?xml version=\"1.0\"?>\n<config>\n    <group id=\"default\">\n"
+                . "        <job name=\"acme_save\" instance=\"Acme\\Watch\\Cron\\Save\" method=\"execute\"><schedule>* * * * *</schedule></job>\n"
+                . "        <job name=\"acme_other\" instance=\"Acme\\Watch\\Cron\\Other\" method=\"execute\"><schedule>* * * * *</schedule></job>\n"
+                . "        <job name=\"acme_generic\" instance=\"Acme\\Watch\\Cron\\Generic\" method=\"execute\"><schedule>* * * * *</schedule></job>\n"
+                . "    </group>\n</config>\n");
+        $repo->commit('v1');
+        $repo->tag('v1');
+        $repo->write("{$m}/Observer/Watch.php", str_replace('return 1;', 'return 2;', $repo->read("{$m}/Observer/Watch.php")));
+        $repo->commit('observer');
+        $repo->tag('v2');
+
+        self::assertSame(['ep:cron:acme_save'], array_column(self::analyze($repo, 'v1', 'v2')['entry_points'], 'id'), 'acme_generic runs the invoker, which never runs this observer');
+    }
+
+    public function testVendorPackagesAtTheSameVersionAreTracedWhenTheInstalledLockIsNewer(): void
+    {
+        $lock = static fn(string $otherVersion): string => json_encode(['packages' => [
+            ['name' => 'acme/module-vendored', 'version' => '1.0.0', 'dist' => ['reference' => 'aaa']],
+            ['name' => 'acme/other', 'version' => $otherVersion, 'dist' => ['reference' => 'ref-' . $otherVersion]],
+        ]], \JSON_PRETTY_PRINT) . "\n";
+        $repo = self::shapes();
+        $repo->write('composer.lock', $lock('1.0.0'))->write('.gitignore', "/vendor/\n");
+        $repo->commit('composer.lock');
+        $repo->tag('v2');
+        $report = self::MODULE . '/Model/Report.php';
+        $repo->write($report, str_replace("return 'Report';", "return 'Daily report';", $repo->read($report)));
+        $repo->commit('report title');
+        $repo->tag('v3');
+        // vendor/ was installed months later: acme/other moved on, acme/module-vendored did not.
+        $repo->write('composer.lock', $lock('2.0.0'));
+        $vendored = 'vendor/acme/module-vendored';
+        $repo->write("{$vendored}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_Vendored'))
+            ->write("{$vendored}/etc/module.xml", AcmeGreetingFixture::module('Acme_Vendored'))
+            ->write("{$vendored}/etc/crontab.xml", "<?xml version=\"1.0\"?>\n<config>\n    <group id=\"default\">\n        <job name=\"vendored_title\" instance=\"Acme\\Vendored\\Cron\\Title\" method=\"execute\"><schedule>* * * * *</schedule></job>\n    </group>\n</config>\n")
+            ->write("{$vendored}/Cron/Title.php", "<?php\n\nnamespace Acme\\Vendored\\Cron;\n\nclass Title\n{\n    public function __construct(private \\Acme\\Shapes\\Model\\Report \$report)\n    {\n    }\n\n    public function execute(): void\n    {\n        \$this->report->title();\n    }\n}\n");
+
+        $doc = self::analyze($repo, 'v2', 'v3');
+
+        self::assertSame(['partial', 'partial'], [$doc['coverage']['vendor']['base'], $doc['coverage']['vendor']['head']]);
+        self::assertSame('with_vendor', $doc['coverage']['configuration_compared'], 'composer.lock did not change in the range: both sides hold the same packages');
+        self::assertSame(['ep:cron:report_title', 'ep:cron:vendored_title'], array_column($doc['entry_points'], 'id'));
+        self::assertSame([[
+            'code' => 'vendor_packages_skipped',
+            'message' => 'The installed vendor/ was built from another composer.lock than the base and head revisions. Packages at the same version were indexed; 1 package(s) differ and were not: acme/other 1.0.0 (installed: 2.0.0).',
+            'path' => 'composer.lock',
+        ]], array_map(static fn(array $r): array => array_intersect_key($r, ['code' => 1, 'message' => 1, 'path' => 1]), $doc['partial_reasons']));
+    }
+
     /**
      * Acme_Shapes: Shape (area(), describe() calling $this->area(), a constructor), Square
      * overriding area() and the constructor, Circle overriding nothing; Report (build(), title())

@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
 
-> **Status:** early development. Stages 1–7 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points), change impact analysis (`qa-impact analyze`), and the QA checklist: an optional scenario catalog, questions for uncovered entry points, linked tests, and the frozen v1 JSON result. See [docs/stages/](docs/stages/README.md) for the staged plan, [docs/support-matrix.md](docs/support-matrix.md) for what is supported and [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog.
+> **Status:** early development. Stages 1–7 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points including pages by layout handle), change impact analysis (`qa-impact analyze`), and the QA checklist: an optional scenario catalog, questions for uncovered entry points, linked tests, and the frozen v1 JSON result. See [docs/stages/](docs/stages/README.md) for the staged plan, [docs/support-matrix.md](docs/support-matrix.md) for what is supported and [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ bin/qa-impact report:render qa-impact-out/qa-impact.json
 
 Without `--out`, the Markdown report is printed (`--format=json` prints the JSON). The index is built for both revisions as needed. Exit code 3 means the result is partial, and the report says why.
 
-The target repository is only read. Nothing is checked out, fetched or written. The working tree is read only for an installed `vendor/` whose `composer.lock` matches the revision, and for a git-ignored `app/etc/config.php`.
+The target repository is only read. Nothing is checked out, fetched or written. The working tree is read only for an installed `vendor/` (all of it when its `composer.lock` matches the revision, otherwise only the packages locked at the same version), and for a git-ignored `app/etc/config.php`.
 
 ## Development
 

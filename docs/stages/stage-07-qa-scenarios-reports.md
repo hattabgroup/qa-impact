@@ -345,6 +345,36 @@ tests/Unit/Scenario/*, tests/Integration/Scenario/ScenarioMappingTest.php,
 tests/Integration/Cli/ScenarioCommandsTest.php, tests/Support/SchemaAssert.php
 ```
 
+## Follow-up after the first real ticket (2026-11-26)
+
+The first run on a single merged ticket from another Magento project (one method added to a menu block, merged months before) showed two gaps, both fixed:
+
+- **Per-package vendor indexing.** The installed `vendor/` was built from a newer `composer.lock`, so the tool skipped all of `vendor/`, including the one package that held the new method's only caller. Now the packages locked at the same version and reference are indexed. The snapshot records the others (vendor state `partial`, index schema 4), and the report names them (`vendor_packages_skipped`). Metapackages are ignored, since they have no files. On that ticket, 6 packages were skipped instead of the whole `vendor/`.
+- **Non-virtual calls after a lift.** With `vendor/` indexed, the trace lifted the block's `_construct()` to Magento's `Template::_construct()`. It then followed every `parent::_construct()` call in other blocks: 61 stopped traces, 152 modules and 13 "may also reach" notes. A `parent::m()`, `self::m()` or `T::m()` call runs exactly the method it names, so the tracer no longer follows it from a lifted method. After the fix the trace passes through 2 modules and stops cleanly.
+
+- **Layout XML tracing (pulled forward from backlog item 2).** Blocks reach pages through layout XML, so the ticket still reached no entry point. Layout files now give page entry points `ep:layout:<area>:<handle>`, which target each class a layout file creates: blocks, `referenceBlock` classes, and object arguments such as view models. A trace that runs any method of exactly that class reaches the page. Theme files count for every theme, and the evidence names them. `<update handle>` is followed, and a di.xml preference for the block class is applied. Catalogs select pages with `layout: "[area:]handle"`. The Magento adapter is now version 3. On that project the index holds 586 handles (206 frontend, 380 adminhtml) from 3,558 declarations. The ticket now reaches `frontend default (every page)` in one hop: the theme re-declares the menu block with the changed class (a theme `layout/default.xml` file, present in three themes). `remove`, `move`, page layouts and handle-to-URL mapping are not evaluated.
+
+- **Observers are not lifted to `ObserverInterface::execute()`.** Rerunning the release merge with layout tracing gave 9 new pages, and every path went through Magento's generic event invoker. A changed observer was lifted to `ObserverInterface::execute()`, whose only caller is the invoker that runs every observer of every event, and from there to every `dispatch()` in the code base. Adapters now name such framework-dispatched methods (`FrameworkAdapter::frameworkDispatchedMethods()`): Magento names the observer interface and the GraphQL resolver interfaces, whose implementations already have their real callers through `events.xml` and `schema.graphqls`.
+
+- **Changed layout files and templates reach pages.** The release merge changed pages only through layout XML and templates, so it reached no page. Now every handle with a layout file is a page targeting the pseudo-symbol `layout handle <handle>`, and the Magento adapter adds three edge kinds: `layout_file` (handle → its layout files), `layout_update` (handle → each handle it includes) and `template` (layout file → each template its blocks render: the `template` attribute, or a string argument named `template`). A changed file the graph links to a page is a seed with origin `file`; a deleted one is traced in the base revision. A template resolves to the module's `view/<area|base>/templates/` file (`proven`) and to every theme's `<theme>/Vendor_Module/templates/` override (`inferred`). Handle pages are not compared as changed entry points: they come and go with layout files, which are already seeds, and without vendor/ a project file can look like the first file of a handle Magento declares. Layout extractor version 2, Magento adapter version 4.
+- **Templates set in PHP.** A new extractor, `magento-php-template@1`, reads `protected $_template = '…'`, `->setTemplate('…')` and `$this->_template = '…'` with string literals. It parses only files that mention them. A class's default template is linked from `C::$_template` and inherited by subclasses that do not redeclare it. A layout block that sets no template links to its class's `$_template` (`block_template`). A method that sets a template links to it. Adding the extractor changes the fact key of every PHP file, so the first index build after upgrading re-extracts all PHP once. On the release project, 369 template declarations were read from vendor code and 4 from the project's own code, and 418 layout blocks link to their class's default template. For example, `Magento_Shipping::order/shipment.phtml` now reaches the customer and guest shipment pages. The release merge's report is unchanged, since its templates are set in layout XML.
+
+Release merge, before and after these follow-ups (no catalog):
+
+| | Before | After |
+|---|---|---|
+| Entry points | 124 | 120: 4 removed, all reached only through the generic event invoker (cron `indexer_reindex_all_invalid`, `indexer_update_all_views`, `system_backup`, and adminhtml `catalog/product/validate`). None added or changed. |
+| Page entry points (`layout`) | – | 12, all frontend. The checkout page and the customer address list and edit pages are reached through the merge's layout files (2 hops). The theme's override of the customer address form template reaches 9 pages (3–4 hops), including the multishipping address pages, a payment provider's PayPal review page and the saved-cards page, whose layout files render that template. |
+| Stopped traces | 2,899 | 919 |
+| "May also reach" notes | 25 | 11 |
+| Affected modules | 150 | 48 (the 2 added declare the pages) |
+| Vendor, base side | unavailable | partial (only the packages that changed in the merge are skipped) |
+| Markdown / JSON | 426 KB / 7.5 MB | 315 KB / 6.7 MB |
+
+With the pilot catalog the same 4 scenarios match, and uncovered entry points go from 120 to 128 (4 invoker false positives removed, 12 pages added). The single ticket's report is unchanged.
+
+Fixtures: `tests/Integration/Impact/LayoutTracingTest.php`, and `ImpactPrecisionTest::testAnObserverIsReachedThroughItsEventsNotThroughTheGenericInvoker`. Mutation checks: following layout entry points from dispatch states, dropping `<update handle>`, and comparing handle pages as changed entry points are all caught.
+
 ## Notes for Stage 8
 
 - **The pilot.** M3 needs the QA lead's pilot catalog of 5–10 scenarios. Run it with `scenarios:validate` first. Then run `analyze` on one real MR and hand over `qa-impact.md`.

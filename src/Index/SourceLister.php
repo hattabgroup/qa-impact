@@ -12,9 +12,12 @@ use QaImpact\Git\TreeLister;
  *
  *  - every indexed file of the commit's Git tree (read from Git objects, never the working tree);
  *  - environment files adapters need when the revision does not track them (read from disk);
- *  - plus, when `vendor/` is not tracked, the installed vendor files on disk, but only when the
- *    revision's composer.lock equals the composer.lock on disk (the one that vendor/ was
- *    installed from). Otherwise the snapshot records vendor as "unavailable".
+ *  - plus, when `vendor/` is not tracked, the installed vendor files on disk:
+ *     - all of them when the revision's composer.lock equals the composer.lock on disk (the one
+ *       that vendor/ was installed from): vendor "indexed";
+ *     - otherwise only the packages whose version and reference are the same in both lock files
+ *       (`vendor/<name>/`), and the snapshot records the others: vendor "partial";
+ *     - none when no package matches or a lock file cannot be read: vendor "unavailable".
  */
 final class SourceLister
 {
@@ -60,14 +63,63 @@ final class SourceLister
         if (!is_dir($vendorPath)) {
             return new SourceListing($tracked, SourceListing::VENDOR_NONE, $vendorDir);
         }
-        if (!$this->lockMatches($all)) {
-            return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
+        $trackedPaths = array_flip(array_map(static fn(SourceEntry $e): string => $e->path, $tracked));
+        if ($this->lockMatches($all)) {
+            $installed = array_filter($this->vendorFiles($vendorDir, $settings), static fn(SourceEntry $e): bool => !isset($trackedPaths[$e->path]));
+
+            return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_INDEXED, $vendorDir);
         }
 
-        $trackedPaths = array_flip(array_map(static fn(SourceEntry $e): string => $e->path, $tracked));
-        $installed = array_filter($this->vendorFiles($vendorDir, $settings), static fn(SourceEntry $e): bool => !isset($trackedPaths[$e->path]));
+        $comparison = $this->comparePackages($all, $vendorPath);
+        if (null === $comparison || [] === $comparison['same']) {
+            return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
+        }
+        $same = array_flip($comparison['same']);
+        $installed = array_filter(
+            $this->vendorFiles($vendorDir, $settings),
+            static function (SourceEntry $e) use ($trackedPaths, $same, $vendorDir): bool {
+                $parts = explode('/', substr($e->path, \strlen($vendorDir) + 1), 3);
 
-        return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_INDEXED, $vendorDir);
+                return !isset($trackedPaths[$e->path]) && 3 === \count($parts) && isset($same[strtolower($parts[0] . '/' . $parts[1])]);
+            },
+        );
+
+        return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_PARTIAL, $vendorDir, $comparison['different']);
+    }
+
+    /**
+     * The revision's packages split by whether vendor/ holds them at the same version. Null when
+     * either composer.lock is missing or unreadable.
+     *
+     * @param list<array{path: string, blob: string, mode: string}> $files
+     *
+     * @return ?array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>}
+     */
+    private function comparePackages(array $files, string $vendorPath): ?array
+    {
+        $lockOnDisk = $this->repositoryRoot . '/composer.lock';
+        $content = is_file($lockOnDisk) ? file_get_contents($lockOnDisk) : false;
+        $installed = false === $content ? null : VendorPackages::fromLock($content);
+        $revision = null;
+        foreach ($files as $file) {
+            if ('composer.lock' === $file['path']) {
+                $revision = VendorPackages::fromLock((string) $this->blobs->read($file['blob']));
+            }
+        }
+        if (null === $installed || null === $revision) {
+            return null;
+        }
+        $comparison = $revision->compareWith($installed);
+        // A package Composer did not install here (e.g. a dev package after --no-dev) is not "the same".
+        foreach ($comparison['same'] as $i => $name) {
+            if (!is_dir($vendorPath . '/' . $name)) {
+                unset($comparison['same'][$i]);
+                $comparison['different'][] = ['name' => $name, 'version' => $revision->packages[$name]['version'], 'installed' => null];
+            }
+        }
+        usort($comparison['different'], static fn(array $a, array $b): int => strcmp($a['name'], $b['name']));
+
+        return ['same' => array_values($comparison['same']), 'different' => $comparison['different']];
     }
 
     /**

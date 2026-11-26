@@ -8,7 +8,7 @@ use QaImpact\Model\SourceLocation;
 use QaImpact\Php\SymbolId;
 
 /**
- * Where a trace starts: a changed symbol or a changed configuration relationship, traced in the
+ * Where a trace starts: a changed symbol, a changed configuration relationship or a changed file, traced in the
  * snapshot of `side` (base for removed code and bindings, head otherwise).
  */
 final readonly class Seed implements \JsonSerializable
@@ -17,6 +17,8 @@ final readonly class Seed implements \JsonSerializable
     public const string CONFIGURATION = 'configuration';
     /** An entry point whose own definition changed (route, job, consumer …). */
     public const string ENTRY_POINT = 'entry_point';
+    /** A changed file the graph links to entry points as a whole (a layout file, a template). */
+    public const string FILE = 'file';
 
     public function __construct(
         public string $id,

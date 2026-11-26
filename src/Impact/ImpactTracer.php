@@ -27,6 +27,11 @@ use QaImpact\Php\SymbolId;
  * another subclass D inheriting T::m runs T's code, not C's. Without this rule a trace zigzags up
  * and down the type hierarchy and can cover most of a large code base.
  *
+ * A non-virtual call (`parent::m()`, `self::m()`, `T::m()`; not `static::m()`) runs exactly the
+ * method it names, so it never reaches C's override through a lifted T::m. Without this rule, a
+ * change in one block's `_construct()` reaches every block whose `_construct()` calls
+ * `parent::_construct()`.
+ *
  * A lifted state remembers the class C it was lifted from. A `$this->m()` call inside T (a call
  * edge within one class) reaches C's code only when the object is a C, so it is followed as C::x
  * (C inherits x), and dropped when C declares its own x. Other subclasses of T are not reached.
@@ -70,7 +75,11 @@ final class ImpactTracer
             $key = $queue[$i];
             $state = $states[$key];
 
-            foreach ($graph->entryPointsAt($state['node']->key) as $ep) {
+            foreach ($graph->entryPointsAt($state['node']) as $ep) {
+                // A page creates exactly the layout's class: it runs that class's code, not a subclass's.
+                if ('layout' === $ep->kind && 'runs' !== $state['mode']) {
+                    continue;
+                }
                 if (self::compatible($state['area'], $ep->area) && !isset($reached[$ep->id . "\0" . $ep->target->key])) {
                     $reached[$ep->id . "\0" . $ep->target->key] = [$ep, $key];
                 }
@@ -88,7 +97,7 @@ final class ImpactTracer
 
             $hops = array_values(array_filter(
                 $graph->predecessors($state['node']),
-                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || 'inherited' !== $h->kind),
+                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !self::isNonVirtualCall($h))),
             ));
             if ([] === $hops) {
                 continue;
@@ -190,6 +199,11 @@ final class ImpactTracer
         return 'call' === $hop->kind
             && str_contains($hop->from->key, '::')
             && strtolower(self::classOf($hop->from->display)) === strtolower(self::classOf($hop->to->display));
+    }
+
+    private static function isNonVirtualCall(Hop $hop): bool
+    {
+        return 'static_call' === $hop->kind && 'late static binding' !== $hop->via;
     }
 
     /**

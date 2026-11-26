@@ -70,6 +70,7 @@
                 "rest": {"type": "string", "pattern": "^(?:[A-Za-z*]+\\s+)?/\\S*$", "examples": ["GET /V1/carts/mine", "/V1/carts/*"]},
                 "soap": {"type": "string", "examples": ["Magento\\Quote\\Api\\CartManagementInterface::placeOrder"]},
                 "http": {"type": "string", "examples": ["frontend:checkout/cart/add", "checkout/cart/*"]},
+                "layout": {"type": "string", "pattern": "^(?:[A-Za-z*]+:)?[A-Za-z0-9_.*-]+$", "examples": ["frontend:catalog_product_view", "default"]},
                 "graphql": {"type": "string", "examples": ["Query.products", "Mutation.placeOrder"]},
                 "cron": {"type": "string"},
                 "consumer": {"type": "string"},

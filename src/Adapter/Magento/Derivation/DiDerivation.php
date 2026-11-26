@@ -37,6 +37,9 @@ final class DiDerivation
     /** @var array<string, array<string, Declaration>> area → lowercase virtual type name → declaration */
     private array $virtualTypes = [];
 
+    /** @var array<string, array<string, Declaration>> area → lowercase type → effective preference */
+    private array $preferences = [];
+
     private const int MAX_PARENT_HOPS = 10;
 
     /** @var array<string, list<array{key: string, display: string}>>|null parent key → direct subtypes */
@@ -61,6 +64,7 @@ final class DiDerivation
 
         // Preferences: the last declaration for an interface wins.
         $preferences = Declaration::effectivePerArea($ofType('preference'), static fn(Declaration $d): string => strtolower($d->fact->subject), $last, Area::AREAS);
+        $this->preferences = $preferences;
         foreach (AreaCompressor::rows($preferences, self::declarationId(...)) as ['value' => $d, 'areas' => $areas]) {
             foreach ($areas as $area) {
                 $this->edges[] = new DerivedEdge(SymbolId::classLike($d->fact->subject), SymbolId::classLike($d->fact->value), 'di_preference', Strength::Proven, self::inherited(null, $d, $area), $area, $d->path, $d->fact->line);
@@ -94,6 +98,25 @@ final class DiDerivation
         }
 
         return [$current, [] === $chain ? null : 'virtual type ' . implode(' → ', $chain)];
+    }
+
+    /**
+     * The class the object manager creates for a requested type in an area: its preference (if
+     * any), then virtual types followed to a real class. [class, explanation or null].
+     *
+     * @return array{string, ?string}
+     */
+    public function createdClass(string $name, string $area): array
+    {
+        $preference = $this->preferences[Area::ALL === $area ? Area::GLOBAL : $area][strtolower($name)] ?? null;
+        $via = null;
+        if (null !== $preference && strtolower($preference->fact->value) !== strtolower($name)) {
+            $via = \sprintf('di.xml preference %s → %s (%s:%d)', $name, $preference->fact->value, $preference->path, $preference->fact->line);
+            $name = $preference->fact->value;
+        }
+        [$class, $virtual] = $this->resolveClass($name, $area);
+
+        return [$class, null === $virtual ? $via : (null === $via ? $virtual : $via . ', ' . $virtual)];
     }
 
     public function isVirtualType(string $name): bool

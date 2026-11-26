@@ -39,7 +39,8 @@ The schema is [src/Index/schema/001_initial.sql](../../src/Index/schema/001_init
 |---|---|
 | `tracked` | `vendor/autoload.php` is committed: vendor is indexed from Git like any path |
 | `indexed` | `vendor/` is installed on disk and the revision's `composer.lock` equals the `composer.lock` on disk. Files are read from disk and hashed with Git's blob algorithm, using the stat cache. |
-| `unavailable` | `vendor/` is installed from a **different** `composer.lock`, so it does not describe this revision. Stage 6 will report the result as partial. |
+| `partial` | `vendor/` is installed from a **different** `composer.lock`. Only `vendor/<name>/` of the packages with the same version and reference in both lock files is indexed. The snapshot records the other packages (`vendor_skipped`), and the result is partial with reason `vendor_packages_skipped`, which names them. A dev version without a reference (a Composer path repository) never counts as the same. Added in schema version 4. |
+| `unavailable` | `vendor/` is installed from a **different** `composer.lock` and no package matches, or a lock file cannot be read. Stage 6 reports the result as partial. |
 | `none` / `disabled` | No `vendor/` directory, or `index.vendor: none` |
 
 A stray tracked file such as `vendor/.htaccess`, which the internal Magento project has, does not make vendor "tracked". Composer path repositories symlinked into `vendor/` are followed once and never looped.

@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\Derivation\ModuleDiscovery;
 use QaImpact\Adapter\Magento\Extractor\GraphqlSchemaExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
+use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
 use QaImpact\Index\Extraction\ConfigFact;
 
@@ -31,6 +32,52 @@ final class PhpConfigExtractorsTest extends TestCase
 
         self::assertTrue((new RegistrationExtractor())->supports('vendor/a/b/registration.php'));
         self::assertFalse((new RegistrationExtractor())->supports('vendor/a/b/Registration.php.dist'));
+    }
+
+    public function testTemplatesSetInPhp(): void
+    {
+        $extract = static fn(string $code): array => array_map(
+            static fn(ConfigFact $f): string => \sprintf('%s|%s|%s|%s|%s', $f->subject, $f->name, $f->value, json_encode($f->data), $f->line),
+            (new PhpTemplateExtractor())->extract($code, self::REV, 'app/code/A/B/Block/X.php')->config,
+        );
+
+        self::assertSame([
+            'A\B\Block\X||A_B::x.phtml|{"kind":"property"}|6',
+            'A\B\Block\X|_prepareLayout|y.phtml|{"kind":"method","this":true}|10',
+            'A\B\Block\X|_prepareLayout|A_B::child.phtml|{"kind":"method","this":false}|12',
+            'A\B\Block\X|other|z.phtml|{"kind":"method","this":true}|19',
+            'A\B\Block\Y|||{"kind":"property"}|25',
+        ], $extract(<<<'PHP'
+            <?php
+            namespace A\B\Block;
+
+            class X extends \Magento\Framework\View\Element\Template
+            {
+                protected $_template = 'A_B::x.phtml';
+
+                protected function _prepareLayout()
+                {
+                    $this->setTemplate('y.phtml');
+                    $child = new class { public function setTemplate($t) {} protected $_template = 'ignored'; };
+                    $child->setTemplate('A_B::child.phtml');
+                    $this->setTemplate($this->computed());
+                    $this->setTemplate(self::TEMPLATE);
+                }
+
+                public function other()
+                {
+                    $this->_template = 'z.phtml';
+                }
+            }
+
+            class Y extends X
+            {
+                protected $_template;
+            }
+            PHP));
+        self::assertSame([], $extract("<?php\nclass Plain { public function a() {} }\n"), 'files without _template or setTemplate are not parsed');
+        self::assertSame([], $extract("<?php\nclass Broken { protected \$_template = 'x' "), 'parse errors are the PHP extractor\'s');
+        self::assertSame([], $extract("<?php\n\$block->setTemplate('A_B::x.phtml');\n"), 'outside a class method');
     }
 
     public function testModuleConfig(): void

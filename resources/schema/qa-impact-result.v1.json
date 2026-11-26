@@ -35,7 +35,7 @@
             "properties": {
                 "from": {"type": "string"},
                 "to": {"type": "string"},
-                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member"},
+                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member, layout_update, layout_file, template"},
                 "strength": {"$ref": "#/$defs/strength"},
                 "area": {"type": "string", "description": "\"*\" or one area"},
                 "via": {"type": ["string", "null"]},
@@ -83,7 +83,7 @@
                 "required": ["code", "message", "path", "rev", "line"],
                 "additionalProperties": false,
                 "properties": {
-                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "truncated", "module_config_unreadable", "unowned_path"]},
+                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "vendor_packages_skipped", "truncated", "module_config_unreadable", "unowned_path"]},
                     "message": {"type": "string"},
                     "path": {"type": ["string", "null"]},
                     "rev": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
@@ -161,7 +161,7 @@
                 "additionalProperties": false,
                 "properties": {
                     "id": {"type": "string"},
-                    "origin": {"enum": ["symbol", "configuration", "entry_point"]},
+                    "origin": {"enum": ["symbol", "configuration", "entry_point", "file"]},
                     "symbol": {"type": "string"},
                     "change": {"type": "string"},
                     "side": {"$ref": "#/$defs/side"},
@@ -177,8 +177,8 @@
                 "required": ["id", "kind", "area", "target", "module", "declared_at", "strength", "hops", "sides", "paths"],
                 "additionalProperties": false,
                 "properties": {
-                    "id": {"type": "string", "pattern": "^ep:(rest|soap|http|graphql|cron|consumer):"},
-                    "kind": {"enum": ["rest", "soap", "http", "graphql", "cron", "consumer"]},
+                    "id": {"type": "string", "pattern": "^ep:(rest|soap|http|layout|graphql|cron|consumer):"},
+                    "kind": {"enum": ["rest", "soap", "http", "layout", "graphql", "cron", "consumer"]},
                     "area": {"type": "string"},
                     "target": {"type": "string"},
                     "module": {"type": "string"},

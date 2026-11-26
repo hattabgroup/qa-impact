@@ -62,8 +62,8 @@ final class IndexBuilder
 
         $snapshotId = $this->database->transaction(function () use ($revision, $inputHash, $contentHash, $listing, $now): int {
             $this->database->execute(
-                "INSERT INTO snapshot (commit_sha, input_hash, content_hash, status, vendor_state, file_count, created_at, last_used_at) VALUES (?, ?, ?, 'building', ?, ?, ?, ?)",
-                [$revision->commit, $inputHash, $contentHash, $listing->vendorState, \count($listing->entries), $now, $now],
+                "INSERT INTO snapshot (commit_sha, input_hash, content_hash, status, vendor_state, vendor_skipped, file_count, created_at, last_used_at) VALUES (?, ?, ?, 'building', ?, ?, ?, ?, ?)",
+                [$revision->commit, $inputHash, $contentHash, $listing->vendorState, json_encode($listing->vendorSkipped, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES), \count($listing->entries), $now, $now],
             );
 
             return (int) $this->database->pdo->lastInsertId();

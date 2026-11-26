@@ -107,7 +107,7 @@ final class CatalogLoaderTest extends TestCase
         } catch (CatalogException $e) {
             self::assertSame([
                 'qa/catalog.yml:3: checkout-001: duplicate id; already used at qa/checkout.yml:3',
-                'qa/checkout.yml:8: CHECKOUT-001: unknown selector "page"; use one of: rest, soap, http, graphql, cron, consumer, entry_point, event, symbol, module',
+                'qa/checkout.yml:8: CHECKOUT-001: unknown selector "page"; use one of: rest, soap, http, layout, graphql, cron, consumer, entry_point, event, symbol, module',
                 'qa/checkout.yml:10: CHECKOUT-001: expected[0] "Order is created" has no "source"; an expected outcome needs an approved source {type: jira|spec|confluence|test|qa-lead, ref: …}',
                 'qa/checkout.yml:13: CHECKOUT-002: "priority" must be one of critical, high, medium, low',
                 'qa/checkout.yml:15: CHECKOUT-002: rest "GET V1/carts/mine/totals" must be "METHOD /path" or "/path", e.g. "GET /V1/carts/mine"',

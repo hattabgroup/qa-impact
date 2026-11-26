@@ -21,7 +21,7 @@ namespace QaImpact\Scenario;
 final readonly class Selector
 {
     /** Selectors that name entry points: only these make an entry point "covered". */
-    public const array ENTRY_POINT_KINDS = ['rest', 'soap', 'http', 'graphql', 'cron', 'consumer', 'entry_point'];
+    public const array ENTRY_POINT_KINDS = ['rest', 'soap', 'http', 'layout', 'graphql', 'cron', 'consumer', 'entry_point'];
     public const array KINDS = [...self::ENTRY_POINT_KINDS, 'event', 'symbol', 'module'];
 
     private function __construct(
@@ -47,6 +47,7 @@ final readonly class Selector
             'rest' => self::rest($value),
             'soap' => 'ep:soap:' . self::symbolText($value),
             'http' => self::http($value),
+            'layout' => self::layout($value),
             'graphql', 'cron', 'consumer' => 'ep:' . $kind . ':' . self::name($kind, $value),
             'entry_point' => str_starts_with($value, 'ep:') ? $value : throw new \InvalidArgumentException(\sprintf('entry_point "%s" must be an entry point id starting with "ep:"', $value)),
             'event' => 'event:' . self::name($kind, $value),
@@ -95,6 +96,15 @@ final readonly class Selector
         }
 
         return 'ep:http:' . ('' === $m[1] ? '*' : $m[1]) . ':' . $m[2];
+    }
+
+    private static function layout(string $value): string
+    {
+        if (1 !== preg_match('#^(?:([a-z*]+):)?([A-Za-z0-9_.*-]+)$#i', $value, $m)) {
+            throw new \InvalidArgumentException(\sprintf('layout "%s" must be "[area:]handle", e.g. "frontend:catalog_product_view" or "default"', $value));
+        }
+
+        return 'ep:layout:' . ('' === $m[1] ? '*' : $m[1]) . ':' . $m[2];
     }
 
     private static function name(string $kind, string $value): string

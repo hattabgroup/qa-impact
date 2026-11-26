@@ -42,12 +42,18 @@ abstract class XmlConfigExtractor implements FileExtractor
 
     public function supports(string $path): bool
     {
-        return null !== Area::ofConfigFile($path, $this->fileName(), $this->areaScoped());
+        return null !== $this->areaOf($path);
+    }
+
+    /** The area a file of this type declares things for, judged from its path; null when the path is not such a file. */
+    protected function areaOf(string $path): ?string
+    {
+        return Area::ofConfigFile($path, $this->fileName(), $this->areaScoped());
     }
 
     final public function extract(string $content, string $commit, string $path): FileFacts
     {
-        $area = Area::ofConfigFile($path, $this->fileName(), $this->areaScoped()) ?? Area::GLOBAL;
+        $area = $this->areaOf($path) ?? Area::GLOBAL;
         if ('' === trim($content)) {
             return FileFacts::failed([new ParseIssue('Empty XML file.', 1)]);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Impact;
 
+use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Magento\Derivation\ModuleMap;
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\FileChange;
@@ -16,6 +17,7 @@ use QaImpact\Index\Snapshot;
 use QaImpact\Index\SourceListing;
 use QaImpact\Model\SourceLocation;
 use QaImpact\Php\ChangedSymbolMapper;
+use QaImpact\Php\SymbolId;
 use QaImpact\Result\AnalysisResult;
 use QaImpact\Result\PartialReason;
 use QaImpact\Scenario\Catalog;
@@ -26,7 +28,8 @@ use QaImpact\Scenario\ScenarioMapper;
  *
  *  1. map changed lines to PHP symbols (Stage 3);
  *  2. build or reuse the base and head snapshots (Stage 4/5);
- *  3. seed from changed symbols and from configuration that differs between the snapshots;
+ *  3. seed from changed symbols, from configuration that differs between the snapshots, and from
+ *     changed files the graph links to entry points (layout files, templates);
  *  4. trace each seed backwards in its side's snapshot to entry points;
  *  5. classify every changed file, collect affected modules, unresolved notes and partial reasons;
  *  6. map the reached entry points and symbols onto the scenario catalog (when there is one):
@@ -57,12 +60,17 @@ final class ImpactAnalyzer
         $base = $changes->base->commit === $changes->head->commit ? $head : $this->index->build($changes->base, $lockTimeout)->snapshot;
         $reader = $this->index->reader();
         $snapshots = ['base' => $base, 'head' => $head];
-        $graphs = ['base' => new ImpactGraph($reader, $base, 'base'), 'head' => new ImpactGraph($reader, $head, 'head')];
+        $dispatched = array_merge([], ...array_map(static fn(FrameworkAdapter $a): array => $a->frameworkDispatchedMethods(), $this->index->settings()->adapters));
+        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $dispatched), 'head' => new ImpactGraph($reader, $head, 'head', $dispatched)];
         $modules = ['base' => new ModuleMap($reader->components($base)), 'head' => new ModuleMap($reader->components($head))];
 
         $builder = new SeedBuilder();
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
-        $seeds = [...$builder->fromSymbols($symbols), ...$builder->fromConfiguration($reader, $compareBase, $compareHead)];
+        $seeds = [
+            ...$builder->fromSymbols($symbols),
+            ...$builder->fromConfiguration($reader, $compareBase, $compareHead),
+            ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => [] !== $graphs[$side]->predecessors($node)),
+        ];
 
         $tracer = new ImpactTracer($this->maxDepth, $this->maxFanout);
         $reached = [];
@@ -99,7 +107,13 @@ final class ImpactAnalyzer
         }
         // Most specific first: a method name few unresolved calls share is the one worth checking.
         uasort($possible, static fn(PossibleCallers $a, PossibleCallers $b): int => [$a->total, strtolower($a->member), $a->side] <=> [$b->total, strtolower($b->member), $b->side]);
+        $changedIds = [];
         foreach ($builder->changedEntryPoints as [$ep, $side, $change]) {
+            // An id can have several targets (a page creates several classes): one seed per id and side.
+            if (isset($changedIds[$ep->id . '@' . $side])) {
+                continue;
+            }
+            $changedIds[$ep->id . '@' . $side] = true;
             $seed = new Seed('ep:' . $ep->id . '@' . $side, Seed::ENTRY_POINT, $ep->target, $side, $ep->area, 'entry_point_' . $change, $ep->location);
             $seeds[] = $seed;
             $reached[] = new ReachedEntryPoint($ep, $seed, [ImpactGraph::entryHop($ep)], 0);
@@ -245,29 +259,39 @@ final class ImpactAnalyzer
     }
 
     /**
-     * Snapshots whose configuration can be compared. When only one side has vendor code indexed
-     * (typically composer.lock changed and the installed vendor/ matches one revision), every
-     * vendor declaration would look added or removed, and vendor modules change the merged
-     * result of app/etc/di.xml. That side is then compared through a snapshot built without
-     * vendor/ (its facts are reused from the index). Traces still use the full snapshots; the
-     * missing side is already a partial reason.
+     * Snapshots whose configuration can be compared. When the two sides do not hold the same
+     * vendor code, every vendor declaration present on one side only would look added or removed,
+     * and vendor modules change the merged result of app/etc/di.xml. That happens when only one
+     * side has vendor code indexed (typically composer.lock changed and the installed vendor/
+     * matches one revision), or when composer.lock changed and a side has only some packages
+     * indexed (each side then skips other packages). Those sides are compared through snapshots
+     * built without vendor/ (their facts are reused from the index). Traces still use the full
+     * snapshots; the missing vendor code is already a partial reason.
      *
      * @return array{Snapshot, Snapshot, string} base, head, "with_vendor" or "without_vendor"
      */
     private function comparableSnapshots(Snapshot $base, Snapshot $head, ChangeSet $changes, float $lockTimeout): array
     {
-        $hasVendor = static fn(Snapshot $s): bool => \in_array($s->vendorState, [SourceListing::VENDOR_INDEXED, SourceListing::VENDOR_TRACKED], true);
-        if ($hasVendor($base) === $hasVendor($head)) {
+        $hasVendor = static fn(Snapshot $s): bool => \in_array($s->vendorState, [SourceListing::VENDOR_INDEXED, SourceListing::VENDOR_PARTIAL, SourceListing::VENDOR_TRACKED], true);
+        $partial = SourceListing::VENDOR_PARTIAL === $base->vendorState || SourceListing::VENDOR_PARTIAL === $head->vendorState;
+        $sameVendor = $hasVendor($base) === $hasVendor($head) && !($partial && self::lockChanged($changes));
+        if ($sameVendor) {
             return [$base, $head, $hasVendor($head) ? 'with_vendor' : 'without_vendor'];
         }
         $withoutVendor = $this->index->withSettings($this->index->settings()->withVendorMode('none'));
         if ($hasVendor($base)) {
             $base = $withoutVendor->build($changes->base, $lockTimeout)->snapshot;
-        } else {
+        }
+        if ($hasVendor($head)) {
             $head = $withoutVendor->build($changes->head, $lockTimeout)->snapshot;
         }
 
         return [$base, $head, 'without_vendor'];
+    }
+
+    private static function lockChanged(ChangeSet $changes): bool
+    {
+        return [] !== array_filter($changes->files, static fn(FileChange $f): bool => 'composer.lock' === $f->path());
     }
 
     /**
@@ -278,9 +302,11 @@ final class ImpactAnalyzer
     private function snapshotReasons(ChangeSet $changes, IndexReader $reader, array $snapshots): array
     {
         $reasons = [];
-        $lockChanged = [] !== array_filter($changes->files, static fn(FileChange $f): bool => 'composer.lock' === $f->path());
+        $lockChanged = self::lockChanged($changes);
         foreach ($snapshots as $side => $snapshot) {
-            if (SourceListing::VENDOR_UNAVAILABLE === $snapshot->vendorState) {
+            if (SourceListing::VENDOR_PARTIAL === $snapshot->vendorState) {
+                $reasons[$side . 'vendor'] = self::skippedPackagesReason($snapshots, $side);
+            } elseif (SourceListing::VENDOR_UNAVAILABLE === $snapshot->vendorState) {
                 $reasons[$side . 'vendor'] = new PartialReason(PartialReason::VENDOR_SIDE_UNAVAILABLE, \sprintf('The installed vendor/ was built from another composer.lock than the %s revision, so its vendor code was not indexed.', $side), null, $snapshot->commit);
             } elseif ($lockChanged && \in_array($snapshot->vendorState, [SourceListing::VENDOR_NONE, SourceListing::VENDOR_DISABLED], true)) {
                 $reasons[$side . 'vendor'] = new PartialReason(PartialReason::VENDOR_NOT_INDEXED, \sprintf('composer.lock changed but vendor/ is not indexed at the %s revision (index.vendor or no vendor/ installed).', $side), 'composer.lock', $snapshot->commit);
@@ -290,7 +316,41 @@ final class ImpactAnalyzer
             }
         }
 
-        return array_values($reasons);
+        return array_values(array_filter($reasons));
+    }
+
+    /**
+     * Null for the head side when it skipped exactly the base side's packages (composer.lock did
+     * not change in the range): the base reason then names both revisions.
+     *
+     * @param array{base: Snapshot, head: Snapshot} $snapshots
+     */
+    private static function skippedPackagesReason(array $snapshots, string $side): ?PartialReason
+    {
+        $skipped = $snapshots[$side]->vendorSkipped;
+        $both = SourceListing::VENDOR_PARTIAL === $snapshots['base']->vendorState && SourceListing::VENDOR_PARTIAL === $snapshots['head']->vendorState
+            && $snapshots['base']->vendorSkipped === $snapshots['head']->vendorSkipped;
+        if ($both && 'head' === $side) {
+            return null;
+        }
+        $shown = array_map(
+            static fn(array $p): string => \sprintf('%s %s (%s)', $p['name'], $p['version'], null === $p['installed'] ? 'not installed' : 'installed: ' . $p['installed']),
+            \array_slice($skipped, 0, 20),
+        );
+        $more = \count($skipped) - \count($shown);
+
+        return new PartialReason(
+            PartialReason::VENDOR_PACKAGES_SKIPPED,
+            \sprintf(
+                'The installed vendor/ was built from another composer.lock than the %s. Packages at the same version were indexed; %d package(s) differ and were not: %s%s.',
+                $both ? 'base and head revisions' : $side . ' revision',
+                \count($skipped),
+                implode(', ', $shown),
+                $more > 0 ? \sprintf(' and %d more', $more) : '',
+            ),
+            'composer.lock',
+            $snapshots[$side]->commit,
+        );
     }
 
     /**

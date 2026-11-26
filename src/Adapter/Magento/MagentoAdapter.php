@@ -9,19 +9,25 @@ use QaImpact\Adapter\Magento\Derivation\DiDerivation;
 use QaImpact\Adapter\Magento\Derivation\EntryPointDerivation;
 use QaImpact\Adapter\Magento\Derivation\EventDerivation;
 use QaImpact\Adapter\Magento\Derivation\GeneratedClassMapper;
+use QaImpact\Adapter\Magento\Derivation\LayoutDerivation;
 use QaImpact\Adapter\Magento\Derivation\ModuleDiscovery;
+use QaImpact\Adapter\Magento\Derivation\TemplateDerivation;
+use QaImpact\Adapter\Magento\Derivation\TemplateResolver;
 use QaImpact\Adapter\Magento\Extractor\CrontabXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\DiXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\EventsXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\GraphqlSchemaExtractor;
+use QaImpact\Adapter\Magento\Extractor\LayoutXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleXmlExtractor;
+use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
 use QaImpact\Adapter\Magento\Extractor\QueueConsumerXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
 use QaImpact\Adapter\Magento\Extractor\RoutesXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WebapiXmlExtractor;
 use QaImpact\Index\Derived\DerivedFacts;
 use QaImpact\Index\SnapshotView;
+use QaImpact\Php\SymbolId;
 
 /**
  * Magento 2.4 (2.4.7, 2.4.8, 2.4.9). See docs/support-matrix.md for what is resolved, partial or
@@ -36,7 +42,7 @@ final class MagentoAdapter implements FrameworkAdapter
 
     public function version(): string
     {
-        return '1';
+        return '4';
     }
 
     public function fileExtractors(): array
@@ -52,6 +58,19 @@ final class MagentoAdapter implements FrameworkAdapter
             new RoutesXmlExtractor(),
             new QueueConsumerXmlExtractor(),
             new GraphqlSchemaExtractor(),
+            new LayoutXmlExtractor(),
+            new PhpTemplateExtractor(),
+        ];
+    }
+
+    public function frameworkDispatchedMethods(): array
+    {
+        return [
+            // Observers run for the events events.xml binds them to (event:<name> edges).
+            SymbolId::method('Magento\\Framework\\Event\\ObserverInterface', 'execute')->key,
+            // Resolvers run for the fields schema.graphqls binds them to (ep:graphql:<Type>.<field>).
+            SymbolId::method('Magento\\Framework\\GraphQl\\Query\\ResolverInterface', 'resolve')->key,
+            SymbolId::method('Magento\\Framework\\GraphQl\\Query\\Resolver\\BatchResolverInterface', 'resolve')->key,
         ];
     }
 
@@ -74,12 +93,17 @@ final class MagentoAdapter implements FrameworkAdapter
         $events->derive();
         $entryPoints = new EntryPointDerivation($view, $modules, $di);
         $entryPoints->derive();
+        $templateFiles = new TemplateResolver($view, $modules);
+        $phpTemplates = new TemplateDerivation($view, $modules, $templateFiles);
+        $phpTemplates->derive();
+        $layout = new LayoutDerivation($view, $modules, $di, $templateFiles, $phpTemplates);
+        $layout->derive();
         $generated = new GeneratedClassMapper($view);
         $generated->derive();
 
         return new DerivedFacts(
-            [...$di->edges, ...$events->edges, ...$generated->edges],
-            $entryPoints->entryPoints,
+            [...$di->edges, ...$events->edges, ...$generated->edges, ...$layout->edges, ...$phpTemplates->edges],
+            [...$entryPoints->entryPoints, ...$layout->entryPoints],
             $modules->components,
             [...$discovery->issues, ...$di->issues, ...$entryPoints->issues],
         );

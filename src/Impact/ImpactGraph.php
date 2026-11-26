@@ -51,11 +51,20 @@ final class ImpactGraph
     /** @var array<string, list<Note>> node key → notes found while expanding it */
     private array $notes = [];
 
+    /** @var array<string, true> */
+    private readonly array $frameworkDispatched;
+
+    /**
+     * @param list<string> $frameworkDispatched interface method keys not lifted to (FrameworkAdapter::frameworkDispatchedMethods())
+     */
     public function __construct(
         private readonly IndexReader $reader,
         public readonly Snapshot $snapshot,
         public readonly string $side,
-    ) {}
+        array $frameworkDispatched = [],
+    ) {
+        $this->frameworkDispatched = array_fill_keys($frameworkDispatched, true);
+    }
 
     /**
      * @return list<Hop> sorted
@@ -88,12 +97,30 @@ final class ImpactGraph
         return $this->predecessors[$node->key] = $hops;
     }
 
+    /** @var array<string, list<EntryPoint>> class key → layout entry points creating that class */
+    private array $layoutByClass = [];
+
     /**
+     * Entry points targeting the node. A layout entry point targets a class: a page that creates
+     * the class may run any of its methods, so it is returned for each method of exactly that
+     * class, with the method as its target (the path then starts at the method the trace reached).
+     *
      * @return list<EntryPoint>
      */
-    public function entryPointsAt(string $key): array
+    public function entryPointsAt(SymbolId $node): array
     {
-        return $this->reader->entryPoints($this->snapshot, null, $key);
+        $entryPoints = $this->reader->entryPoints($this->snapshot, null, $node->key);
+        $separator = strpos($node->key, '::');
+        if (false === $separator || !str_ends_with($node->key, '()')) {
+            return $entryPoints;
+        }
+        $class = substr($node->key, 0, $separator);
+        $this->layoutByClass[$class] ??= $this->reader->entryPoints($this->snapshot, 'layout', $class);
+        foreach ($this->layoutByClass[$class] as $ep) {
+            $entryPoints[] = new EntryPoint($ep->id, $ep->kind, $ep->area, $node, $ep->strength, $ep->via, $ep->module, $ep->location);
+        }
+
+        return $entryPoints;
     }
 
     /**
@@ -144,6 +171,7 @@ final class ImpactGraph
         return match (true) {
             str_starts_with($key, 'event:') => 'event',
             str_starts_with($key, 'file:') => 'file',
+            str_starts_with($key, 'layout:') => 'layout',
             str_contains($key, '::') && str_ends_with($key, '()') => 'method',
             str_ends_with($key, '()') => 'function',
             str_contains($key, '::') => 'member',
@@ -191,7 +219,12 @@ final class ImpactGraph
                 }
                 continue;
             }
-            $hops[] = new Hop(SymbolId::method($edge->target->display, $name), $method, $edge->kind, Strength::Inferred, '*', $class->display . ' ' . $edge->kind . ' ' . $edge->target->display, $edge->location);
+            $lifted = SymbolId::method($edge->target->display, $name);
+            if (isset($this->frameworkDispatched[$lifted->key])) {
+                // The adapter links this implementation to its real callers; the framework's generic dispatcher would reach every one.
+                continue;
+            }
+            $hops[] = new Hop($lifted, $method, $edge->kind, Strength::Inferred, '*', $class->display . ' ' . $edge->kind . ' ' . $edge->target->display, $edge->location);
         }
 
         return [...$hops, ...$this->inheritedBy($class, $method, $name)];

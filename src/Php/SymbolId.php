@@ -18,6 +18,7 @@ namespace QaImpact\Php;
  *   property   acme\pricing\calculator::$currency
  *   file       file:src/Pricing/helpers.php
  *   event      event:checkout_cart_add_product_complete
+ *   layout     layout:frontend:checkout_index_index     (a page layout handle in an area)
  *
  * `display` keeps the original spelling for reports.
  */
@@ -75,6 +76,15 @@ final readonly class SymbolId implements \JsonSerializable, \Stringable
     public static function event(string $name): self
     {
         return new self('event:' . strtolower($name), 'event:' . $name);
+    }
+
+    /**
+     * A layout handle of an area as a pseudo-symbol, linking the page entry point to the layout
+     * files of the handle (and to the handles that include it).
+     */
+    public static function layoutHandle(string $area, string $handle): self
+    {
+        return new self('layout:' . $area . ':' . strtolower($handle), 'layout handle ' . $handle);
     }
 
     /** Rebuilds an id read back from the index. */

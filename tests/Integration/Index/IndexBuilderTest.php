@@ -180,7 +180,7 @@ final class IndexBuilderTest extends TestCase
         IndexDatabase::open($cache)->execute("UPDATE meta SET value = '99' WHERE key = 'schema_version'");
 
         $this->expectException(InvalidInputException::class);
-        $this->expectExceptionMessage('created by a newer QA Impact (schema 99; this version supports 3)');
+        $this->expectExceptionMessage('created by a newer QA Impact (schema 99; this version supports 4)');
 
         IndexDatabase::open($cache);
     }
@@ -214,6 +214,44 @@ final class IndexBuilderTest extends TestCase
         $unavailable = $service->build($service->resolve('HEAD'));
         self::assertSame(SourceListing::VENDOR_UNAVAILABLE, $unavailable->snapshot->vendorState);
         self::assertSame(2, $unavailable->extracted);
+    }
+
+    public function testOnlyVendorPackagesAtTheRevisionsVersionAreIndexedWhenComposerLockDiffers(): void
+    {
+        $lock = static fn(string $otherVersion): string => json_encode(['packages' => [
+            ['name' => 'acme/lib', 'version' => '1.0.0', 'source' => ['reference' => 'aaa']],
+            ['name' => 'acme/other', 'version' => $otherVersion, 'source' => ['reference' => 'ref-' . $otherVersion]],
+            ['name' => 'acme/removed', 'version' => '1.0.0', 'source' => ['reference' => 'ccc']],
+        ]], \JSON_PRETTY_PRINT) . "\n";
+        $repo = AcmePricingFixture::create();
+        $repo->write('composer.json', "{}\n")->write('composer.lock', $lock('1.0.0'))->write('.gitignore', "/vendor/\n");
+        $repo->commit('composer files');
+        // Installed later: acme/other was upgraded and acme/removed is gone.
+        $repo->write('composer.lock', $lock('2.0.0'));
+        $calls = "{ public function run(): void { (new \\Acme\\Pricing\\Calculator())->total([]); } }\n";
+        $repo->write('vendor/acme/lib/src/Helper.php', "<?php\nnamespace AcmeLib;\nclass Helper " . $calls)
+            ->write('vendor/acme/other/src/Other.php', "<?php\nnamespace AcmeOther;\nclass Other " . $calls)
+            ->write('vendor/composer/autoload_real.php', "<?php\nclass ComposerAutoloaderInit {}\n");
+        $service = self::service($repo);
+
+        $partial = $service->build($service->resolve('HEAD'));
+
+        self::assertSame(SourceListing::VENDOR_PARTIAL, $partial->snapshot->vendorState);
+        self::assertSame([
+            ['name' => 'acme/other', 'version' => '1.0.0', 'installed' => '2.0.0'],
+            ['name' => 'acme/removed', 'version' => '1.0.0', 'installed' => null],
+        ], $partial->snapshot->vendorSkipped);
+        $callers = array_map(static fn(IndexedEdge $e): string => $e->location->path, $service->reader()->callersOf($partial->snapshot, 'acme\pricing\calculator::total()'));
+        self::assertContains('vendor/acme/lib/src/Helper.php', $callers);
+        self::assertNotContains('vendor/acme/other/src/Other.php', $callers, 'a package at another version is not this revision\'s code');
+        self::assertSame(3, $partial->extracted, 'two Acme Pricing files and acme/lib; files outside any package (vendor/composer) are left out');
+        self::assertSame($partial->snapshot->vendorSkipped, $service->build($service->resolve('HEAD'))->snapshot->vendorSkipped, 'stored with the snapshot');
+
+        // Another installed lock: the same files are indexed, but what was skipped differs, so it is another snapshot.
+        $repo->write('composer.lock', $lock('3.0.0'));
+        $other = $service->build($service->resolve('HEAD'));
+        self::assertNotSame($partial->snapshot->id, $other->snapshot->id);
+        self::assertSame(['2.0.0', '3.0.0'], [$partial->snapshot->vendorSkipped[0]['installed'], $other->snapshot->vendorSkipped[0]['installed']]);
     }
 
     private static function service(TempGitRepo $repo): IndexService
