@@ -31,13 +31,13 @@ final class AnalyzeCommandTest extends TestCase
         $out = TempDirectory::create() . '/report';
         $process = $this->cli(['analyze', ...self::$common, '--out=' . $out]);
 
-        self::assertMatchesRegularExpression('/^QA Impact [0-9a-f]{7}\.\.[0-9a-f]{7}: complete, 6 entry point\(s\), 1 changed symbol\(s\)\nWrote .*qa-impact\.json\nWrote .*qa-impact\.md\n$/', $process->getOutput());
+        self::assertMatchesRegularExpression('/^QA Impact [0-9a-f]{7}\.\.[0-9a-f]{7}: complete, 6 entry point\(s\), 1 changed symbol\(s\), 0 scenario\(s\) to run, 6 entry point\(s\) without a scenario\nWrote .*qa-impact\.json\nWrote .*qa-impact\.md\n$/', $process->getOutput());
         $doc = json_decode((string) file_get_contents($out . '/qa-impact.json'), true);
         self::assertSame('complete', $doc['status']);
         self::assertCount(6, $doc['entry_points']);
 
         $markdown = (string) file_get_contents($out . '/qa-impact.md');
-        self::assertStringContainsString('**Status: COMPLETE** · 6 entry point(s) · 1 changed symbol(s)', $markdown);
+        self::assertStringContainsString('**Status: COMPLETE** · 0 scenario(s) to run · 6 entry point(s) without a scenario · 6 entry point(s) reached · 1 changed symbol(s)', $markdown);
         self::assertStringContainsString('<a id="ep:cron:acme_checkout_reminder"></a>', $markdown);
         // Every finding id in the JSON has an anchor in the Markdown.
         foreach ([...array_column($doc['entry_points'], 'id'), ...array_column($doc['changed_symbols'], 'id')] as $id) {

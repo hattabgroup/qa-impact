@@ -49,10 +49,7 @@ final class ConfigLoader
             $label = 'file ' . $configFile;
             foreach ($this->readConfigFile($configFile) as $key => $value) {
                 $value = ConfigSchema::validateTyped($key, $value, $label);
-                if ('cache_dir' === $key) {
-                    \assert(\is_string($value));
-                    $value = TargetRepository::absolutize($value, \dirname($configFile));
-                }
+                $value = self::absolutizePaths($key, $value, \dirname($configFile));
                 $values[$key] = $value;
                 $sources[$key] = $label;
             }
@@ -63,11 +60,7 @@ final class ConfigLoader
             $name = ConfigSchema::envName($key);
             if (isset($env[$name]) && '' !== $env[$name]) {
                 $value = ConfigSchema::parseString($key, $env[$name], 'env ' . $name);
-                if ('cache_dir' === $key) {
-                    \assert(\is_string($value));
-                    $value = TargetRepository::absolutize($value, $cwd);
-                }
-                $values[$key] = $value;
+                $values[$key] = self::absolutizePaths($key, $value, $cwd);
                 $sources[$key] = 'env ' . $name;
             }
         }
@@ -75,11 +68,7 @@ final class ConfigLoader
         // 3. CLI flags (--set first, then dedicated flags which are more specific).
         foreach ($sets as $key => $raw) {
             $value = ConfigSchema::parseString($key, $raw, '--set ' . $key);
-            if ('cache_dir' === $key) {
-                \assert(\is_string($value));
-                $value = TargetRepository::absolutize($value, $cwd);
-            }
-            $values[$key] = $value;
+            $values[$key] = self::absolutizePaths($key, $value, $cwd);
             $sources[$key] = 'flag --set ' . $key;
         }
         if (null !== $cacheDirFlag && '' !== $cacheDirFlag) {
@@ -93,6 +82,19 @@ final class ConfigLoader
         }
 
         return new Config($repository, $this->toolRoot, $configFile, $values, $sources);
+    }
+
+    /**
+     * Paths in the configuration are relative to the file that sets them (or to the working
+     * directory for environment variables and flags): cache_dir and the scenario catalogs.
+     */
+    private static function absolutizePaths(string $key, mixed $value, string $base): mixed
+    {
+        return match ($key) {
+            'cache_dir' => \is_string($value) ? TargetRepository::absolutize($value, $base) : $value,
+            'scenarios.catalogs' => \is_array($value) ? array_map(static fn(mixed $path): mixed => \is_string($path) ? TargetRepository::absolutize($path, $base) : $path, $value) : $value,
+            default => $value,
+        };
     }
 
     /**

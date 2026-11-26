@@ -18,6 +18,8 @@ use QaImpact\Model\SourceLocation;
 use QaImpact\Php\ChangedSymbolMapper;
 use QaImpact\Result\AnalysisResult;
 use QaImpact\Result\PartialReason;
+use QaImpact\Scenario\Catalog;
+use QaImpact\Scenario\ScenarioMapper;
 
 /**
  * Change → impact:
@@ -26,7 +28,9 @@ use QaImpact\Result\PartialReason;
  *  2. build or reuse the base and head snapshots (Stage 4/5);
  *  3. seed from changed symbols and from configuration that differs between the snapshots;
  *  4. trace each seed backwards in its side's snapshot to entry points;
- *  5. classify every changed file, collect affected modules, unresolved notes and partial reasons.
+ *  5. classify every changed file, collect affected modules, unresolved notes and partial reasons;
+ *  6. map the reached entry points and symbols onto the scenario catalog (when there is one):
+ *     scenarios to run, entry points no scenario covers with a question each, linked tests.
  */
 final class ImpactAnalyzer
 {
@@ -39,8 +43,9 @@ final class ImpactAnalyzer
         private readonly int $maxFanout = 200,
     ) {}
 
-    public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null): AnalysisResult
+    public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null, ?Catalog $catalog = null): AnalysisResult
     {
+        $catalog ??= Catalog::empty();
         $blobs = new BlobReader($this->index->repositoryRoot());
         try {
             $symbols = (new ChangedSymbolMapper($blobs))->map($changes);
@@ -67,6 +72,8 @@ final class ImpactAnalyzer
         $visited = 0;
         /** @var array<string, PossibleCallers> $possible side + member → merged entry */
         $possible = [];
+        /** @var array<string, ReachedSymbol> $symbolsReached */
+        $symbolsReached = [];
         foreach ($seeds as $seed) {
             $outcome = $tracer->trace($seed, $graphs[$seed->side]);
             $reached = [...$reached, ...$outcome->entryPoints];
@@ -78,6 +85,11 @@ final class ImpactAnalyzer
                 $followed[$seed->side][] = $hop;
             }
             $visited += $outcome->visited;
+            foreach ($outcome->symbols as $key => $reachedSymbol) {
+                if (!isset($symbolsReached[$key]) || $reachedSymbol->isBetterThan($symbolsReached[$key])) {
+                    $symbolsReached[$key] = $reachedSymbol;
+                }
+            }
             foreach ($outcome->possibleCallers as $p) {
                 $key = $p->side . "\0" . strtolower($p->member);
                 $methods = array_values(array_unique([...($possible[$key]->methods ?? []), ...$p->methods]));
@@ -110,6 +122,9 @@ final class ImpactAnalyzer
         usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
         usort($seeds, static fn(Seed $a, Seed $b): int => strcmp($a->id, $b->id));
 
+        $affected = $this->affectedModules($files, $followed, $reached, $seeds, $modules);
+        $qa = (new ScenarioMapper($reader, $snapshots))->map($catalog, AnalysisResult::entryPointRows($reached), $symbolsReached, $affected, $seeds);
+
         return new AnalysisResult(
             Application::VERSION,
             $this->adapterVersions(),
@@ -120,7 +135,7 @@ final class ImpactAnalyzer
             $builder->configChanges,
             $seeds,
             $reached,
-            $this->affectedModules($files, $followed, $reached, $seeds, $modules),
+            $affected,
             array_values($notes),
             array_values($possible),
             $truncations,
@@ -134,8 +149,17 @@ final class ImpactAnalyzer
                 'possible_caller_sites' => array_sum(array_map(static fn(PossibleCallers $p): int => $p->total, $possible)),
                 'vendor' => ['base' => $base->vendorState, 'head' => $head->vendorState],
                 'configuration_compared' => $configurationCompared,
+                'catalog_scenarios' => \count($catalog->active()),
+                'scenarios_matched' => \count($qa['scenarios']),
+                'uncovered_entry_points' => \count($qa['uncovered']),
+                'linked_tests' => \count($qa['tests']),
             ],
             $generatedAt ?? self::generatedAt(),
+            $qa['scenarios'],
+            $qa['uncovered'],
+            $qa['questions'],
+            $qa['tests'],
+            $catalog->files,
         );
     }
 

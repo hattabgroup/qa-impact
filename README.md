@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
 
-> **Status:** early development. Stages 1–6 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points) and change impact analysis (`qa-impact analyze`), which writes a JSON result and a Markdown report. See [docs/stages/](docs/stages/README.md) for the staged plan and [docs/support-matrix.md](docs/support-matrix.md) for what is supported.
+> **Status:** early development. Stages 1–7 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points), change impact analysis (`qa-impact analyze`), and the QA checklist: an optional scenario catalog, questions for uncovered entry points, linked tests, and the frozen v1 JSON result. See [docs/stages/](docs/stages/README.md) for the staged plan, [docs/support-matrix.md](docs/support-matrix.md) for what is supported and [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog.
 
 ## Requirements
 
@@ -34,13 +34,16 @@ bin/qa-impact magento:bindings 'Magento\Catalog\Api\ProductRepositoryInterface' 
 bin/qa-impact magento:entry-points --kind=rest --repo=/path/to/your/project
 bin/qa-impact index:issues --repo=/path/to/your/project
 bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 --out=qa-impact-out
+bin/qa-impact scenarios:validate --repo=/path/to/your/project qa/checkout.yml
+bin/qa-impact report:render qa-impact-out/qa-impact.json
 ```
 
-`analyze` writes `qa-impact-out/qa-impact.json` and `qa-impact-out/qa-impact.md`. The report lists:
-- the entry points the change can reach: REST and SOAP services, controllers, cron jobs, queue consumers and GraphQL fields
-- the shortest evidence path to each one, with revision, file and line for every hop
-- the affected modules
-- the places the trace could not follow, and possible callers it could not prove
+`analyze` writes `qa-impact-out/qa-impact.json` (schema [v1](resources/schema/qa-impact-result.v1.json)) and `qa-impact-out/qa-impact.md`, a checklist for QA:
+- **Scenarios to run.** Scenarios from your team's catalog (`scenarios.catalogs`, see [docs/scenarios.md](docs/scenarios.md)) that the change reaches, by business priority. Each has steps, expected outcomes and a "why" line with the evidence.
+- **Entry points without a scenario.** REST and SOAP services, controllers, cron jobs, queue consumers and GraphQL fields the change reaches that no scenario names. Each has a question for QA. Without a catalog, every reached entry point is listed here.
+- **What changed and linked tests.** The changed symbols and configuration, and the tests that reference the changed code.
+- **Evidence.** The shortest path to each entry point, with revision, file and line for every hop.
+- **Caveats.** The places the trace could not follow, possible callers it could not prove, where traces stopped, and the affected modules.
 
 Without `--out`, the Markdown report is printed (`--format=json` prints the JSON). The index is built for both revisions as needed. Exit code 3 means the result is partial, and the report says why.
 

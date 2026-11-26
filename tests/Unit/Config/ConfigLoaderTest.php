@@ -120,9 +120,20 @@ final class ConfigLoaderTest extends TestCase
 
     public function testListFromEnvIsCommaSeparated(): void
     {
-        $config = $this->loader->load($this->repo, '/', ['QA_IMPACT_SCENARIOS_CATALOGS' => 'qa/checkout.yml, qa/catalog.yml']);
+        // Catalog paths from the environment are relative to the working directory.
+        $config = $this->loader->load($this->repo, '/work', ['QA_IMPACT_SCENARIOS_CATALOGS' => 'qa/checkout.yml, /abs/catalog.yml']);
 
-        self::assertSame(['qa/checkout.yml', 'qa/catalog.yml'], $config->get('scenarios.catalogs'));
+        self::assertSame(['/work/qa/checkout.yml', '/abs/catalog.yml'], $config->get('scenarios.catalogs'));
+    }
+
+    public function testCatalogPathsFromFileAreRelativeToTheFile(): void
+    {
+        $configDir = TempDirectory::create();
+        file_put_contents($configDir . '/qa-impact.yml', "scenarios:\n  catalogs: [qa/checkout.yml]\n");
+
+        $config = $this->loader->load($this->repo, '/', [], configPath: $configDir . '/qa-impact.yml');
+
+        self::assertSame([$configDir . '/qa/checkout.yml'], $config->get('scenarios.catalogs'));
     }
 
     public function testMissingRepositoryIsAnInputError(): void

@@ -71,6 +71,17 @@ The tool's runtime PHP does not depend on the target project's PHP version, beca
 | Trace limits | `analysis.max_depth` 8, `analysis.max_fanout` 200, and 50,000 states per trace | Hitting any limit gives partial reason `truncated` and lists the stopped traces. Steps within the type hierarchy do not count toward the depth limit. |
 | Missing vendor side, parse errors, unreadable `config.php`, unowned code paths | Partial | `partial_reasons`, exit code 3 |
 
+## Scenario mapping (Stage 7)
+
+| Feature | Status | How it is reported |
+|---|---|---|
+| Entry-point selectors (`rest`, `soap`, `http`, `graphql`, `cron`, `consumer`, `entry_point`) with `*` wildcards | **Resolved** | Matched scenarios carry the entry point's evidence strength and hop count. Only these selectors cover an entry point. |
+| `symbol` and `event` selectors | **Resolved** | They match any symbol whose code can run the change, with the shortest path's strength |
+| `module` selectors | Module-level | Evidence `module`. A module a trace only passes through does not match. |
+| Linked tests | **Resolved** for static references from `Test/` and `tests/` classes, and for declared tests | `references_change` with the reference's strength, or `declared`. No guesses from names. |
+| Tests that use only `X::class`, mocks or the object manager | Not linked | Nothing is reported. The index does not record `X::class` as a reference. |
+| Catalog errors | **Resolved** | Exit code 2, every error as `file:line` |
+
 ## Notes
 
 - **Reading the configuration.** `app/etc/config.php` is read from the revision. When the project git-ignores it, the copy in the working tree is used and recorded with source `disk`. A different file on disk therefore produces a different snapshot. In CI, where no `config.php` exists, every registered module counts as enabled (open decision D14).

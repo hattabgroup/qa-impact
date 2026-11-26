@@ -54,8 +54,8 @@ final class ImpactTracer
         // A changed binding changes what calls to the bound type dispatch to.
         $mode = str_starts_with($seed->change, 'di_preference_') || str_starts_with($seed->change, 'virtual_type_') ? 'dispatch' : 'runs';
         $start = self::state($seed->node->key, $seed->area, $mode, null);
-        /** @var array<string, array{node: SymbolId, area: string, mode: string, context: ?string, depth: int, parent: ?string, hop: ?Hop}> $states */
-        $states = [$start => ['node' => $seed->node, 'area' => $seed->area, 'mode' => $mode, 'context' => null, 'depth' => 0, 'parent' => null, 'hop' => null]];
+        /** @var array<string, array{node: SymbolId, area: string, mode: string, context: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: ?Hop}> $states */
+        $states = [$start => ['node' => $seed->node, 'area' => $seed->area, 'mode' => $mode, 'context' => null, 'depth' => 0, 'length' => 0, 'strength' => Strength::Proven, 'parent' => null, 'hop' => null]];
         $alternatives = [];
         $queue = [$start];
         /** @var array<string, array{EntryPoint, string}> $reached ep id → [entry point, state] */
@@ -129,7 +129,8 @@ final class ImpactTracer
                 }
                 // Moving within the type hierarchy is not a call: it does not use up the depth budget.
                 $depth = $state['depth'] + (\in_array($hop->kind, ImpactGraph::HIERARCHY_HOPS, true) ? 0 : 1);
-                $states[$next] = ['node' => $hop->from, 'area' => $area, 'mode' => $mode, 'context' => $context, 'depth' => $depth, 'parent' => $key, 'hop' => $hop];
+                $strength = Strength::Inferred === $hop->strength ? Strength::Inferred : $state['strength'];
+                $states[$next] = ['node' => $hop->from, 'area' => $area, 'mode' => $mode, 'context' => $context, 'depth' => $depth, 'length' => $state['length'] + 1, 'strength' => $strength, 'parent' => $key, 'hop' => $hop];
                 $queue[] = $next;
                 $followed[] = $hop;
             }
@@ -160,7 +161,16 @@ final class ImpactTracer
             $possibleCallers[] = new PossibleCallers($entry['member'], $methods, $entry['calls']['total'], $entry['calls']['sites'], $seed->side);
         }
 
-        return new TraceOutcome(array_values($entryPoints), $followed, array_values($notes), $truncations, \count($states), $possibleCallers);
+        // Every symbol whose code can run the change, with its shortest path (scenario `symbol:` selectors).
+        $symbols = [];
+        foreach ($states as $state) {
+            $best = $symbols[$state['node']->key] ?? null;
+            if (null === $best || [$state['length'], $state['strength']->rank()] < [$best->hops, $best->strength->rank()]) {
+                $symbols[$state['node']->key] = new ReachedSymbol($state['node'], $state['strength'], $state['length'], $seed->id);
+            }
+        }
+
+        return new TraceOutcome(array_values($entryPoints), $followed, array_values($notes), $truncations, \count($states), $possibleCallers, $symbols);
     }
 
     /** "*" is compatible with every area; two specific areas only with themselves. */

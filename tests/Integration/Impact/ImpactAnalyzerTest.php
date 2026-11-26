@@ -16,6 +16,7 @@ use QaImpact\Result\AnalysisResult;
 use QaImpact\Result\JsonWriter;
 use QaImpact\Tests\Support\AcmeGreetingFixture;
 use QaImpact\Tests\Support\AcmeShopFixture;
+use QaImpact\Tests\Support\SchemaAssert;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
 
@@ -216,17 +217,9 @@ final class ImpactAnalyzerTest extends TestCase
         $doc = json_decode($json, true);
         self::assertSame(AnalysisResult::SCHEMA_VERSION, $doc['schema_version']);
 
-        // Structural check against the draft schema (a full validator comes with the frozen v1 in Stage 7).
         $schema = json_decode((string) file_get_contents(__DIR__ . '/../../../resources/schema/qa-impact-result.v1.json'), true);
         self::assertSame($schema['required'], array_keys($doc), 'top-level keys, in order');
-        foreach ($doc['entry_points'] as $ep) {
-            self::assertSame($schema['properties']['entry_points']['items']['required'], array_keys($ep));
-            foreach ($ep['paths'] as $path) {
-                foreach ($path['steps'] as $step) {
-                    self::assertSame($schema['$defs']['step']['required'], array_keys($step));
-                }
-            }
-        }
+        SchemaAssert::valid(SchemaAssert::RESULT, $json);
         foreach ($doc['entry_points'] as $ep) {
             foreach ($ep['paths'] as $path) {
                 foreach ($path['steps'] as $step) {

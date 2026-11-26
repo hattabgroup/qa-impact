@@ -10,6 +10,7 @@ use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
 use QaImpact\Report\MarkdownRenderer;
 use QaImpact\Result\JsonWriter;
+use QaImpact\Scenario\CatalogLoader;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
@@ -34,6 +35,10 @@ final class AnalyzeCommand extends ComparisonCommand
               <info>qa-impact analyze --repo=. --base=v1 --head=v2 --out=qa-impact-out</info>
               <info>qa-impact analyze --repo=. --mr --target=origin/main --format=json</info>
 
+            Scenario catalogs (scenarios.catalogs in qa-impact.yml, or --set scenarios.catalogs=qa/a.yml,qa/b.yml)
+            turn the result into a QA checklist: scenarios to run, and a question for every reached
+            entry point no scenario covers. Without a catalog every entry point gets a question.
+
             Without --out, the report is printed (--format=markdown, the default, or json).
             Exit code 3: the result is partial (see "partial_reasons"); the files are still written.
             HELP);
@@ -54,24 +59,28 @@ final class AnalyzeCommand extends ComparisonCommand
         $format = $this->format($input);
         $timeout = IndexBuildCommand::lockTimeout($input);
         $config = $this->loadConfig($input);
+        // An invalid catalog fails before any analysis work (exit 2, every error as file:line).
+        $catalog = CatalogLoader::fromConfig($config);
         $changes = $this->detectChanges($input, $config);
         $depth = $config->get('analysis.max_depth');
         $fanout = $config->get('analysis.max_fanout');
         \assert(\is_int($depth) && \is_int($fanout));
 
-        $result = (new ImpactAnalyzer(IndexService::forConfig($config), $depth, $fanout))->analyze($changes, $timeout);
+        $result = (new ImpactAnalyzer(IndexService::forConfig($config), $depth, $fanout))->analyze($changes, $timeout, catalog: $catalog);
         $exit = $result->isPartial() ? ExitCode::Partial->value : ExitCode::Complete->value;
 
         $out = $this->stringOption($input, 'out');
         if (null !== $out) {
             $paths = JsonWriter::write($result, $out);
             $output->writeln(OutputFormatter::escape(\sprintf(
-                'QA Impact %s..%s: %s, %d entry point(s), %d changed symbol(s)',
+                'QA Impact %s..%s: %s, %d entry point(s), %d changed symbol(s), %d scenario(s) to run, %d entry point(s) without a scenario',
                 $changes->base->short(),
                 $changes->head->short(),
                 $result->isPartial() ? 'PARTIAL' : 'complete',
                 \count(array_unique(array_map(static fn($r): string => $r->entryPoint->id, $result->reached))),
                 \count($result->symbols),
+                \count($result->scenarios),
+                \count($result->uncovered),
             )));
             $output->writeln(OutputFormatter::escape('Wrote ' . $paths['json']));
             $output->writeln(OutputFormatter::escape('Wrote ' . $paths['markdown']));

@@ -17,13 +17,18 @@ use QaImpact\Model\Strength;
 use QaImpact\Php\SymbolChange;
 
 /**
- * The analysis of one change, in the shape of the versioned JSON document (draft v1, frozen in
- * Stage 7). Every array is sorted and every object has a fixed key order, so equal inputs give
- * byte-identical JSON; only `run.generated_at` varies (it honours SOURCE_DATE_EPOCH).
+ * The analysis of one change, in the shape of the versioned JSON document v1
+ * (resources/schema/qa-impact-result.v1.json). Every array is sorted and every object has a fixed
+ * key order, so equal inputs give byte-identical JSON; only `run.generated_at` varies (it honours
+ * SOURCE_DATE_EPOCH).
+ *
+ * Compatibility: a minor version (1.x) only adds keys; removing or changing one is version 2.
+ * Findings carry a stable `id` derived from their content (`ep:…`, `sym:…`, `cfg:…`, `scn:…`,
+ * `q:…`, `test:…`, `unr:…`); the Markdown report anchors each one with that id.
  */
 final readonly class AnalysisResult
 {
-    public const string SCHEMA_VERSION = '1.0-draft';
+    public const string SCHEMA_VERSION = '1.0';
 
     /**
      * @param array<string, string>                                                                       $adapters    id → version
@@ -39,6 +44,11 @@ final readonly class AnalysisResult
      * @param list<Truncation>                                                                            $truncations
      * @param list<PartialReason>                                                                         $partialReasons
      * @param array<string, mixed>                                                                        $coverage
+     * @param list<array<string, mixed>>                                                                  $scenarios   matched scenarios
+     * @param list<string>                                                                                $uncovered   entry point ids no scenario covers
+     * @param list<array{id: string, entry_point: string, seed: ?string, text: string}>                   $questions
+     * @param list<array<string, mixed>>                                                                  $tests       linked tests
+     * @param list<array{path: string, sha256: string, scenarios: int}>                                    $catalogs
      */
     public function __construct(
         public string $toolVersion,
@@ -57,6 +67,11 @@ final readonly class AnalysisResult
         public array $partialReasons,
         public array $coverage,
         public int $generatedAt,
+        public array $scenarios = [],
+        public array $uncovered = [],
+        public array $questions = [],
+        public array $tests = [],
+        public array $catalogs = [],
     ) {}
 
     public function isPartial(): bool
@@ -80,6 +95,7 @@ final readonly class AnalysisResult
                 'head' => $revision($this->changeSet->head),
                 'target' => $revision($this->changeSet->target),
                 'settings' => (object) $this->settings,
+                'catalogs' => $this->catalogs,
             ],
             'status' => $this->isPartial() ? 'partial' : 'complete',
             'partial_reasons' => $this->partialReasons,
@@ -95,9 +111,13 @@ final readonly class AnalysisResult
             ], $this->symbols),
             'config_changes' => $this->configChanges,
             'seeds' => $this->seeds,
-            'entry_points' => $this->entryPoints(),
+            'entry_points' => self::entryPointRows($this->reached),
+            'scenarios' => $this->scenarios,
+            'uncovered_entry_points' => $this->uncovered,
+            'questions' => $this->questions,
+            'tests' => $this->tests,
             'affected_modules' => $this->modules,
-            'unresolved' => $this->notes,
+            'unresolved' => self::noteRows($this->notes),
             'possible_callers' => $this->possibleCallers,
             'truncated' => $this->truncations,
             'run' => ['generated_at' => gmdate('Y-m-d\TH:i:s\Z', $this->generatedAt)],
@@ -105,14 +125,38 @@ final readonly class AnalysisResult
     }
 
     /**
-     * One entry per entry point id, with the shortest path from each seed that reaches it.
+     * Notes in their (path, line) order, each with an id; the same place and reason seen twice gets
+     * a counter suffix.
+     *
+     * @param list<Note> $notes
      *
      * @return list<array<string, mixed>>
      */
-    private function entryPoints(): array
+    private static function noteRows(array $notes): array
+    {
+        $rows = [];
+        $seen = [];
+        foreach ($notes as $note) {
+            $id = \sprintf('unr:%s:%s:%d:%s', $note->side, $note->location->path, $note->location->startLine, $note->reason);
+            $seen[$id] = ($seen[$id] ?? 0) + 1;
+
+            $rows[] = ['id' => $seen[$id] > 1 ? $id . ':' . $seen[$id] : $id, ...$note->jsonSerialize()];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One entry per entry point id, with the shortest path from each seed that reaches it.
+     *
+     * @param list<ReachedEntryPoint> $reachedEntryPoints
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function entryPointRows(array $reachedEntryPoints): array
     {
         $grouped = [];
-        foreach ($this->reached as $reached) {
+        foreach ($reachedEntryPoints as $reached) {
             $grouped[$reached->entryPoint->id][] = $reached;
         }
         ksort($grouped, \SORT_STRING);

@@ -2,31 +2,36 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://qa-impact.dev/schema/qa-impact-result.v1.json",
     "title": "QA Impact analysis result",
-    "description": "DRAFT (Stage 6). Frozen as v1 in Stage 7. Arrays are sorted and objects have a fixed key order; only run.generated_at varies between identical runs (it honours SOURCE_DATE_EPOCH).",
+    "description": "Version 1. Arrays are sorted and objects have a fixed key order; only run.generated_at varies between identical runs (it honours SOURCE_DATE_EPOCH). A minor version (1.x) only adds keys. Findings carry a stable id: ep:, sym:, cfg:, scn:, q:, test:, unr:.",
     "type": "object",
-    "required": ["schema_version", "tool", "input", "status", "partial_reasons", "coverage", "changes", "changed_symbols", "config_changes", "seeds", "entry_points", "affected_modules", "unresolved", "possible_callers", "truncated", "run"],
+    "required": ["schema_version", "tool", "input", "status", "partial_reasons", "coverage", "changes", "changed_symbols", "config_changes", "seeds", "entry_points", "scenarios", "uncovered_entry_points", "questions", "tests", "affected_modules", "unresolved", "possible_callers", "truncated", "run"],
     "additionalProperties": false,
     "$defs": {
+        "sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
         "revision": {
             "type": ["object", "null"],
             "required": ["ref", "commit"],
-            "properties": {"ref": {"type": "string"}, "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}}
+            "additionalProperties": false,
+            "properties": {"ref": {"type": "string"}, "commit": {"$ref": "#/$defs/sha"}}
         },
         "location": {
             "type": "object",
             "required": ["rev", "path", "start_line", "end_line"],
+            "additionalProperties": false,
             "properties": {
-                "rev": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                "rev": {"$ref": "#/$defs/sha"},
                 "path": {"type": "string", "minLength": 1},
                 "start_line": {"type": "integer", "minimum": 1},
                 "end_line": {"type": "integer", "minimum": 1}
             }
         },
+        "side": {"enum": ["base", "head"]},
         "strength": {"enum": ["proven", "inferred"]},
         "step": {
             "description": "One hop in call direction: running `from` can run `to`. Every hop cites rev, path and line.",
             "type": "object",
             "required": ["from", "to", "kind", "strength", "area", "via", "rev", "path", "line"],
+            "additionalProperties": false,
             "properties": {
                 "from": {"type": "string"},
                 "to": {"type": "string"},
@@ -34,28 +39,40 @@
                 "strength": {"$ref": "#/$defs/strength"},
                 "area": {"type": "string", "description": "\"*\" or one area"},
                 "via": {"type": ["string", "null"]},
-                "rev": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+                "rev": {"$ref": "#/$defs/sha"},
                 "path": {"type": "string", "minLength": 1},
                 "line": {"type": "integer", "minimum": 1}
             }
         }
     },
     "properties": {
-        "schema_version": {"const": "1.0-draft"},
+        "schema_version": {"const": "1.0"},
         "tool": {
             "type": "object",
             "required": ["name", "version", "adapters"],
+            "additionalProperties": false,
             "properties": {"name": {"const": "qa-impact"}, "version": {"type": "string"}, "adapters": {"type": "object", "additionalProperties": {"type": "string"}}}
         },
         "input": {
             "type": "object",
-            "required": ["mode", "base", "head", "target", "settings"],
+            "required": ["mode", "base", "head", "target", "settings", "catalogs"],
+            "additionalProperties": false,
             "properties": {
                 "mode": {"enum": ["explicit", "merge_request"]},
                 "base": {"$ref": "#/$defs/revision"},
                 "head": {"$ref": "#/$defs/revision"},
                 "target": {"$ref": "#/$defs/revision"},
-                "settings": {"type": "object"}
+                "settings": {"type": "object"},
+                "catalogs": {
+                    "description": "Scenario catalog files, as read from the file system when the analysis ran.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["path", "sha256", "scenarios"],
+                        "additionalProperties": false,
+                        "properties": {"path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "scenarios": {"type": "integer", "minimum": 0}}
+                    }
+                }
             }
         },
         "status": {"enum": ["complete", "partial"]},
@@ -64,45 +81,299 @@
             "items": {
                 "type": "object",
                 "required": ["code", "message", "path", "rev", "line"],
-                "properties": {"code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "truncated", "module_config_unreadable", "unowned_path"]}}
+                "additionalProperties": false,
+                "properties": {
+                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "truncated", "module_config_unreadable", "unowned_path"]},
+                    "message": {"type": "string"},
+                    "path": {"type": ["string", "null"]},
+                    "rev": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
+                    "line": {"type": ["integer", "null"]}
+                }
             }
         },
-        "coverage": {"type": "object"},
+        "coverage": {
+            "type": "object",
+            "required": ["changed_files", "files_by_kind", "seeds", "visited_states", "unresolved_on_paths", "possible_caller_sites", "vendor", "configuration_compared", "catalog_scenarios", "scenarios_matched", "uncovered_entry_points", "linked_tests"],
+            "properties": {
+                "configuration_compared": {"enum": ["with_vendor", "without_vendor"]},
+                "catalog_scenarios": {"type": "integer", "minimum": 0},
+                "scenarios_matched": {"type": "integer", "minimum": 0},
+                "uncovered_entry_points": {"type": "integer", "minimum": 0},
+                "linked_tests": {"type": "integer", "minimum": 0}
+            }
+        },
         "changes": {
             "type": "array",
             "items": {
                 "type": "object",
                 "required": ["path", "old_path", "status", "kind", "module"],
-                "properties": {"kind": {"enum": ["php", "configuration", "module_level", "binary", "dependencies", "project"]}}
+                "additionalProperties": false,
+                "properties": {
+                    "path": {"type": "string"},
+                    "old_path": {"type": ["string", "null"]},
+                    "status": {"type": "string"},
+                    "kind": {"enum": ["php", "configuration", "module_level", "binary", "dependencies", "project"]},
+                    "module": {"type": ["string", "null"]}
+                }
             }
         },
-        "changed_symbols": {"type": "array", "items": {"type": "object", "required": ["id", "change", "kind", "symbol", "base", "head"]}},
-        "config_changes": {"type": "array", "items": {"type": "object", "required": ["id", "change", "kind", "source", "target", "areas", "via", "via_before", "side", "location"]}},
-        "seeds": {"type": "array", "items": {"type": "object", "required": ["id", "origin", "symbol", "change", "side", "area", "location"]}},
+        "changed_symbols": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "change", "kind", "symbol", "base", "head"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^sym:"},
+                    "change": {"type": "string"},
+                    "kind": {"type": "string"},
+                    "symbol": {"type": "string"},
+                    "base": {"oneOf": [{"$ref": "#/$defs/location"}, {"type": "null"}]},
+                    "head": {"oneOf": [{"$ref": "#/$defs/location"}, {"type": "null"}]}
+                }
+            }
+        },
+        "config_changes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "change", "kind", "source", "target", "areas", "via", "via_before", "side", "location"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^cfg:"},
+                    "change": {"enum": ["added", "removed", "changed"]},
+                    "kind": {"type": "string"},
+                    "source": {"type": "string"},
+                    "target": {"type": "string"},
+                    "areas": {"type": "array", "items": {"type": "string"}},
+                    "via": {"type": ["string", "null"]},
+                    "via_before": {"type": ["string", "null"]},
+                    "side": {"$ref": "#/$defs/side"},
+                    "location": {"$ref": "#/$defs/location"}
+                }
+            }
+        },
+        "seeds": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "origin", "symbol", "change", "side", "area", "location"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string"},
+                    "origin": {"enum": ["symbol", "configuration", "entry_point"]},
+                    "symbol": {"type": "string"},
+                    "change": {"type": "string"},
+                    "side": {"$ref": "#/$defs/side"},
+                    "area": {"type": "string"},
+                    "location": {"$ref": "#/$defs/location"}
+                }
+            }
+        },
         "entry_points": {
             "type": "array",
             "items": {
                 "type": "object",
                 "required": ["id", "kind", "area", "target", "module", "declared_at", "strength", "hops", "sides", "paths"],
+                "additionalProperties": false,
                 "properties": {
                     "id": {"type": "string", "pattern": "^ep:(rest|soap|http|graphql|cron|consumer):"},
+                    "kind": {"enum": ["rest", "soap", "http", "graphql", "cron", "consumer"]},
+                    "area": {"type": "string"},
+                    "target": {"type": "string"},
+                    "module": {"type": "string"},
+                    "declared_at": {"$ref": "#/$defs/location"},
                     "strength": {"$ref": "#/$defs/strength"},
+                    "hops": {"type": "integer", "minimum": 1},
+                    "sides": {"type": "array", "items": {"$ref": "#/$defs/side"}, "minItems": 1},
                     "paths": {
                         "type": "array",
                         "minItems": 1,
                         "items": {
                             "type": "object",
                             "required": ["seed", "change", "side", "strength", "hops", "alternatives_count", "steps"],
-                            "properties": {"steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}}}
+                            "additionalProperties": false,
+                            "properties": {
+                                "seed": {"type": "string"},
+                                "change": {"type": "string"},
+                                "side": {"$ref": "#/$defs/side"},
+                                "strength": {"$ref": "#/$defs/strength"},
+                                "hops": {"type": "integer", "minimum": 1},
+                                "alternatives_count": {"type": "integer", "minimum": 0},
+                                "steps": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/step"}}
+                            }
                         }
                     }
                 }
             }
         },
-        "affected_modules": {"type": "array", "items": {"type": "object", "required": ["name", "type", "status", "reasons"]}},
-        "unresolved": {"type": "array", "items": {"type": "object", "required": ["symbol", "reason", "detail", "side", "location"]}},
+        "scenarios": {
+            "description": "Catalog scenarios the change reaches, sorted by business priority, evidence strength, then id.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "scenario", "title", "owner", "priority", "strength", "matched_by", "steps", "expected", "tests", "catalog"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^scn:"},
+                    "scenario": {"type": "string"},
+                    "title": {"type": "string"},
+                    "owner": {"type": ["string", "null"]},
+                    "priority": {"enum": ["critical", "high", "medium", "low"]},
+                    "strength": {"enum": ["proven", "inferred", "module"]},
+                    "matched_by": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "required": ["selector", "finding", "strength", "hops", "seed"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "selector": {"type": "string"},
+                                "finding": {"type": "string", "description": "ep:… (an entry point), sym:… (a symbol that runs the changed code) or module:…"},
+                                "strength": {"enum": ["proven", "inferred", "module"]},
+                                "hops": {"type": ["integer", "null"]},
+                                "seed": {"type": ["string", "null"]}
+                            }
+                        }
+                    },
+                    "steps": {"type": "array", "items": {"type": "string"}},
+                    "expected": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["outcome", "source"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "outcome": {"type": "string"},
+                                "source": {
+                                    "type": "object",
+                                    "required": ["type", "ref"],
+                                    "additionalProperties": false,
+                                    "properties": {"type": {"enum": ["jira", "spec", "confluence", "test", "qa-lead"]}, "ref": {"type": "string"}}
+                                }
+                            }
+                        }
+                    },
+                    "tests": {"type": "array", "items": {"type": "string", "pattern": "^test:"}},
+                    "catalog": {
+                        "type": "object",
+                        "required": ["path", "line"],
+                        "additionalProperties": false,
+                        "properties": {"path": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}
+                    }
+                }
+            }
+        },
+        "uncovered_entry_points": {
+            "description": "Ids of reached entry points no scenario names, strongest evidence first, then by id.",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^ep:"}
+        },
+        "questions": {
+            "description": "One question for QA per uncovered entry point, in the same order.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "entry_point", "seed", "text"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^q:ep:"},
+                    "entry_point": {"type": "string", "pattern": "^ep:"},
+                    "seed": {"type": ["string", "null"]},
+                    "text": {"type": "string", "minLength": 1}
+                }
+            }
+        },
+        "tests": {
+            "description": "Automated tests linked to the change: a static reference to the changed code, or declared by a matched scenario.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "type", "ref", "link", "strength", "indexed", "path", "reference_count", "references", "declared_by"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^test:"},
+                    "type": {"type": "string"},
+                    "ref": {"type": "string"},
+                    "link": {"enum": ["references_change", "declared"]},
+                    "strength": {"oneOf": [{"$ref": "#/$defs/strength"}, {"type": "null"}]},
+                    "indexed": {"type": ["boolean", "null"]},
+                    "path": {"type": ["string", "null"]},
+                    "reference_count": {"type": "integer", "minimum": 0},
+                    "references": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["from", "symbol", "kind", "strength", "rev", "path", "line"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "from": {"type": "string"},
+                                "symbol": {"type": "string"},
+                                "kind": {"type": "string"},
+                                "strength": {"$ref": "#/$defs/strength"},
+                                "rev": {"$ref": "#/$defs/sha"},
+                                "path": {"type": "string"},
+                                "line": {"type": "integer", "minimum": 1}
+                            }
+                        }
+                    },
+                    "declared_by": {"type": "array", "items": {"type": "string", "pattern": "^scn:"}}
+                }
+            }
+        },
+        "affected_modules": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["name", "type", "status", "reasons"],
+                "additionalProperties": false,
+                "properties": {
+                    "name": {"type": "string"},
+                    "type": {"type": "string"},
+                    "status": {"type": "string"},
+                    "reasons": {"type": "array", "items": {"enum": ["changed", "module_level_file", "reached", "entry_point"]}}
+                }
+            }
+        },
+        "unresolved": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["id", "symbol", "reason", "detail", "side", "location"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^unr:"},
+                    "symbol": {"type": "string"},
+                    "reason": {"type": "string"},
+                    "detail": {"type": "string"},
+                    "side": {"$ref": "#/$defs/side"},
+                    "location": {"$ref": "#/$defs/location"}
+                }
+            }
+        },
         "possible_callers": {"type": "array", "items": {"type": "object", "required": ["member", "side", "traced_methods", "sites", "sample"]}},
-        "truncated": {"type": "array", "items": {"type": "object", "required": ["symbol", "reason", "callers", "followed", "seed", "side"]}},
-        "run": {"type": "object", "required": ["generated_at"], "properties": {"generated_at": {"type": "string"}}}
+        "truncated": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["symbol", "reason", "callers", "followed", "seed", "side"],
+                "additionalProperties": false,
+                "properties": {
+                    "symbol": {"type": "string"},
+                    "reason": {"enum": ["max_depth", "max_fanout", "max_states"]},
+                    "callers": {"type": "integer", "minimum": 0},
+                    "followed": {"type": "integer", "minimum": 0},
+                    "seed": {"type": "string"},
+                    "side": {"$ref": "#/$defs/side"}
+                }
+            }
+        },
+        "run": {
+            "type": "object",
+            "required": ["generated_at"],
+            "additionalProperties": false,
+            "properties": {"generated_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"}}
+        }
     }
 }

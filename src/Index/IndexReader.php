@@ -65,6 +65,19 @@ final class IndexReader
     }
 
     /**
+     * Whether a symbol key matches a glob (`*` = any characters), e.g. `acme\cart\*::add()`.
+     */
+    public function hasSymbolLike(Snapshot $snapshot, string $glob): bool
+    {
+        $like = str_replace(['!', '%', '_', '*'], ['!!', '!%', '!_', '%'], strtolower($glob));
+
+        return [] !== $this->database->all(
+            "SELECT 1 FROM symbol s CROSS JOIN snapshot_file sf ON sf.fact_set_id = s.fact_set_id AND sf.snapshot_id = ? WHERE s.symbol_key LIKE ? ESCAPE '!' LIMIT 1",
+            [$snapshot->id, $like],
+        );
+    }
+
+    /**
      * Reverse edges: who calls, instantiates, extends or references $key.
      *
      * @param list<string>|null $kinds restrict to these edge kinds
