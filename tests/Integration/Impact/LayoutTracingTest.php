@@ -170,6 +170,12 @@ final class LayoutTracingTest extends TestCase
         self::assertSame([3, 3, 4, 3], array_column($doc['entry_points'], 'hops'));
         $modules = array_column($doc['affected_modules'], 'reasons', 'name');
         self::assertSame(['module_level_file'], $modules['Acme_Off'] ?? null);
+        // A changed template that reaches no page must not read as "nothing to test".
+        self::assertSame('partial', $doc['status']);
+        self::assertSame([
+            'app/code/Acme/Menu/view/frontend/templates/unused.phtml: no layout file, block class or other template the index knows renders this template',
+            'app/code/Acme/Off/view/frontend/templates/menu.phtml: it belongs to Acme_Off, which is not enabled or not in use',
+        ], array_map(static fn(array $r): string => $r['path'] . ': ' . substr($r['message'], \strlen('Changed view file reaches no entry point: '), -\strlen('. Find the pages or admin screens that show it and test them by hand.')), $doc['partial_reasons']));
     }
 
     public function testAThemeBlockOverrideReachesThePagesOfItsHandle(): void
@@ -310,6 +316,75 @@ final class LayoutTracingTest extends TestCase
             'entry_point ep:layout:frontend:cms_index_index → Acme\Menu\Block\Widget::_prepareLayout()',
             'template Acme\Menu\Block\Widget::_prepareLayout() → app/code/Acme/Menu/view/frontend/templates/widget.phtml proven ($this->setTemplate(\'widget.phtml\') in Acme\Menu\Block\Widget::_prepareLayout())',
         ], self::steps(['paths' => [$paths['file:app/code/Acme/Menu/view/frontend/templates/widget.phtml@head']]]));
+    }
+
+    public function testATemplateThatCreatesABlockReachesThePagesThatRenderIt(): void
+    {
+        $repo = self::fixture();
+        $menu = self::MENU;
+        $repo->write("{$menu}/Block/Widget/Dob.php", <<<'PHP'
+            <?php
+
+            namespace Acme\Menu\Block\Widget;
+
+            class Dob extends \Magento\Framework\View\Element\Template
+            {
+                protected function _construct()
+                {
+                    parent::_construct();
+                    $this->setTemplate('Acme_Menu::widget/dob.phtml');
+                }
+            }
+
+            PHP)
+            ->write("{$menu}/view/frontend/templates/widget/dob.phtml", "<input>v1</input>\n")
+            ->write("{$menu}/view/frontend/templates/widget/note.phtml", "<p>v1</p>\n")
+            ->write("{$menu}/view/frontend/web/css/source/_module.less", ".menu { color: red; }\n")
+            ->write(self::THEME . '/i18n/en_US.csv', "\"Menu\",\"red\"\n")
+            // customer_account renders account/nav.phtml, which creates the widget.
+            ->write("{$menu}/view/frontend/templates/account/nav.phtml", "<ul>v1</ul>\n<?= \$block->getLayout()->createBlock(\\Acme\\Menu\\Block\\Widget\\Dob::class)->toHtml() ?>\n")
+            // Every page renders the theme's menu.phtml, which creates a plain block with its own template.
+            ->write(self::THEME . '/Acme_Menu/templates/menu.phtml', "<nav class=\"shop\">v1</nav>\n<?= \$block->getLayout()->createBlock(\\Magento\\Framework\\View\\Element\\Template::class)\n    ->setTemplate('Acme_Menu::widget/note.phtml')->toHtml() ?>\n")
+            // The home page renders banner.phtml, which creates the widget's parent class: never the widget's template.
+            ->write("{$menu}/view/frontend/templates/banner.phtml", "<div>v1</div>\n<?= \$block->getLayout()->createBlock(\\Magento\\Framework\\View\\Element\\Template::class)->toHtml() ?>\n");
+        $repo->commit('widgets');
+        $repo->tag('widgets');
+        foreach (["{$menu}/view/frontend/templates/widget/dob.phtml", "{$menu}/view/frontend/templates/widget/note.phtml", "{$menu}/view/frontend/web/css/source/_module.less", self::THEME . '/i18n/en_US.csv'] as $file) {
+            $repo->write($file, str_replace(['v1', 'red'], ['v2', 'blue'], $repo->read($file)));
+        }
+        $repo->commit('change the widgets');
+        $repo->tag('v2');
+
+        $doc = self::analyze($repo, 'widgets', 'v2');
+
+        SchemaAssert::valid(SchemaAssert::RESULT, (string) json_encode($doc));
+        self::assertSame([
+            'ep:layout:frontend:customer_account',
+            'ep:layout:frontend:customer_account_index',
+            'ep:layout:frontend:default',
+        ], array_column($doc['entry_points'], 'id'), 'not cms_index_index: banner.phtml creates a plain Template, which does not run the widget\'s _construct()');
+        self::assertSame([
+            'entry_point ep:layout:frontend:customer_account → layout handle customer_account',
+            'layout_file layout handle customer_account → app/code/Acme/Menu/view/frontend/layout/customer_account.xml proven (module Acme_Menu layout file of handle customer_account)',
+            'template app/code/Acme/Menu/view/frontend/layout/customer_account.xml → app/code/Acme/Menu/view/frontend/templates/account/nav.phtml proven (block "account.nav" template Acme_Menu::account/nav.phtml)',
+            'creates_block app/code/Acme/Menu/view/frontend/templates/account/nav.phtml → Acme\Menu\Block\Widget\Dob::_construct() inferred (the template creates a Acme\Menu\Block\Widget\Dob block)',
+            'template Acme\Menu\Block\Widget\Dob::_construct() → app/code/Acme/Menu/view/frontend/templates/widget/dob.phtml proven ($this->setTemplate(\'Acme_Menu::widget/dob.phtml\') in Acme\Menu\Block\Widget\Dob::_construct())',
+        ], self::steps($doc['entry_points'][0]));
+        self::assertSame([
+            'entry_point ep:layout:frontend:default → layout handle default',
+            'layout_file layout handle default → app/code/Acme/Menu/view/frontend/layout/default.xml proven (module Acme_Menu layout file of handle default)',
+            'template app/code/Acme/Menu/view/frontend/layout/default.xml → app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml inferred (block "acme.menu" template Acme_Menu::menu.phtml; theme frontend/Acme/shop overrides it)',
+            'template app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml → app/code/Acme/Menu/view/frontend/templates/widget/note.phtml proven (the template creates a Magento\Framework\View\Element\Template block with template Acme_Menu::widget/note.phtml)',
+        ], self::steps($doc['entry_points'][2]));
+        self::assertSame(2, $doc['entry_points'][2]['paths'][0]['steps'][3]['line'], 'the line of createBlock');
+
+        // Traced templates are not partial, nor is the theme's translation file; the style sheet is.
+        self::assertSame('partial', $doc['status']);
+        self::assertSame([[
+            'code' => 'untraced_view_file',
+            'message' => 'Changed view file reaches no entry point: JavaScript, styles and Knockout templates are not traced to pages. Find the pages or admin screens that show it and test them by hand.',
+            'path' => 'app/code/Acme/Menu/view/frontend/web/css/source/_module.less',
+        ]], array_map(static fn(array $r): array => array_intersect_key($r, array_flip(['code', 'message', 'path'])), $doc['partial_reasons']));
     }
 
     /**

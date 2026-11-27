@@ -125,7 +125,7 @@ final class ImpactAnalyzer
         }
         ksort($notes, \SORT_STRING);
 
-        $partial = [...$fileReasons, ...$this->snapshotReasons($changes, $reader, $snapshots)];
+        $partial = [...$fileReasons, ...self::untracedViewFiles($changes, $snapshots, $modules, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots)];
         foreach ($symbols->parseErrors as $error) {
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
@@ -198,6 +198,8 @@ final class ImpactAnalyzer
                 $file->binary => 'binary',
                 'composer.lock' === $path => 'dependencies',
                 ChangedSymbolMapper::isPhp($path) => 'php',
+                // Read for the blocks it creates, but a template is markup: it stays module level.
+                null !== $owner && str_ends_with(strtolower($path), '.phtml') => 'module_level',
                 null !== $settings->extractorIdFor($path) => 'configuration',
                 null !== $owner => 'module_level',
                 default => 'project',
@@ -217,6 +219,55 @@ final class ImpactAnalyzer
         ksort($counts, \SORT_STRING);
 
         return [$files, $reasons, $notes, $counts];
+    }
+
+    /**
+     * Changed view files (templates, layout, JavaScript, styles, UI components of a module's `view/`
+     * or of a theme's `web/` and `<Vendor_Module>/` folders) that reach no entry point. Such a file is shown by some page or admin screen;
+     * when the trace cannot say which, the report must not read as "nothing to test".
+     *
+     * @param array{base: Snapshot, head: Snapshot}   $snapshots
+     * @param array{base: ModuleMap, head: ModuleMap} $modules
+     * @param list<ReachedEntryPoint>                 $reached
+     *
+     * @return list<PartialReason>
+     */
+    private static function untracedViewFiles(ChangeSet $changes, array $snapshots, array $modules, array $reached): array
+    {
+        $traced = [];
+        foreach ($reached as $r) {
+            $traced[$r->seed->location->path] = true;
+        }
+        $reasons = [];
+        foreach ($changes->files as $file) {
+            $side = null === $file->newPath ? 'base' : 'head';
+            $path = $file->path();
+            if ($file->binary || isset($traced[$path]) || (null !== $file->oldPath && isset($traced[$file->oldPath]))) {
+                continue;
+            }
+            $owner = $modules[$side]->ownerOf($path);
+            if (null === $owner || '' === $owner->root || !str_starts_with($path, $owner->root . '/')) {
+                continue;
+            }
+            $relative = substr($path, \strlen($owner->root) + 1);
+            // A theme's view files are its `web/` and `<Vendor_Module>/` folders (not i18n/, etc/, media/ …).
+            $view = 'theme' === $owner->type ? 1 === preg_match('#^(web/|[A-Za-z0-9]+_[A-Za-z0-9]+/)#', $relative) : 'module' === $owner->type && str_starts_with($relative, 'view/');
+            if (!$view) {
+                continue;
+            }
+            $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+            $what = match (true) {
+                !$owner->isActive() => \sprintf('it belongs to %s, which is not enabled or not in use', $owner->name),
+                'phtml' === $extension => 'no layout file, block class or other template the index knows renders this template',
+                str_contains($relative, '/layout/') && 'xml' === $extension => 'no page loads this layout file',
+                str_contains($relative, '/ui_component/') => 'UI components are not traced to pages',
+                \in_array($extension, ['js', 'html', 'less', 'css', 'scss'], true) => 'JavaScript, styles and Knockout templates are not traced to pages',
+                default => 'this kind of view file is not traced to pages',
+            };
+            $reasons[] = new PartialReason(PartialReason::UNTRACED_VIEW_FILE, \sprintf('Changed view file reaches no entry point: %s. Find the pages or admin screens that show it and test them by hand.', $what), $path, $snapshots[$side]->commit);
+        }
+
+        return $reasons;
     }
 
     /**

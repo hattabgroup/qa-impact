@@ -21,6 +21,7 @@ use QaImpact\Adapter\Magento\Extractor\LayoutXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
+use QaImpact\Adapter\Magento\Extractor\PhtmlBlockExtractor;
 use QaImpact\Adapter\Magento\Extractor\QueueConsumerXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
 use QaImpact\Adapter\Magento\Extractor\RoutesXmlExtractor;
@@ -60,6 +61,7 @@ final class MagentoAdapter implements FrameworkAdapter
             new GraphqlSchemaExtractor(),
             new LayoutXmlExtractor(),
             new PhpTemplateExtractor(),
+            new PhtmlBlockExtractor(),
         ];
     }
 

@@ -40,6 +40,12 @@ use QaImpact\Php\SymbolId;
  *                                                          template renders its class's `$_template`
  *                                                          (TemplateDerivation links that to the file)
  *
+ *   file:<template> → Class                                 creates_block: the template's PHP calls
+ *                                                          `createBlock(Class::class)`; the tracer
+ *                                                          lets every member of the class reach it
+ *   file:<template> → file:<template>                       template: `->setTemplate('…')` chained on
+ *                                                          that createBlock() call
+ *
  * Templates resolve through TemplateResolver (module file proven, theme override inferred).
  */
 final class LayoutDerivation
@@ -89,6 +95,7 @@ final class LayoutDerivation
         }
         $this->pages();
         $this->templates($templates);
+        $this->templateBlocks();
 
         // One entry point per (page, class): the first declaration is the evidence, the others are named.
         $found = [];
@@ -180,6 +187,32 @@ final class LayoutDerivation
             foreach ($this->templateFiles->files($id[0], $id[1], [$area]) as $file) {
                 $via = \sprintf('%s %s::%s', $what, $id[0], $id[1]) . (null === $file['theme'] ? '' : \sprintf('; theme %s overrides it', $file['theme']));
                 $this->edge(SymbolId::file($path), SymbolId::file($file['path']), 'template', null === $file['theme'] ? Strength::Proven : Strength::Inferred, $via, $area, $path, $fact->line);
+            }
+        }
+    }
+
+    /**
+     * Edges from a template to the blocks its PHP creates (`phtml_block` facts), and to the template
+     * set on such a block in the same expression.
+     */
+    private function templateBlocks(): void
+    {
+        foreach ($this->view->configFacts(['phtml_block']) as ['path' => $path, 'fact' => $fact]) {
+            $area = $this->templateFiles->areaOf($path);
+            if (null === $area) {
+                continue;
+            }
+            foreach ('*' === $area ? self::AREAS : [$area] as $blockArea) {
+                [$class, $created] = $this->di->createdClass($fact->subject, $blockArea);
+                $via = \sprintf('the template creates a %s block', $fact->subject) . (null === $created ? '' : '; ' . $created);
+                $this->edge(SymbolId::file($path), SymbolId::classLike($class), 'creates_block', Strength::Inferred, $via, $area, $path, $fact->line);
+                $id = '' === $fact->value ? null : TemplateResolver::templateId($fact->value, $class);
+                if (null === $id) {
+                    continue;
+                }
+                foreach ($this->templateFiles->files($id[0], $id[1], [$blockArea]) as $file) {
+                    $this->edge(SymbolId::file($path), SymbolId::file($file['path']), 'template', null === $file['theme'] ? Strength::Proven : Strength::Inferred, \sprintf('the template creates a %s block with template %s::%s', $fact->subject, $id[0], $id[1]) . (null === $file['theme'] ? '' : \sprintf('; theme %s overrides it', $file['theme'])), $area, $path, $fact->line);
+                }
             }
         }
     }

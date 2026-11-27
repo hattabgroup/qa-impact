@@ -17,6 +17,7 @@ use QaImpact\Scenario\QuestionBuilder;
  */
 final class MarkdownRenderer
 {
+    private const int PARTIAL_REASONS_SHOWN = 10;
     private const int POSSIBLE_CALLERS_SHOWN = 15;
     private const int STOPPED_SHOWN = 25;
     private const int MODULES_SHOWN = 40;
@@ -87,9 +88,21 @@ final class MarkdownRenderer
         if ($partial) {
             $out[] = '';
             $out[] = '> **Partial result.** Something the analysis needed could not be read or followed, so entry points may be missing:';
+            // At most PARTIAL_REASONS_SHOWN per code: a large front-end change has one reason per file.
+            $shown = [];
             foreach (self::list($doc['partial_reasons'] ?? []) as $reason) {
+                $code = self::text($reason['code'] ?? '');
+                $shown[$code] = ($shown[$code] ?? 0) + 1;
+                if ($shown[$code] > self::PARTIAL_REASONS_SHOWN) {
+                    continue;
+                }
                 $location = isset($reason['path']) ? ' (' . self::code(self::text($reason['path']) . (isset($reason['line']) ? ':' . self::text($reason['line']) : '')) . ')' : '';
-                $out[] = '> - `' . self::text($reason['code'] ?? '') . '` ' . self::text($reason['message'] ?? '') . $location;
+                $out[] = '> - `' . $code . '` ' . self::text($reason['message'] ?? '') . $location;
+            }
+            foreach ($shown as $code => $count) {
+                if ($count > self::PARTIAL_REASONS_SHOWN) {
+                    $out[] = \sprintf('> - … and %d more `%s` (all are in qa-impact.json, `partial_reasons`)', $count - self::PARTIAL_REASONS_SHOWN, $code);
+                }
             }
         }
         $out[] = '';

@@ -97,7 +97,8 @@ final class ImpactTracer
 
             $hops = array_values(array_filter(
                 $graph->predecessors($state['node']),
-                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !self::isNonVirtualCall($h))),
+                // A template creates exactly its block's class, as a page does: never through a lifted method.
+                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && 'creates_block' !== $h->kind && !self::isNonVirtualCall($h))),
             ));
             if ([] === $hops) {
                 continue;

@@ -99,8 +99,9 @@ A partial result exits with code 3.
 | `truncated` | A trace hit `max_depth`, `max_fanout` or the 50,000-state guard |
 | `module_config_unreadable` | `app/etc/config.php` could not be read at that revision |
 | `unowned_path` | A changed file under `app/code/`, `app/design/`, `app/i18n/` or `lib/internal/` that no registered component owns |
+| `untraced_view_file` | A changed view file (template, layout, JavaScript, style sheet, UI component) that reaches no entry point. Added after Stage 7; see the Stage 7 follow-ups. |
 
-Unresolved references and module-level files are reported, but do not make a result partial (D8).
+Unresolved references and module-level files are reported, but do not make a result partial (D8). The exception, added after Stage 7, is a view file that reaches no entry point.
 
 ## Result document (draft v1)
 

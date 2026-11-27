@@ -24,7 +24,9 @@ use QaImpact\Php\SymbolId;
  *                (a type with preferences is resolved by its preferences, which keeps an area's
  *                own preference from leaking into other areas);
  *   P::m → D::m  for subclasses D that inherit m without overriding it;
- *   C   → C::m   for a changed class or binding: every method of the class.
+ *   C   → C::m   for a changed class or binding: every method of the class;
+ *   template → C::m, C::$p   a template that creates a C block (`creates_block`) may run any member
+ *                of C, as a page whose layout creates C does.
  */
 final class ImpactGraph
 {
@@ -88,13 +90,34 @@ final class ImpactGraph
             $hops[] = self::hop($edge->source, $node, $edge);
         }
         $hops = match (self::nodeType($node->key)) {
-            'method' => [...$hops, ...$this->methodRules($node)],
+            'method' => [...$hops, ...$this->methodRules($node), ...$this->createdBy($node)],
+            'member' => [...$hops, ...$this->createdBy($node)],
             'class' => [...$hops, ...$this->classRules($node)],
             default => $hops,
         };
         usort($hops, static fn(Hop $a, Hop $b): int => strcmp($a->sortKey(), $b->sortKey()));
 
         return $this->predecessors[$node->key] = $hops;
+    }
+
+    /** @var array<string, list<IndexedEdge>> class key → `creates_block` edges to it */
+    private array $creatingTemplates = [];
+
+    /**
+     * Templates that create a block of the member's class: rendering them may run the member.
+     *
+     * @return list<Hop>
+     */
+    private function createdBy(SymbolId $member): array
+    {
+        $class = substr($member->key, 0, (int) strpos($member->key, '::'));
+        $this->creatingTemplates[$class] ??= $this->reader->callersOf($this->snapshot, $class, ['creates_block']);
+        $hops = [];
+        foreach ($this->creatingTemplates[$class] as $edge) {
+            $hops[] = self::hop($edge->source, $member, $edge);
+        }
+
+        return $hops;
     }
 
     /** @var array<string, list<EntryPoint>> class key → layout entry points creating that class */

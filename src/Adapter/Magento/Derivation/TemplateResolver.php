@@ -14,6 +14,8 @@ use QaImpact\Index\SnapshotView;
  */
 final class TemplateResolver
 {
+    public const array AREAS = ['frontend', 'adminhtml'];
+
     /** @var array<string, true> */
     private array $files = [];
 
@@ -55,6 +57,29 @@ final class TemplateResolver
         }
 
         return [$module, $relative];
+    }
+
+    /**
+     * The area a template file renders in: "frontend" or "adminhtml", "*" for a module's
+     * `view/base/templates`, null when the file is not a template of an active component.
+     */
+    public function areaOf(string $path): ?string
+    {
+        $owner = $this->modules->ownerOf($path);
+        if (null === $owner || !$owner->isActive() || '' === $owner->root || !str_starts_with($path, $owner->root . '/')) {
+            return null;
+        }
+        $relative = substr($path, \strlen($owner->root) + 1);
+        if ('theme' === $owner->type) {
+            $area = explode('/', $owner->name)[0];
+
+            return \in_array($area, self::AREAS, true) && 1 === preg_match('#^[A-Za-z0-9]+_[A-Za-z0-9]+/templates/#', $relative) ? $area : null;
+        }
+        if ('module' === $owner->type && 1 === preg_match('#^view/(frontend|adminhtml|base)/templates/#', $relative, $m)) {
+            return 'base' === $m[1] ? '*' : $m[1];
+        }
+
+        return null;
     }
 
     /**

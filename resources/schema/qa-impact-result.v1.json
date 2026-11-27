@@ -35,7 +35,7 @@
             "properties": {
                 "from": {"type": "string"},
                 "to": {"type": "string"},
-                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member, layout_update, layout_file, template"},
+                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member, layout_update, layout_file, template, block_template, creates_block"},
                 "strength": {"$ref": "#/$defs/strength"},
                 "area": {"type": "string", "description": "\"*\" or one area"},
                 "via": {"type": ["string", "null"]},
@@ -83,7 +83,7 @@
                 "required": ["code", "message", "path", "rev", "line"],
                 "additionalProperties": false,
                 "properties": {
-                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "vendor_packages_skipped", "truncated", "module_config_unreadable", "unowned_path"]},
+                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "vendor_packages_skipped", "truncated", "module_config_unreadable", "unowned_path", "untraced_view_file"]},
                     "message": {"type": "string"},
                     "path": {"type": ["string", "null"]},
                     "rev": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},

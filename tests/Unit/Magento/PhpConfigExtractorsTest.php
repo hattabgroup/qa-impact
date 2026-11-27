@@ -9,6 +9,7 @@ use QaImpact\Adapter\Magento\Derivation\ModuleDiscovery;
 use QaImpact\Adapter\Magento\Extractor\GraphqlSchemaExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
+use QaImpact\Adapter\Magento\Extractor\PhtmlBlockExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
 use QaImpact\Index\Extraction\ConfigFact;
 
@@ -78,6 +79,37 @@ final class PhpConfigExtractorsTest extends TestCase
         self::assertSame([], $extract("<?php\nclass Plain { public function a() {} }\n"), 'files without _template or setTemplate are not parsed');
         self::assertSame([], $extract("<?php\nclass Broken { protected \$_template = 'x' "), 'parse errors are the PHP extractor\'s');
         self::assertSame([], $extract("<?php\n\$block->setTemplate('A_B::x.phtml');\n"), 'outside a class method');
+    }
+
+    public function testBlocksCreatedInTemplates(): void
+    {
+        $extract = static fn(string $code): array => array_map(
+            static fn(ConfigFact $f): string => \sprintf('%s|%s|%s', $f->subject, $f->value, $f->line),
+            (new PhtmlBlockExtractor())->extract($code, self::REV, 'app/code/A/B/view/frontend/templates/form.phtml')->config,
+        );
+
+        self::assertSame([
+            'A\B\Block\Widget\Dob||3',
+            'A\B\Block\Widget\Name||5',
+            'Magento\Framework\View\Element\Template|A_B::note.phtml|7',
+            'A\B\Block\Widget\Gender||8',
+            'A\B\Block\Widget\Taxvat||10',
+        ], $extract(<<<'PHTML'
+            <?php use A\B\Block\Widget\Gender; ?>
+            <form>
+                <?= $block->getLayout()->createBlock(\A\B\Block\Widget\Dob::class)->setDate($block->getDob())->toHtml() ?>
+                <?php $name = $block->getLayout()
+                    ->createBlock('\A\B\Block\Widget\Name'); ?>
+                <?= $block->getLayout()
+                    ->createBlock(\Magento\Framework\View\Element\Template::class)->setTemplate('A_B::note.phtml')->toHtml() ?>
+                <?= $block->getLayout()->createBlock(Gender::class)->toHtml() ?>
+                <?php $x = $block->getLayout()->createBlock($block->getWidgetClass()); ?>
+                <?php $x = $block->getLayout()->createBlock("A\\B\\Block\\Widget\\Taxvat"); $x->setTemplate('ignored.phtml'); ?>
+            </form>
+            PHTML));
+        self::assertSame([], $extract("<p><?= \$block->getChildHtml() ?></p>\n"), 'templates without createBlock are not parsed');
+        self::assertSame([], $extract("<?= \$block->getLayout()->createBlock(\\A\\B\\X::class "), 'a template PHP cannot parse yields nothing');
+        self::assertSame([], $extract("<?= \$block->getLayout()->createBlock('not a class')->toHtml() ?>"));
     }
 
     public function testModuleConfig(): void
