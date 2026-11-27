@@ -45,7 +45,8 @@ final readonly class Selector
         }
         $glob = match ($kind) {
             'rest' => self::rest($value),
-            'soap' => 'ep:soap:' . self::symbolText($value),
+            // SOAP ids name the operation without "()": ep:soap:Acme\Api\CartInterface::save
+            'soap' => 'ep:soap:' . preg_replace('/\(\)$/', '', self::symbolText($value)),
             'http' => self::http($value),
             'layout' => self::layout($value),
             'graphql', 'cron', 'consumer' => 'ep:' . $kind . ':' . self::name($kind, $value),

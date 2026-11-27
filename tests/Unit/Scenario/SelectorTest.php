@@ -18,7 +18,9 @@ final class SelectorTest extends TestCase
         yield 'rest with method' => ['rest', 'GET /V1/acme/greeting', ['ep:rest:GET:/V1/acme/greeting'], ['ep:rest:POST:/V1/acme/greeting', 'ep:rest:GET:/V1/acme/greeting/x']];
         yield 'rest any method, lower case' => ['rest', 'post /V1/carts/*', ['ep:rest:POST:/V1/carts/mine/items', 'ep:rest:POST:/V1/carts/:cartId'], ['ep:rest:PUT:/V1/carts/mine']];
         yield 'rest without method' => ['rest', '/V1/carts/mine', ['ep:rest:GET:/V1/carts/mine', 'ep:rest:PUT:/V1/carts/mine'], ['ep:soap:x']];
-        yield 'soap without ()' => ['soap', '\Acme\Cart\Api\CartItemManagementInterface::add', ['ep:soap:Acme\Cart\Api\CartItemManagementInterface::add()'], []];
+        yield 'soap' => ['soap', '\Acme\Cart\Api\CartItemManagementInterface::add', ['ep:soap:Acme\Cart\Api\CartItemManagementInterface::add'], ['ep:soap:Acme\Cart\Api\CartItemManagementInterface::addAll']];
+        yield 'soap written with ()' => ['soap', 'Acme\Cart\Api\CartItemManagementInterface::add()', ['ep:soap:Acme\Cart\Api\CartItemManagementInterface::add'], []];
+        yield 'soap wildcard' => ['soap', 'Acme\Cart\Api\*::add', ['ep:soap:Acme\Cart\Api\CartItemManagementInterface::add'], ['ep:rest:POST:/V1/carts']];
         yield 'http with area' => ['http', 'frontend:acme_cart/index/add', ['ep:http:frontend:acme_cart/index/add'], ['ep:http:adminhtml:acme_cart/index/add']];
         yield 'layout with area' => ['layout', 'frontend:catalog_product_view', ['ep:layout:frontend:catalog_product_view'], ['ep:layout:adminhtml:catalog_product_view', 'ep:layout:frontend:catalog_product_view_type_simple']];
         yield 'layout any area' => ['layout', 'customer_account*', ['ep:layout:frontend:customer_account', 'ep:layout:frontend:customer_account_index'], ['ep:layout:frontend:default', 'ep:http:frontend:customer_account']];
