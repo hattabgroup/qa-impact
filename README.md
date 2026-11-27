@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
 
-> **Status:** early development. Stages 1–7 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points including pages by layout handle), change impact analysis (`qa-impact analyze`), and the QA checklist: an optional scenario catalog, questions for uncovered entry points, linked tests, and the frozen v1 JSON result. See [docs/stages/](docs/stages/README.md) for the staged plan, [docs/support-matrix.md](docs/support-matrix.md) for what is supported and [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog.
+> **Status:** early development. Stages 1–7 of 10 are complete: a runnable CLI, configuration loading, Git change detection (`qa-impact changes`), PHP symbol analysis (`qa-impact symbols:changed`), the SQLite dependency index (`qa-impact index:build`), the Magento adapter (modules, DI per area, plugins, entry points including pages by layout handle), change impact analysis (`qa-impact analyze`), and the QA checklist: an optional scenario catalog, questions for uncovered entry points, linked tests, and the frozen v1 JSON result. Stage 8, GitLab CI and reports per deployment, is in progress. See [docs/stages/](docs/stages/README.md) for the staged plan, [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, and [docs/ci.md](docs/ci.md) for running it in GitLab CI.
 
 ## Requirements
 
@@ -34,6 +34,7 @@ bin/qa-impact magento:bindings 'Magento\Catalog\Api\ProductRepositoryInterface' 
 bin/qa-impact magento:entry-points --kind=rest --repo=/path/to/your/project
 bin/qa-impact index:issues --repo=/path/to/your/project
 bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 --out=qa-impact-out
+bin/qa-impact analyze --repo=/path/to/your/project --deployed --environment=dev --state-file=/var/lib/qa-impact/dev --head=<deployed commit> --out=qa-impact-out
 bin/qa-impact scenarios:validate --repo=/path/to/your/project qa/checkout.yml
 bin/qa-impact report:render qa-impact-out/qa-impact.json
 ```
@@ -44,6 +45,8 @@ bin/qa-impact report:render qa-impact-out/qa-impact.json
 - **What changed and linked tests.** The changed symbols and configuration, and the tests that reference the changed code.
 - **Evidence.** The shortest path to each entry point, with revision, file and line for every hop.
 - **Caveats.** The places the trace could not follow, possible callers it could not prove, where traces stopped, and the affected modules.
+
+With `--deployed`, the base is the last deployed commit, read from `--state-file` (or `--base` on the first run). The report is split by merge request, and a rollback or force push is labelled. Once the report is written, the deployed commit is recorded in the state file. See [docs/ci.md](docs/ci.md).
 
 Without `--out`, the Markdown report is printed (`--format=json` prints the JSON). The index is built for both revisions as needed. Exit code 3 means the result is partial, and the report says why.
 

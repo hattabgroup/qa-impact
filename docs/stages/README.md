@@ -28,7 +28,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 5 | Magento adapter | [stage-05-magento-adapter.md](stage-05-magento-adapter.md) | Done |
 | 6 | Change impact analysis | [stage-06-impact-analysis.md](stage-06-impact-analysis.md) | Done |
 | 7 | QA scenario mapping and reports | [stage-07-qa-scenarios-reports.md](stage-07-qa-scenarios-reports.md) | Done (milestone M3 awaits the QA pilot catalog) |
-| 8 | GitLab CI and the deployed revision | [stage-08-gitlab-ci-deployments.md](stage-08-gitlab-ci-deployments.md) | Planned |
+| 8 | GitLab CI and the deployed revision | [stage-08-gitlab-ci-deployments.md](stage-08-gitlab-ci-deployments.md) | In progress (tool side done; awaiting a first run on the GitLab server) |
 | 9 | Validation across different changes | [stage-09-validation.md](stage-09-validation.md) | Planned |
 | 10 | Open-source release | [stage-10-open-source-release.md](stage-10-open-source-release.md) | Planned |
 

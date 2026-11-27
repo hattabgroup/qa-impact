@@ -46,6 +46,7 @@ final class MarkdownRenderer
 
         $out = [];
         $this->header($doc, $out);
+        $this->deliveries($doc, $out);
         $this->scenarios($doc, $out);
         $this->uncovered($doc, $out);
         $this->changedCode($doc, $out);
@@ -73,7 +74,21 @@ final class MarkdownRenderer
         $uncovered = self::strings($doc['uncovered_entry_points'] ?? []);
         $catalogs = self::list($input['catalogs'] ?? []);
 
-        $out[] = \sprintf('# QA Impact — %s..%s (%s)', self::short(self::map($input['base'] ?? [])), self::short(self::map($input['head'] ?? [])), str_replace('_', ' ', self::text($input['mode'] ?? '')));
+        $deployment = self::map($doc['deployment'] ?? null);
+        if ([] !== $deployment) {
+            // "dev deploy 9e1c2ab..77b0c1e — 3 merge request(s) or push(es)"
+            $environment = self::text($deployment['environment'] ?? '');
+            $out[] = \sprintf(
+                '# QA Impact — %s%s %s..%s — %d merge request(s) or push(es)',
+                '' === $environment ? '' : $environment . ' ',
+                self::text($input['mode'] ?? ''),
+                self::short(self::map($input['base'] ?? [])),
+                self::short(self::map($input['head'] ?? [])),
+                \count(self::list($deployment['deliveries'] ?? [])),
+            );
+        } else {
+            $out[] = \sprintf('# QA Impact — %s..%s (%s)', self::short(self::map($input['base'] ?? [])), self::short(self::map($input['head'] ?? [])), str_replace('_', ' ', self::text($input['mode'] ?? '')));
+        }
         $out[] = '';
         $out[] = \sprintf(
             '**Status: %s** · %d scenario(s) to run · %d entry point(s) without a scenario · %d entry point(s) reached · %d changed symbol(s) · %s %s',
@@ -105,11 +120,86 @@ final class MarkdownRenderer
                 }
             }
         }
+        foreach (self::strings($input['warnings'] ?? []) as $warning) {
+            $out[] = '';
+            $out[] = '> **Warning.** ' . self::line($warning);
+        }
+        if ('rollback' === ($input['mode'] ?? null)) {
+            $out[] = '';
+            $out[] = '> **Rollback.** The deployed revision is older than the previous one: the merge requests below were taken away. Check that what they changed is back to how it was before them.';
+        }
         $out[] = '';
         if ([] === $catalogs) {
             $out[] = '> No scenario catalog is configured (`scenarios.catalogs`), so every reached entry point is listed under "Entry points without a scenario" with a question for QA.';
         } else {
             $out[] = '> Scenario catalog: ' . implode(', ', array_map(static fn(array $c): string => self::code($c['path'] ?? '') . ' (' . (int) ($c['scenarios'] ?? 0) . ')', $catalogs)) . '.';
+        }
+    }
+
+    /**
+     * A deployed range: what each merge request (or set of direct pushes) leads to, so QA can test
+     * and sign off ticket by ticket. The combined checklist follows.
+     *
+     * @param array<string, mixed> $doc
+     * @param list<string>         $out
+     */
+    private function deliveries(array $doc, array &$out): void
+    {
+        $deployment = self::map($doc['deployment'] ?? null);
+        if ([] === $deployment) {
+            return;
+        }
+        $deliveries = self::list($deployment['deliveries'] ?? []);
+        $titles = [];
+        foreach (self::list($doc['scenarios'] ?? []) as $scenario) {
+            $titles[self::text($scenario['id'] ?? '')] = self::text($scenario['scenario'] ?? '') . ' ' . self::text($scenario['title'] ?? '');
+        }
+        $rollback = 'rollback' === (self::map($doc['input'] ?? [])['mode'] ?? null);
+        $out[] = '';
+        $out[] = \sprintf('## %s (%d)', $rollback ? 'Merge requests taken away' : 'Merge requests in this deployment', \count($deliveries));
+        $out[] = '';
+        if ([] === $deliveries) {
+            $out[] = 'Nothing new was deployed: the deployed revision is the same as the previous one.';
+
+            return;
+        }
+        $out[] = 'What each merge request\'s own files lead to. A file several merge requests changed counts for each of them. The combined checklist follows.';
+        foreach ($deliveries as $delivery) {
+            $commits = self::strings($delivery['commits'] ?? []);
+            $files = self::strings($delivery['files'] ?? []);
+            $mergeRequest = self::text($delivery['merge_request'] ?? '');
+            $branch = self::text($delivery['branch'] ?? '');
+            $name = match (true) {
+                '' !== $mergeRequest => '!' . substr($mergeRequest, (int) strrpos($mergeRequest, '!') + 1) . ' ' . self::text($delivery['title'] ?? ''),
+                '' !== $branch => 'Branch ' . $branch,
+                default => self::text($delivery['title'] ?? ''),
+            };
+            $out[] = '';
+            $out[] = \sprintf(
+                '### %s',
+                self::line($name) . ('' !== $mergeRequest && '' !== $branch && $branch !== self::text($delivery['title'] ?? '') ? ' (branch ' . self::code($branch) . ')' : ''),
+            );
+            $out[] = '';
+            $out[] = \sprintf('%d commit(s) · %d file(s)%s', \count($commits), \count($files), '' === $mergeRequest ? '' : ' · ' . self::code($mergeRequest));
+            $out[] = '';
+            $scenarios = self::strings($delivery['scenarios'] ?? []);
+            $uncovered = self::strings($delivery['uncovered_entry_points'] ?? []);
+            $untraced = self::strings($delivery['untraced_view_files'] ?? []);
+            $reached = self::strings($delivery['entry_points'] ?? []);
+            if ([] !== $scenarios) {
+                $out[] = '- **Scenarios to run:** ' . implode(', ', array_map(static fn(string $id): string => '[' . self::line($titles[$id] ?? substr($id, 4)) . '](#' . self::attr($id) . ')', $scenarios));
+            }
+            if ([] !== $uncovered) {
+                $out[] = '- **Entry points without a scenario:** ' . implode(', ', array_map(static fn(string $id): string => self::entryPointLabel($id) . ' ([question](#q:' . self::attr($id) . '))', $uncovered));
+            }
+            if ([] !== $untraced) {
+                $out[] = '- **Not traced to a page, check by hand:** ' . implode(', ', array_map(static fn(string $f): string => self::code($f), $untraced));
+            }
+            if ([] === $reached && [] === $untraced) {
+                $out[] = '- No entry point is reached from its files' . ([] === $files ? '.' : ': ' . implode(', ', array_map(static fn(string $f): string => self::code($f), \array_slice($files, 0, 5))) . (\count($files) > 5 ? \sprintf(' and %d more.', \count($files) - 5) : '.'));
+            } elseif ([] === $scenarios && [] === $uncovered && [] !== $reached) {
+                $out[] = \sprintf('- Reaches %d entry point(s), all covered by scenarios matched through other changes.', \count($reached));
+            }
         }
     }
 

@@ -4,7 +4,7 @@
     "title": "QA Impact analysis result",
     "description": "Version 1. Arrays are sorted and objects have a fixed key order; only run.generated_at varies between identical runs (it honours SOURCE_DATE_EPOCH). A minor version (1.x) only adds keys. Findings carry a stable id: ep:, sym:, cfg:, scn:, q:, test:, unr:.",
     "type": "object",
-    "required": ["schema_version", "tool", "input", "status", "partial_reasons", "coverage", "changes", "changed_symbols", "config_changes", "seeds", "entry_points", "scenarios", "uncovered_entry_points", "questions", "tests", "affected_modules", "unresolved", "possible_callers", "truncated", "run"],
+    "required": ["schema_version", "tool", "input", "status", "partial_reasons", "coverage", "changes", "changed_symbols", "config_changes", "seeds", "entry_points", "scenarios", "uncovered_entry_points", "questions", "tests", "affected_modules", "unresolved", "possible_callers", "truncated", "deployment", "run"],
     "additionalProperties": false,
     "$defs": {
         "sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
@@ -46,7 +46,7 @@
         }
     },
     "properties": {
-        "schema_version": {"const": "1.0"},
+        "schema_version": {"enum": ["1.0", "1.1"], "description": "1.1 added deployment and the modes deploy and rollback"},
         "tool": {
             "type": "object",
             "required": ["name", "version", "adapters"],
@@ -55,10 +55,10 @@
         },
         "input": {
             "type": "object",
-            "required": ["mode", "base", "head", "target", "settings", "catalogs"],
+            "required": ["mode", "base", "head", "target", "settings", "catalogs", "warnings"],
             "additionalProperties": false,
             "properties": {
-                "mode": {"enum": ["explicit", "merge_request"]},
+                "mode": {"enum": ["explicit", "merge-request", "deploy", "rollback"]},
                 "base": {"$ref": "#/$defs/revision"},
                 "head": {"$ref": "#/$defs/revision"},
                 "target": {"$ref": "#/$defs/revision"},
@@ -72,7 +72,8 @@
                         "additionalProperties": false,
                         "properties": {"path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "scenarios": {"type": "integer", "minimum": 0}}
                     }
-                }
+                },
+                "warnings": {"description": "The comparison's warnings (force push, skipped rename detection, shallow clone). Added in 1.1.", "type": "array", "items": {"type": "string"}}
             }
         },
         "status": {"enum": ["complete", "partial"]},
@@ -368,6 +369,40 @@
                     "side": {"$ref": "#/$defs/side"}
                 }
             }
+        },
+        "deployment": {
+            "description": "A deployed range (--deployed) split by delivery; null otherwise. Added in 1.1.",
+            "oneOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "required": ["environment", "deliveries"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "environment": {"type": ["string", "null"]},
+                        "deliveries": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": ["id", "merge_request", "branch", "title", "commits", "files", "entry_points", "scenarios", "uncovered_entry_points", "untraced_view_files"],
+                                "additionalProperties": false,
+                                "properties": {
+                                    "id": {"type": "string", "description": "mr:<project>!<iid>, branch:<name> or direct-push"},
+                                    "merge_request": {"type": ["string", "null"]},
+                                    "branch": {"type": ["string", "null"]},
+                                    "title": {"type": "string"},
+                                    "commits": {"type": "array", "items": {"$ref": "#/$defs/sha"}},
+                                    "files": {"type": "array", "items": {"type": "string"}},
+                                    "entry_points": {"type": "array", "items": {"type": "string"}},
+                                    "scenarios": {"type": "array", "items": {"type": "string"}},
+                                    "uncovered_entry_points": {"type": "array", "items": {"type": "string"}},
+                                    "untraced_view_files": {"type": "array", "items": {"type": "string"}}
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
         },
         "run": {
             "type": "object",

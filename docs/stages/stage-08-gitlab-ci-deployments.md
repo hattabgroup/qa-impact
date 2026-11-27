@@ -1,6 +1,6 @@
 # Stage 8: GitLab CI and the deployed revision
 
-**Status:** Planned  
+**Status:** In progress: the tool side is done; the first run on the GitLab server is pending (see [Progress](#progress-2026-11-27))  
 [← Stage 7](stage-07-qa-scenarios-reports.md) · [Plan overview](README.md) · [Stage 9 →](stage-09-validation.md)
 
 **Objective.**
@@ -74,3 +74,46 @@ qa-impact:mr:
 - On a staging GitLab project, the MR job, warm job and deployed job run end to end.
 - A 3-MR deploy produces correct attribution, verified manually by the QA lead.
 - The local reproduction of the MR artifact is byte-identical.
+
+## Progress (2026-11-27)
+
+### What the internal projects changed in the plan
+
+The internal projects already deploy from GitLab CI: a push to the deployed branch runs a deploy job on a runner tagged with the dev server, which calls a deploy script on that server. So:
+
+- **No deploy hook or trigger API (8.3).** The `qa-impact:deployed` job runs right after the deploy job (`needs:`) in the same pipeline.
+- **The state file is handled by the CLI.** `analyze --deployed --state-file=<file>` reads the last deployed commit from the file and records the new one after the report is written. With no state file yet, `--base` is used; the template passes `CI_COMMIT_BEFORE_SHA`. A failed run leaves the file alone, so the next run covers the missed range too.
+- **Where the state file lives.** On a shell runner it is in the runner's home directory (D6). On a Docker executor it is not kept between jobs, so every run falls back to the pushed range.
+- **Ticket flow.** Tickets are merged into a long-lived `dev` branch, and dated release branches into `main`. The deployed report is split per merge request, and each delivery is named by its ticket branch.
+
+### Done
+
+| ID | What |
+|---|---|
+| 8.1 | `docker/Dockerfile` (PHP 8.3, Git, the tool; no entry point; `memory_limit=4G`), `make release-image`. `ci/gitlab/qa-impact.gitlab-ci.yml` with hidden jobs `.qa-impact-mr`, `.qa-impact-warm` and `.qa-impact-deployed`, which projects extend with their tags and `needs:`. The runner type was not known, so the jobs work on a Docker executor (in the image) and on a shell runner (`qa-impact` if installed, else `docker run` of the image with the job's paths mounted). `QA_IMPACT_MAGENTO_ROOT` borrows `vendor/` and `app/etc/config.php` from an installed Magento on the runner's machine (D13, D14). `SOURCE_DATE_EPOCH` is the analysed commit's date, not 0, so a report's date means something and a rerun is still identical. [docs/ci.md](../ci.md) documents the setup. |
+| 8.2 | Exit codes through `analyze`: 0, 2 and 3 were covered; 4 (shallow clone) and 5 (index lock) are now too. In the template, 3 is `allow_failure`, 5 is `retry: exit_codes` (GitLab 16.10 or newer, confirmed, D9), and 4 makes the job fetch the full history once and run again. |
+| 8.3 | Replaced by `--state-file` (above). |
+| 8.4 | `ChangeDetector::deployment()` gives mode `deploy` (the deployed commit descends from the previous one) or `rollback` (it is an ancestor). Otherwise it is a deploy with a force-push warning. `MrAttribution` walks the first-parent commits of the range (for a rollback, the ones taken away) and groups them: `See merge request group/project!N` → that merge request (merged twice → one delivery; squash commits too), `Merge branch 'X'` without one → branch X, anything else → direct push. A merge's files are its changes against its first parent. Result schema 1.1 adds `deployment` (per delivery: commits, files, entry points, scenarios, uncovered entry points and untraced view files its own files lead to) and `input.warnings`, which earlier results never carried, so a force push or skipped rename detection was invisible. The Markdown report starts with a section per merge request. |
+| 8.6 | Unchanged: every input is a flag, and GitLab variables appear only in the YAML template. |
+
+**Fixed on the way:** the result schema's mode enum said `merge_request`, but the tool has always written `merge-request`, so every merge-request-mode result failed the schema. The tests only validated explicit-mode results; now one validates merge-request mode too.
+
+**Tests:**
+- `tests/Integration/Ci/DeployedRangeTest.php`: four deliveries (an MR merged twice, a local branch merge, a direct push, a squashed MR with only a style sheet), the state-file cycle, rollback, force push, and invalid input.
+- `tests/Integration/Ci/GitLabTemplateTest.php` runs the template's own shell code with bash, as a shell runner does:
+  - the deployed job twice (the second run reads the state file);
+  - the MR job on a depth-1 clone, which exits 4, deepens and succeeds (mutation check: breaking the retry is caught);
+  - a partial run that exits 3 and still writes the artifacts.
+- `AnalyzeCommandTest`: exit 4, exit 5, and a schema check of a merge-request-mode result.
+
+**Checked on the internal project:**
+- Last three deliveries on `dev`: two merge requests (one changed only style sheets, listed under "check by hand"; one reached `default (every page)`) and one direct push of `composer.json`/`composer.lock`.
+- A shell-runner simulation of the template on a fresh clone with the `docker run` fallback: the installed Magento's `vendor/` was linked and `config.php` copied. The deployed job exited 3, a rerun found nothing new (exit 0), and the MR job matched the local report (7 entry points, 4 scenarios).
+
+### Remaining for the definition of done
+
+- Push the image to the GitLab registry, and include the template in a project with its runner tags and deploy job.
+- Confirm the runner type on the dev servers, and set `QA_IMPACT_MAGENTO_ROOT` if it is a shell runner.
+- First real runs of the MR, warm and deployed jobs.
+- The QA lead checks the attribution of a deploy with 3 or more merge requests.
+- 8.5: compare a local reproduction byte for byte with a real CI artifact, and keep that artifact as a test fixture.

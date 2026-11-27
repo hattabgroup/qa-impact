@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Tests\Support\AcmeShopFixture;
+use QaImpact\Tests\Support\SchemaAssert;
 use QaImpact\Tests\Support\TempDirectory;
 use Symfony\Component\Process\Process;
 
@@ -70,6 +71,38 @@ final class AnalyzeCommandTest extends TestCase
     {
         self::assertStringContainsString('Unsupported --format "text"', $this->cli(['analyze', ...self::$common, '--format=text'], ExitCode::InvalidInput->value)->getErrorOutput());
         self::assertStringContainsString('Pass --base', $this->cli(['analyze', '--repo=' . substr(self::$common[0], 7)], ExitCode::InvalidInput->value)->getErrorOutput());
+    }
+
+    public function testAMergeRequestResultMatchesTheSchema(): void
+    {
+        $json = $this->cli(['analyze', ...\array_slice(self::$common, 0, 2), '--mr', '--target=v1', '--head=v2', '--format=json'])->getOutput();
+
+        SchemaAssert::valid(SchemaAssert::RESULT, $json);
+        self::assertStringContainsString('"mode": "merge-request"', $json, 'the schema once said merge_request');
+    }
+
+    /** Exit codes CI acts on (ci/gitlab/qa-impact.gitlab-ci.yml): 4 deepens the clone, 5 retries. */
+    public function testMissingHistoryExits4(): void
+    {
+        $clone = AcmeShopFixture::create()->shallowClone(1, branch: 'main');
+
+        $process = $this->cli(['analyze', '--repo=' . $clone->path, '--cache-dir=' . TempDirectory::create(), '--base=HEAD~1', '--head=HEAD'], ExitCode::HistoryUnavailable->value);
+
+        self::assertStringContainsString('is not available in this shallow clone', $process->getErrorOutput());
+    }
+
+    public function testIndexLockTimeoutExits5(): void
+    {
+        $cache = TempDirectory::create();
+        $lock = fopen($cache . '/index.lock', 'c');
+        self::assertNotFalse($lock);
+        self::assertTrue(flock($lock, \LOCK_EX), 'another job is writing the index');
+
+        $process = $this->cli(['analyze', ...\array_slice(self::$common, 0, 1), '--cache-dir=' . $cache, '--base=v1', '--head=v2', '--lock-timeout=1'], ExitCode::Transient->value);
+        flock($lock, \LOCK_UN);
+        fclose($lock);
+
+        self::assertStringContainsString('Another QA Impact process is writing the index', $process->getErrorOutput());
     }
 
     /**

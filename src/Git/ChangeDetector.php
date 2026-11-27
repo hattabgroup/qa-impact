@@ -79,6 +79,28 @@ final class ChangeDetector
     }
 
     /**
+     * The previously deployed revision against the newly deployed one: a deploy when the new one
+     * descends from the previous one, a rollback when it is an ancestor, and otherwise (force push,
+     * branch reset) a deploy with a warning.
+     */
+    public function deployment(string $previousRef, string $deployedRef): ChangeSet
+    {
+        $base = $this->revisions->resolve($previousRef);
+        $head = $this->revisions->resolve($deployedRef);
+        [$files, $warnings] = $this->diff($base, $head);
+        $mode = ComparisonMode::Deploy;
+        if ($base->commit !== $head->commit && !$this->revisions->isAncestor($base, $head)) {
+            if ($this->revisions->isAncestor($head, $base)) {
+                $mode = ComparisonMode::Rollback;
+            } else {
+                $warnings[] = \sprintf('The deployed revision %s does not descend from the previously deployed %s (force push or branch reset): the comparison is the difference between the two trees, and changes that were deployed and then removed are not listed.', $head->short(), $base->short());
+            }
+        }
+
+        return new ChangeSet($mode, $base, $head, null, $files, $this->revisions->isShallow(), $warnings);
+    }
+
+    /**
      * @return array{list<FileChange>, list<string>}
      */
     private function diff(Revision $base, Revision $head): array

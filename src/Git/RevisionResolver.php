@@ -93,6 +93,29 @@ final class RevisionResolver
         return new Revision('merge-base(' . $target->ref . ', ' . $head->ref . ')', $bases[0]);
     }
 
+    /** Whether $ancestor is $descendant or one of its ancestors (`git merge-base --is-ancestor`). */
+    public function isAncestor(Revision $ancestor, Revision $descendant): bool
+    {
+        $result = $this->git->run(['merge-base', '--is-ancestor', $ancestor->commit, $descendant->commit]);
+        if (0 === $result->exitCode || 1 === $result->exitCode) {
+            if (1 === $result->exitCode && $this->isShallow()) {
+                throw new HistoryUnavailableException(\sprintf(
+                    'Cannot tell whether %s is an ancestor of %s in this shallow clone. %s',
+                    $ancestor->ref,
+                    $descendant->ref,
+                    self::DEEPEN_ADVICE,
+                ));
+            }
+
+            return 0 === $result->exitCode;
+        }
+        $error = new GitCommandException($result);
+        if ($error->isMissingObject()) {
+            throw new HistoryUnavailableException(\sprintf('Cannot compare %s and %s: %s %s', $ancestor->ref, $descendant->ref, trim($result->stderr), self::DEEPEN_ADVICE), $error);
+        }
+        throw $error;
+    }
+
     public function isShallow(): bool
     {
         return $this->shallow ??= 'true' === trim($this->git->mustRun(['rev-parse', '--is-shallow-repository']));

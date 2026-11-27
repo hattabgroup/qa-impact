@@ -6,6 +6,7 @@ namespace QaImpact\Result;
 
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\Revision;
+use QaImpact\Ci\Deployment;
 use QaImpact\Impact\ConfigChange;
 use QaImpact\Impact\Hop;
 use QaImpact\Impact\Note;
@@ -23,12 +24,14 @@ use QaImpact\Php\SymbolChange;
  * SOURCE_DATE_EPOCH).
  *
  * Compatibility: a minor version (1.x) only adds keys; removing or changing one is version 2.
+ * 1.1 added `deployment` (null unless the range is a deployment), the modes deploy and rollback, and
+ * `input.warnings` (the comparison's warnings: force push, skipped rename detection, shallow clone).
  * Findings carry a stable `id` derived from their content (`ep:…`, `sym:…`, `cfg:…`, `scn:…`,
  * `q:…`, `test:…`, `unr:…`); the Markdown report anchors each one with that id.
  */
 final readonly class AnalysisResult
 {
-    public const string SCHEMA_VERSION = '1.0';
+    public const string SCHEMA_VERSION = '1.1';
 
     /**
      * @param array<string, string>                                                                       $adapters    id → version
@@ -72,7 +75,37 @@ final readonly class AnalysisResult
         public array $questions = [],
         public array $tests = [],
         public array $catalogs = [],
+        public ?Deployment $deployment = null,
     ) {}
+
+    /** The same result with the deployed range's deliveries (merge requests) attached. */
+    public function withDeployment(Deployment $deployment): self
+    {
+        return new self(
+            $this->toolVersion,
+            $this->adapters,
+            $this->changeSet,
+            $this->settings,
+            $this->files,
+            $this->symbols,
+            $this->configChanges,
+            $this->seeds,
+            $this->reached,
+            $this->modules,
+            $this->notes,
+            $this->possibleCallers,
+            $this->truncations,
+            $this->partialReasons,
+            $this->coverage,
+            $this->generatedAt,
+            $this->scenarios,
+            $this->uncovered,
+            $this->questions,
+            $this->tests,
+            $this->catalogs,
+            $deployment,
+        );
+    }
 
     public function isPartial(): bool
     {
@@ -86,6 +119,8 @@ final readonly class AnalysisResult
     {
         $revision = static fn(?Revision $r): ?array => null === $r ? null : ['ref' => $r->ref, 'commit' => $r->commit];
 
+        $entryPoints = self::entryPointRows($this->reached);
+
         return [
             'schema_version' => self::SCHEMA_VERSION,
             'tool' => ['name' => 'qa-impact', 'version' => $this->toolVersion, 'adapters' => (object) $this->adapters],
@@ -96,6 +131,7 @@ final readonly class AnalysisResult
                 'target' => $revision($this->changeSet->target),
                 'settings' => (object) $this->settings,
                 'catalogs' => $this->catalogs,
+                'warnings' => $this->changeSet->warnings,
             ],
             'status' => $this->isPartial() ? 'partial' : 'complete',
             'partial_reasons' => $this->partialReasons,
@@ -111,7 +147,7 @@ final readonly class AnalysisResult
             ], $this->symbols),
             'config_changes' => $this->configChanges,
             'seeds' => $this->seeds,
-            'entry_points' => self::entryPointRows($this->reached),
+            'entry_points' => $entryPoints,
             'scenarios' => $this->scenarios,
             'uncovered_entry_points' => $this->uncovered,
             'questions' => $this->questions,
@@ -120,6 +156,10 @@ final readonly class AnalysisResult
             'unresolved' => self::noteRows($this->notes),
             'possible_callers' => $this->possibleCallers,
             'truncated' => $this->truncations,
+            'deployment' => $this->deployment?->toArray($this->seeds, $entryPoints, $this->scenarios, $this->uncovered, array_values(array_filter(array_map(
+                static fn(PartialReason $r): ?string => PartialReason::UNTRACED_VIEW_FILE === $r->code ? $r->path : null,
+                $this->partialReasons,
+            )))),
             'run' => ['generated_at' => gmdate('Y-m-d\TH:i:s\Z', $this->generatedAt)],
         ];
     }

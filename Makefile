@@ -7,7 +7,7 @@ PHP_MATRIX := 8.3 8.4 8.5
 IMAGE   := qa-impact-dev:$(PHP)
 RUN     := docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR)":/app -w /app $(IMAGE)
 
-.PHONY: image install test stan cs cs-fix check check-all smoke
+.PHONY: image install test stan cs cs-fix check check-all smoke release-image
 
 image:
 	docker build -q -f docker/Dockerfile.dev --build-arg PHP_VERSION=$(PHP) -t $(IMAGE) docker
@@ -34,3 +34,7 @@ check-all:
 
 smoke: image
 	$(RUN) bin/qa-impact --version
+
+# The tool as a container image for CI jobs (docker/Dockerfile, see docs/ci.md).
+release-image:
+	docker build -f docker/Dockerfile -t qa-impact:0.1 .

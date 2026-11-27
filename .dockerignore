@@ -1,0 +1,7 @@
+# Only composer.json, composer.lock, bin/, src/ and resources/ go into the image (docker/Dockerfile).
+*
+!composer.json
+!composer.lock
+!bin/
+!src/
+!resources/
