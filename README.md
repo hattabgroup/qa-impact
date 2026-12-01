@@ -10,14 +10,31 @@ QA Impact is an open-source PHP CLI that turns changes in a Git repository into 
 - Git 2.30 or newer
 - Composer 2
 
-## Install (from source)
+## Install
+
+**Docker.** This needs no PHP on the machine. Images are published for every release at [ghcr.io/hattabgroup/qa-impact](https://github.com/hattabgroup/qa-impact/pkgs/container/qa-impact):
 
 ```
-git clone <repository-url> qa-impact
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" ghcr.io/hattabgroup/qa-impact:<version> qa-impact --version
+```
+
+**Composer:**
+
+```
+composer create-project --no-dev hattabgroup/qa-impact /opt/qa-impact
+/opt/qa-impact/bin/qa-impact --version
+```
+
+**From source:**
+
+```
+git clone https://github.com/hattabgroup/qa-impact.git
 cd qa-impact
 composer install
 bin/qa-impact --version      # QA Impact 0.1.0-dev
 ```
+
+To run it in GitLab CI, see [docs/ci.md](docs/ci.md).
 
 Install QA Impact **standalone**, not as a `require-dev` dependency of the project you analyse. The tool reads the target repository from `--repo`:
 
@@ -73,3 +90,11 @@ make check-all        # 8.3, 8.4 and 8.5
 | 3 | Completed with partial results |
 | 4 | Git history unavailable (deepen the fetch and retry) |
 | 5 | Transient resource error (retry) |
+
+## Contributing
+
+Contributions are welcome: bug reports, reports of wrong results, fixes, and support for more Magento features and frameworks. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Report a wrong result with the [inaccurate finding](https://github.com/hattabgroup/qa-impact/issues/new?template=inaccurate-finding.yml) form, and security problems as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+QA Impact is released under the [MIT License](LICENSE).

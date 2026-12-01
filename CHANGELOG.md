@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to QA Impact are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The JSON result has its own version (`schema_version`), which changes only when the result changes incompatibly.
+
+## [Unreleased]
+
+First public version.
+
+### Added
+
+- `qa-impact` CLI for PHP 8.3, 8.4 and 8.5, with configuration from `qa-impact.yml` and `QA_IMPACT_*` environment variables.
+- Git change detection between two revisions or for a merge request (`changes`), reading Git objects only. Nothing is checked out or written to the analysed repository.
+- PHP symbol analysis with nikic/php-parser (`symbols:changed`, `symbols:file`). It separates formatting-only changes from body and signature changes. A symbol that only moved within its file is not reported, and changes inside a renamed file are still found.
+- A SQLite dependency index per revision (`index:build`, `index:callers`, `index:issues`, `index:gc`).
+- A Magento 2 adapter (`magento:modules`, `magento:bindings`, `magento:entry-points`): modules and their status, DI preferences and plugins per area, and entry points. Entry points include REST and SOAP services, controllers, cron jobs, queue consumers, GraphQL fields, and pages by layout handle.
+- Change impact analysis (`analyze`): the entry points a change reaches, with evidence for every hop and its strength (`proven`, `inferred`, `module`).
+- QA checklists in Markdown and JSON (schema v1). A report has scenarios from an optional scenario catalog (`scenarios:validate`), questions for entry points no scenario covers, linked tests, and caveats.
+- Deployment reports (`analyze --deployed`): the changes since the last deployed commit, split by merge request, with rollback and force-push detection.
+- A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
+- A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
+
+[Unreleased]: https://github.com/hattabgroup/qa-impact/commits/main

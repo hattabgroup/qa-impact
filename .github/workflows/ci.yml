@@ -1,7 +1,16 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_call:    # the release workflow runs these checks on the tagged commit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -25,3 +34,32 @@ jobs:
           PHP_CS_FIXER_IGNORE_ENV: '1'
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
       - run: vendor/bin/phpunit
+
+  licenses:
+    name: Dependency licenses
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-dev --no-interaction --no-progress --no-scripts
+      - name: Runtime dependencies use an allowed license
+        run: |
+          # shellcheck disable=SC2016 # the PHP code is single-quoted on purpose
+          composer licenses --no-dev --format=json | php -r '
+            $allowed = ["MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC"];
+            $bad = [];
+            foreach (json_decode(stream_get_contents(STDIN), true)["dependencies"] as $name => $info) {
+                if (array_diff($info["license"], $allowed) === $info["license"]) {
+                    $bad[] = $name . " (" . implode(", ", $info["license"]) . ")";
+                }
+            }
+            if ($bad !== []) {
+                fwrite(STDERR, "Not an allowed license: " . implode("; ", $bad) . "\n");
+                exit(1);
+            }
+            echo "All runtime dependencies are " . implode(", ", $allowed) . "\n";
+          '

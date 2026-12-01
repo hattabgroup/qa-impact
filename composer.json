@@ -1,9 +1,16 @@
 {
-    "name": "qa-impact/qa-impact",
+    "name": "hattabgroup/qa-impact",
     "description": "Turns changes in a Git repository into evidence-backed regression checklists.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["qa", "regression", "impact-analysis", "magento", "cli", "static-analysis"],
+    "keywords": [
+        "qa",
+        "regression",
+        "impact-analysis",
+        "magento",
+        "cli",
+        "static-analysis"
+    ],
     "require": {
         "php": "^8.3",
         "ext-dom": "*",
@@ -30,7 +37,9 @@
             "QaImpact\\Tests\\": "tests/"
         }
     },
-    "bin": ["bin/qa-impact"],
+    "bin": [
+        "bin/qa-impact"
+    ],
     "config": {
         "platform": {
             "php": "8.3.0"
@@ -42,6 +51,10 @@
         "stan": "phpstan analyse --no-progress",
         "cs": "php-cs-fixer check --diff",
         "cs-fix": "php-cs-fixer fix",
-        "check": ["@cs", "@stan", "@test"]
+        "check": [
+            "@cs",
+            "@stan",
+            "@test"
+        ]
     }
 }

@@ -10,27 +10,33 @@ QA Impact runs in three GitLab jobs. Each job attaches the report (`qa-impact.md
 
 The template is [ci/gitlab/qa-impact.gitlab-ci.yml](../ci/gitlab/qa-impact.gitlab-ci.yml). It works on a Docker executor and on a shell runner.
 
-## 1. Build the image
+## 1. The image
+
+Every release is published as `ghcr.io/hattabgroup/qa-impact:<version>`, for example `ghcr.io/hattabgroup/qa-impact:0.1.0`. Use that if your runners can reach ghcr.io.
+
+Otherwise, build the image yourself and push it to your registry:
 
 ```
-docker build -f docker/Dockerfile -t registry.example.com/qa/qa-impact:0.1 .
-docker push registry.example.com/qa/qa-impact:0.1
+docker build -f docker/Dockerfile -t registry.example.com/qa/qa-impact:0.1.0 .
+docker push registry.example.com/qa/qa-impact:0.1.0
 ```
 
 The image holds PHP 8.3, Git and the tool (`qa-impact` on the `PATH`). It has no entry point, so GitLab's Docker executor can run job scripts in it. `make release-image` builds it as `qa-impact:0.1`.
 
 ## 2. Include the template and define the jobs
 
-In the project's `.gitlab-ci.yml`:
+In the project's `.gitlab-ci.yml`, include the template straight from GitHub. Always pin a release tag, never `main`:
 
 ```yaml
 include:
-  - project: qa/qa-impact          # the GitLab project holding this repository
-    ref: main                      # better: a release tag
-    file: ci/gitlab/qa-impact.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/hattabgroup/qa-impact/v0.1.0/ci/gitlab/qa-impact.gitlab-ci.yml
+  # Or, from a GitLab mirror of this repository:
+  # - project: tools/qa-impact
+  #   ref: v0.1.0
+  #   file: ci/gitlab/qa-impact.gitlab-ci.yml
 
 variables:
-  QA_IMPACT_IMAGE: registry.example.com/qa/qa-impact:0.1
+  QA_IMPACT_IMAGE: ghcr.io/hattabgroup/qa-impact:0.1.0
   QA_IMPACT_SCENARIOS_CATALOGS: qa/qa-scenarios.yml    # optional
   QA_IMPACT_MAGENTO_ROOT: /var/www/acme-shop           # optional, shell runners: see below
 

@@ -18,7 +18,7 @@
 | 1.3 | `Application` and `ExitCode` | Done. Exit codes are 0, 1, 2, 3, 4 and 5 (see [README](README.md#architecture)). `QaImpactException` uses the exit code as the exception code. Usage errors (unknown command or option, missing argument) map to **2**. PHP errors map to **1** through `setCatchErrors(true)`. The console never prompts, so a terminal and CI behave identically. |
 | 1.4 | `TargetRepository` and `ConfigLoader` | Done. `--repo` (default: cwd) is resolved to the Git top level with `git rev-parse --show-toplevel`. Precedence: flags > `QA_IMPACT_*` env > `--config`/`QA_IMPACT_CONFIG`/`<repo>/qa-impact.yml` > defaults. The cache dir is computed outside the target repository. |
 | 1.5 | `config:dump` | Done. Text or `--format=json`; shows each value and where it came from. |
-| 1.6 | Quality gates and CI | Done. PHPStan level 8, php-cs-fixer (PER-CS and PHP **8.3** migration rules, so no 8.4-only syntax is introduced). PHPStan runs with `phpVersion: 80300–80599`, so 8.4-only functions are reported, PHPUnit with unit and integration suites. CI for the tool repo is defined in both `.gitlab-ci.yml` and `.github/workflows/ci.yml`, each with a PHP 8.3, 8.4 and 8.5 matrix. |
+| 1.6 | Quality gates and CI | Done. PHPStan level 8, php-cs-fixer (PER-CS and PHP **8.3** migration rules, so no 8.4-only syntax is introduced). PHPStan runs with `phpVersion: 80300–80599`, so 8.4-only functions are reported, PHPUnit with unit and integration suites. CI for the tool repo is defined in both `.gitlab-ci.yml` and `.github/workflows/ci.yml`, each with a PHP 8.3, 8.4 and 8.5 matrix. The `.gitlab-ci.yml` copy was removed for the open-source release: GitHub Actions is the tool's only CI. |
 
 **Deviations from the original plan**
 - **The PHP floor is 8.3, not 8.4.** Teams can run the tool inside Magento 2.4.7 containers, which run PHP 8.2 or 8.3, and directly on hosts with PHP 8.3. This resolves decision D2.
@@ -41,7 +41,7 @@ tests/Support/TempDirectory.php
 tests/Unit/Config/ConfigLoaderTest.php
 tests/Integration/Cli/CliSmokeTest.php
 phpunit.xml.dist  phpstan.neon.dist  .php-cs-fixer.dist.php
-docker/Dockerfile.dev  Makefile  .gitlab-ci.yml  .github/workflows/ci.yml
+docker/Dockerfile.dev  Makefile  .github/workflows/ci.yml
 .gitignore  .gitattributes
 ```
 

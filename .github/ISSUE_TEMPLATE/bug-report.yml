@@ -1,0 +1,44 @@
+name: Bug report
+description: The tool crashes, fails, or the CLI or CI template does not behave as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If a report's content is wrong (a missing or extra entry point or scenario), use the **Inaccurate finding** form instead.
+
+        Do not paste proprietary code, paths or reports. Use a synthetic example.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The full command, its exit code (`echo $?`), and the error output. Add `-vvv` to the command for a stack trace.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The smallest setup that shows the problem, ideally a synthetic repository.
+  - type: input
+    id: version
+    attributes:
+      label: QA Impact version
+      description: Output of `qa-impact --version`, or the Docker image tag.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, PHP version, Git version, and how you run it (from source, Composer, Docker, GitLab shell runner, GitLab Docker executor).
+    validations:
+      required: true

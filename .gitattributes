@@ -1,6 +1,5 @@
 # Keep development files out of Composer dist archives.
 /.github            export-ignore
-/.gitlab-ci.yml     export-ignore
 /docker             export-ignore
 /docs/stages        export-ignore
 /tests              export-ignore

@@ -1,0 +1,4 @@
+# Reviewers requested automatically on every pull request.
+# hattabgroup/maintainers must be a team in the hattabgroup GitHub organization with write access
+# to this repository. If hattabgroup is a personal account, replace it with the maintainers' usernames.
+*   @hattabgroup/maintainers

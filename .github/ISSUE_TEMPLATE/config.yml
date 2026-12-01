@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/hattabgroup/qa-impact/discussions
+    about: Ask how to use QA Impact or discuss an idea before opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/hattabgroup/qa-impact/security/advisories/new
+    about: Report security problems privately, never in a public issue.
