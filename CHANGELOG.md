@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-First public version.
+## [0.1.0-beta.1] - 2026-12-02
+
+First public pre-release, for trying the tool and its GitLab CI template on real projects before 0.1.0. The command-line options and the CI template may still change before 0.1.0. The JSON result (schema v1) is stable.
 
 ### Added
 
@@ -21,4 +23,5 @@ First public version.
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/commits/main
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0-beta.1...HEAD
+[0.1.0-beta.1]: https://github.com/hattabgroup/qa-impact/releases/tag/v0.1.0-beta.1
