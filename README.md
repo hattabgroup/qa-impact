@@ -6,7 +6,7 @@ QA Impact is an open-source PHP CLI that turns changes in a Git repository into 
 
 ## Requirements
 
-- PHP 8.3 or newer (8.3, 8.4 and 8.5 are tested), with `dom`, `libxml` and `pdo_sqlite` (the index needs SQLite)
+- PHP 8.3 or newer (8.3, 8.4, 8.5 and 8.6 are tested), with `dom`, `libxml` and `pdo_sqlite` (the index needs SQLite)
 - Git 2.30 or newer
 - Composer 2
 
@@ -79,7 +79,7 @@ The tool's own checks run in Docker, so the host PHP version does not matter:
 make install
 make check            # php-cs-fixer, phpstan (level 8), phpunit on PHP 8.3
 make check PHP=8.5
-make check-all        # 8.3, 8.4 and 8.5
+make check-all        # 8.3, 8.4, 8.5 and 8.6
 ```
 
 ## Exit codes

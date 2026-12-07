@@ -7,7 +7,7 @@ Each decision lists the recommended default. Record the final choice and its dat
 | ID | Decision | Recommended default |
 |---|---|---|
 | D1 | Composer vendor name and license | An org-owned Packagist vendor (`<vendor>/qa-impact`) and **MIT**. All runtime dependencies are MIT or BSD. |
-| D2 | Tool runtime PHP floor | **Resolved (2026-11-24): `^8.3`.** Tested on 8.3, 8.4 and 8.5, with 8.6 added when it is GA. The tool runs inside Magento 2.4.7 containers and on the PHP 8.3.6 host. Code must avoid 8.4-only syntax and functions; php-cs-fixer `@PHP83Migration` and PHPStan `phpVersion` enforce this. Revisit when 8.3 reaches end of life (security support ends 2027-12-31). |
+| D2 | Tool runtime PHP floor | **Resolved (2026-11-24): `^8.3`.** Tested on 8.3, 8.4 and 8.5, with 8.6 added when it is GA (added 2026-12-07, after its release on 2026-11-19). The tool runs inside Magento 2.4.7 containers and on the PHP 8.3.6 host. Code must avoid 8.4-only syntax and functions; php-cs-fixer `@PHP83Migration` and PHPStan `phpVersion` enforce this. Revisit when 8.3 reaches end of life (security support ends 2027-12-31). |
 | D3 | Install mode | **Standalone** (`create-project` or Docker), never `require --dev` inside the Magento project, to avoid Symfony and parser version conflicts. A PHAR (box) is optional in v0.2. |
 | D4 | Vendor indexing in CI | Index `vendor/` when present, reusing an existing build job's artifact. Otherwise `app/code` plus `composer.lock` only, flagged `partial` when the lock changes. Config `index.vendor: all\|xml-only\|none`, default `all`. |
 | D5 | Index cache location | `$XDG_CACHE_HOME/qa-impact/<repo-hash>`. In CI, `$CI_PROJECT_DIR/.qa-impact-cache` with a GitLab cache that only the default branch pushes. |

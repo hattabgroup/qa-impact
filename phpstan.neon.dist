@@ -3,7 +3,7 @@ parameters:
     # Analyse against the whole supported range so 8.4+-only functions/syntax are reported.
     phpVersion:
         min: 80300
-        max: 80599
+        max: 80699
     paths:
         - src
         - tests

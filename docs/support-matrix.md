@@ -11,18 +11,29 @@ Evidence strengths:
 
 | Item | Status |
 |---|---|
-| PHP 8.3, 8.4, 8.5 | Tested in CI (`make check-all`) |
-| PHP 8.6 | Provisional until it is GA and green in CI |
-| PHP syntax understood | Up to PHP 8.5 (nikic/php-parser 5.x) |
-| Extensions | `dom`, `libxml`, `pdo_sqlite`; `phar` for `--debug-bundle` |
+| PHP 8.3, 8.4, 8.5, 8.6 | Tested in CI (`make check-all`) |
+| PHP syntax understood | Up to PHP 8.6 (nikic/php-parser 5.10). PHP 8.6's partial function application, `f(?, 1)`, counts as a call to `f`. |
+| Extensions | `dom`, `libxml`, `pdo_sqlite`; `phar` for `--debug-bundle`. `mbstring` isn't needed: the tool uses `symfony/polyfill-mbstring` (the `php:8.6` Docker images no longer include it). |
 
-The tool's runtime PHP does not depend on the target project's PHP version, because the tool parses code and never executes it.
+The tool's runtime PHP does not depend on the target project's PHP version, because the tool parses code and never executes it. For example, QA Impact on PHP 8.3 analyses a Magento 2.4.9 project that runs on PHP 8.5.
+
+PHP 8.3 is in security-only support until 2027-12-31 (php.net), and stays the tool's lowest supported version until then.
+
+## Target Magento versions
+
+Adobe's [system requirements](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/system-requirements) (last updated 2026-10-13, checked 2026-12-07) list these PHP versions. They are the same for Adobe Commerce on-premises and on cloud, and Magento Open Source follows them:
+
+| Magento | PHP (Adobe) | QA Impact |
+|---|---|---|
+| 2.4.7, up to 2.4.7-p10 | 8.3, 8.2 | **Validated** on a real 2.4.7-p4 project with `vendor/` indexed: 501 modules found, matching `app/etc/config.php`. |
+| 2.4.8, up to 2.4.8-p5 | 8.4, 8.3 | Supported: the same configuration file formats, covered by the fixtures. Not yet validated on a real installation. |
+| 2.4.9 | 8.5 | Supported: the same configuration file formats, covered by the fixtures. Not yet validated on a real installation. |
+| 2.4.10 (alpha) | 8.5 | Not tested |
+| 2.4.6 and older | 8.2, 8.1 and older | Not tested. 2.4.6 is in extended support until 2027-08-30. |
+
+A report from a 2.4.8 or 2.4.9 project, good or bad, helps: see [reporting an inaccurate finding](reporting-inaccurate-findings.md).
 
 ## Magento adapter (v0.1)
-
-**Target versions.**
-- Magento **2.4.7** has been validated on a real 2.4.7-p4 project with vendor indexed: 501 modules discovered, matching `app/etc/config.php`.
-- **2.4.8** and **2.4.9** use the same configuration file formats and are covered by the fixtures only. Validation on real installations is planned for Stages 9 and 10.
 
 | Feature | Status | How it is reported |
 |---|---|---|

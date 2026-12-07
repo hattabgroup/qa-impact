@@ -15,7 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- nikic/php-parser 5.10.
+- PHP 8.6 is supported and tested, and its syntax is understood: partial function application, `f(?, 1)`, counts as a call to `f`. This needs nikic/php-parser 5.10, now the minimum.
+- The [support matrix](docs/support-matrix.md#target-magento-versions) lists the PHP versions Adobe supports for each Magento version, and which ones QA Impact has been validated on.
 
 ## [0.1.0-beta.1] - 2026-12-02
 

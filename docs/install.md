@@ -6,7 +6,7 @@ QA Impact is a command-line tool. Install it **on its own**, next to the project
 
 | | |
 |---|---|
-| PHP | 8.3, 8.4 or 8.5 |
+| PHP | 8.3, 8.4, 8.5 or 8.6 |
 | PHP extensions | `dom`, `libxml` and `pdo_sqlite` (required); `phar` (only for `--debug-bundle`) |
 | Git | 2.30 or newer |
 
