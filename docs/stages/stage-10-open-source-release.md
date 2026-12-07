@@ -51,8 +51,8 @@ Maintainers turn accepted reports into a fixture under `tests/Fixtures/`.
 | 10.1 | Done: `LICENSE` (MIT), and the `licenses` job in `.github/workflows/ci.yml` |
 | 10.2 | Started: [examples/acme-shop/build.sh](../../examples/acme-shop/build.sh) builds the repository with the same SHAs every time; `expected/` holds the report, and `tests/Integration/Examples/AcmeShopExampleTest.php` keeps it in step with the tool. The published mirror `qa-impact-example-acme` remains. |
 | 10.3 | `docs/support-matrix.md` exists; the check against Adobe's system requirements on the release date remains |
-| 10.4 | `CONTRIBUTING.md` and `CHANGELOG.md` done; `docs/install.md` remains (the README has the install steps) |
-| 10.5 | The issue form is done; `docs/reporting-inaccurate-findings.md`, `--debug-bundle` and `repro:init` remain |
+| 10.4 | Done: `CONTRIBUTING.md`, `CHANGELOG.md` and [docs/install.md](../install.md) |
+| 10.5 | Done: the issue form, [docs/reporting-inaccurate-findings.md](../reporting-inaccurate-findings.md), `analyze --debug-bundle` (with `--include-sources`) and `repro:init` |
 | 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`); Packagist and `v0.1.0` remain |
 
 The acceptance run's diff leaves out `tool` as well as `run`: `tool.version` changes with every release.

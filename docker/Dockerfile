@@ -22,7 +22,8 @@ RUN apt-get update \
  # A Magento index build parses tens of thousands of files.
  && echo 'memory_limit=4G' > "$PHP_INI_DIR/conf.d/qa-impact.ini" \
  && php -m | grep -qx pdo_sqlite \
- && php -m | grep -qx dom
+ && php -m | grep -qx dom \
+ && php -m | grep -qx Phar
 COPY --from=build /opt/qa-impact /opt/qa-impact
 RUN ln -s /opt/qa-impact/bin/qa-impact /usr/local/bin/qa-impact \
  && qa-impact --version

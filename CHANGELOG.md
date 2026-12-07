@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `analyze --debug-bundle[=<file.zip>]`: a zip to attach to a report of an inaccurate finding, with the result, the report, the resolved configuration, and the versions of QA Impact, PHP, SQLite and Git. The repository path and the home folder are written as `<repo>` and `~`. `--include-sources` adds the files the change touched and the files the evidence cites.
+- `repro:init <dir>`: a small Magento-shaped repository with two commits, `base` and `head`, to reshape into a reproducer of an inaccurate finding.
+- `examples/acme-shop`: a synthetic project to try QA Impact on, with the expected report.
+- [docs/install.md](docs/install.md) and [docs/reporting-inaccurate-findings.md](docs/reporting-inaccurate-findings.md).
+
+### Changed
+
+- nikic/php-parser 5.10.
+
 ## [0.1.0-beta.1] - 2026-12-02
 
 First public pre-release, for trying the tool and its GitLab CI template on real projects before 0.1.0. The command-line options and the CI template may still change before 0.1.0. The JSON result (schema v1) is stable.

@@ -8,6 +8,8 @@ body:
         Thanks for reporting this. Wrong results are the most important bugs in QA Impact.
 
         **Do not paste proprietary code, paths, commit messages or reports.** Reproduce the problem in a small synthetic repository, with invented module and class names, and share that instead.
+
+        Two commands help: `qa-impact analyze … --debug-bundle` collects the versions and the result, and `qa-impact repro:init <dir>` creates a small repository to reshape into your case. See [Reporting an inaccurate finding](https://github.com/hattabgroup/qa-impact/blob/main/docs/reporting-inaccurate-findings.md).
   - type: dropdown
     id: kind
     attributes:
@@ -37,7 +39,7 @@ body:
     attributes:
       label: Minimal reproducer
       description: |
-        A synthetic repository with two commits (base and head) that shows the problem: a link to a public repository, an attached tarball, or the files written out here.
+        A synthetic repository with two commits (base and head) that shows the problem, for example made with `qa-impact repro:init`: a link to a public repository, an attached tarball, or the files written out here.
         Add the command you ran and the relevant part of `qa-impact.json` from that repository.
       placeholder: |
         qa-impact analyze --repo=. --base=v1 --head=v2 --format=json
@@ -54,7 +56,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: PHP version, Git version, and the Magento version of the analysed project.
+      description: PHP version, Git version (both are in `environment.json` of the debug bundle), and the Magento version of the analysed project.
       placeholder: PHP 8.3.14, Git 2.43, Magento 2.4.7-p4
   - type: dropdown
     id: vendor

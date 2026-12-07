@@ -17,6 +17,7 @@ use QaImpact\Cli\Command\MagentoBindingsCommand;
 use QaImpact\Cli\Command\MagentoEntryPointsCommand;
 use QaImpact\Cli\Command\MagentoModulesCommand;
 use QaImpact\Cli\Command\ReportRenderCommand;
+use QaImpact\Cli\Command\ReproInitCommand;
 use QaImpact\Cli\Command\ScenariosValidateCommand;
 use QaImpact\Cli\Command\SymbolsChangedCommand;
 use QaImpact\Cli\Command\SymbolsFileCommand;
@@ -64,6 +65,7 @@ final class Application extends ConsoleApplication
             new MagentoEntryPointsCommand($loader),
             new ScenariosValidateCommand($loader),
             new ReportRenderCommand(),
+            new ReproInitCommand(),
         ]);
     }
 

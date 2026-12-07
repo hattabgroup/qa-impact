@@ -34,7 +34,7 @@ composer install
 bin/qa-impact --version      # QA Impact 0.1.0-dev
 ```
 
-To run it in GitLab CI, see [docs/ci.md](docs/ci.md).
+[docs/install.md](docs/install.md) has the details: the index cache, upgrading and troubleshooting. To run it in GitLab CI, see [docs/ci.md](docs/ci.md).
 
 Install QA Impact **standalone**, not as a `require-dev` dependency of the project you analyse. The tool reads the target repository from `--repo`:
 
@@ -54,6 +54,8 @@ bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 -
 bin/qa-impact analyze --repo=/path/to/your/project --deployed --environment=dev --state-file=/var/lib/qa-impact/dev --head=<deployed commit> --out=qa-impact-out
 bin/qa-impact scenarios:validate --repo=/path/to/your/project qa/checkout.yml
 bin/qa-impact report:render qa-impact-out/qa-impact.json
+bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 --debug-bundle   # a zip to attach to an issue
+bin/qa-impact repro:init /tmp/repro                                                          # a small repository to reproduce a wrong result
 ```
 
 `analyze` writes `qa-impact-out/qa-impact.json` (schema [v1](resources/schema/qa-impact-result.v1.json)) and `qa-impact-out/qa-impact.md`, a checklist for QA:
@@ -93,7 +95,7 @@ make check-all        # 8.3, 8.4 and 8.5
 
 ## Contributing
 
-Contributions are welcome: bug reports, reports of wrong results, fixes, and support for more Magento features and frameworks. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Report a wrong result with the [inaccurate finding](https://github.com/hattabgroup/qa-impact/issues/new?template=inaccurate-finding.yml) form, and security problems as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions are welcome: bug reports, reports of wrong results, fixes, and support for more Magento features and frameworks. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Report a wrong result with the [inaccurate finding](https://github.com/hattabgroup/qa-impact/issues/new?template=inaccurate-finding.yml) form ([how](docs/reporting-inaccurate-findings.md)), and security problems as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
