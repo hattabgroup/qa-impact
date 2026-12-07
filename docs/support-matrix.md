@@ -14,7 +14,7 @@ Evidence strengths:
 | PHP 8.3, 8.4, 8.5 | Tested in CI (`make check-all`) |
 | PHP 8.6 | Provisional until it is GA and green in CI |
 | PHP syntax understood | Up to PHP 8.5 (nikic/php-parser 5.x) |
-| Extensions | `dom`, `libxml`, `pdo_sqlite` |
+| Extensions | `dom`, `libxml`, `pdo_sqlite`; `phar` for `--debug-bundle` |
 
 The tool's runtime PHP does not depend on the target project's PHP version, because the tool parses code and never executes it.
 

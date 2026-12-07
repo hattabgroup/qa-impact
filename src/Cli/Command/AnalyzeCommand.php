@@ -14,6 +14,7 @@ use QaImpact\Git\ChangeDetector;
 use QaImpact\Git\GitRunner;
 use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
+use QaImpact\Report\DebugBundle;
 use QaImpact\Report\MarkdownRenderer;
 use QaImpact\Result\JsonWriter;
 use QaImpact\Scenario\CatalogLoader;
@@ -35,7 +36,9 @@ final class AnalyzeCommand extends ComparisonCommand
             ->addOption('lock-timeout', null, InputOption::VALUE_REQUIRED, 'Seconds to wait for another process writing the index', (string) IndexService::DEFAULT_LOCK_TIMEOUT)
             ->addOption('deployed', null, InputOption::VALUE_NONE, 'Deployment mode: compare the previously deployed revision (--state-file, else --base) with --head, split by merge request')
             ->addOption('state-file', null, InputOption::VALUE_REQUIRED, 'Deployment mode: file holding the last deployed commit; read for the base, rewritten with --head once the report is written')
-            ->addOption('environment', null, InputOption::VALUE_REQUIRED, 'Deployment mode: the environment name shown in the report, e.g. dev');
+            ->addOption('environment', null, InputOption::VALUE_REQUIRED, 'Deployment mode: the environment name shown in the report, e.g. dev')
+            ->addOption('debug-bundle', null, InputOption::VALUE_OPTIONAL, 'Also write a zip to attach to a report of an inaccurate finding (default: ' . DebugBundle::DEFAULT_FILE . ' in --out, else in the current directory)', false)
+            ->addOption('include-sources', null, InputOption::VALUE_NONE, 'Debug bundle: also include the changed files and the files the evidence cites (your code: check you may share it)');
         $this->getDefinition()->getOption('format')->setDefault('markdown');
         $this->setHelp(<<<'HELP'
             Maps the change to PHP symbols and configuration, then traces backwards through the index
@@ -58,6 +61,10 @@ final class AnalyzeCommand extends ComparisonCommand
 
             Without --out, the report is printed (--format=markdown, the default, or json).
             Exit code 3: the result is partial (see "partial_reasons"); the files are still written.
+
+            A finding looks wrong? --debug-bundle also writes a zip with the result, the resolved
+            configuration and the versions of QA Impact, PHP and Git, to attach to an issue
+            (--include-sources adds the files involved). See docs/reporting-inaccurate-findings.md.
             HELP);
     }
 
@@ -84,6 +91,10 @@ final class AnalyzeCommand extends ComparisonCommand
         if (!$deployed && (null !== $stateFile || null !== $environment)) {
             throw new InvalidInputException('--state-file and --environment are only used with --deployed.');
         }
+        $bundle = $this->bundleFile($input);
+        if (null === $bundle && true === $input->getOption('include-sources')) {
+            throw new InvalidInputException('--include-sources is only used with --debug-bundle.');
+        }
         $changes = $deployed ? $this->deployedChanges($input, $config, $stateFile) : $this->detectChanges($input, $config);
         $depth = $config->get('analysis.max_depth');
         $fanout = $config->get('analysis.max_fanout');
@@ -94,6 +105,9 @@ final class AnalyzeCommand extends ComparisonCommand
             $result = $result->withDeployment(new Deployment($environment, (new MrAttribution(new GitRunner($config->repository->root)))->attribute($changes)));
         }
         $exit = $result->isPartial() ? ExitCode::Partial->value : ExitCode::Complete->value;
+        if (null !== $bundle) {
+            $this->writeBundle($bundle, JsonWriter::encode($result), $config, $input, $output);
+        }
 
         $out = $this->stringOption($input, 'out');
         if (null !== $out) {
@@ -128,6 +142,34 @@ final class AnalyzeCommand extends ComparisonCommand
         $this->recordDeployment($stateFile, $changes, $output);
 
         return $exit;
+    }
+
+    /** The debug bundle's path: the --debug-bundle value, else the default name in --out or the current directory. */
+    private function bundleFile(InputInterface $input): ?string
+    {
+        $value = $input->getOption('debug-bundle');
+        if (false === $value) {
+            return null;
+        }
+        if (\is_string($value) && '' !== $value) {
+            return $value;
+        }
+
+        return rtrim($this->stringOption($input, 'out') ?? '.', '/') . '/' . DebugBundle::DEFAULT_FILE;
+    }
+
+    private function writeBundle(string $file, string $json, Config $config, InputInterface $input, OutputInterface $output): void
+    {
+        $sources = true === $input->getOption('include-sources');
+        $command = array_values(array_map(strval(...), \is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : []));
+        $written = DebugBundle::write($file, $json, $config, $command, $sources);
+        // stderr: stdout may be the JSON or Markdown report itself.
+        $output = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $output->writeln(OutputFormatter::escape(\sprintf(
+            'Wrote debug bundle %s (%s). Check it before you share it.',
+            $file,
+            $sources ? $written['sources'] . ' source file(s)' : 'no source files; add them with --include-sources',
+        )));
     }
 
     /**
