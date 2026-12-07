@@ -1,0 +1,484 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "0.1.0-dev",
+        "adapters": {
+            "magento": "4"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "0c8df1108e487b8ec035324358d06b3c926abc50"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "44b6088ba0da659487c2b6c01e35d2c98304cf4d"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "2cd95d894cf0869b86dd77bde76d54318b599dfd"
+        },
+        "catalogs": [
+            {
+                "path": "qa/cart.yml",
+                "sha256": "f502683a204770182617f53702e98c5f17f70fac71b791640b4d6c8cc5bfffe0",
+                "scenarios": 1
+            }
+        ],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 1,
+        "visited_states": 6,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 1,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 1,
+        "scenarios_matched": 1,
+        "uncovered_entry_points": 3,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Pricing/Model/PriceCalculator.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_Pricing"
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+            "base": {
+                "rev": "0c8df1108e487b8ec035324358d06b3c926abc50",
+                "path": "app/code/Acme/Pricing/Model/PriceCalculator.php",
+                "start_line": 9,
+                "end_line": 13
+            },
+            "head": {
+                "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                "path": "app/code/Acme/Pricing/Model/PriceCalculator.php",
+                "start_line": 9,
+                "end_line": 15
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                "path": "app/code/Acme/Pricing/Model/PriceCalculator.php",
+                "start_line": 9,
+                "end_line": 15
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:cron:acme_sales_reprice",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Sales\\Cron\\Reprice::execute()",
+            "module": "Acme_Sales",
+            "declared_at": {
+                "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                "path": "app/code/Acme/Sales/etc/crontab.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:acme_sales_reprice",
+                            "to": "Acme\\Sales\\Cron\\Reprice::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Sales/etc/crontab.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Sales\\Cron\\Reprice::execute()",
+                            "to": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $calculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Sales/Cron/Reprice.php",
+                            "line": 15
+                        },
+                        {
+                            "from": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "to": "Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Pricing\\Api\\PriceCalculatorInterface → Acme\\Pricing\\Model\\PriceCalculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Pricing/etc/di.xml",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:http:frontend:acme_cart/index/add",
+            "kind": "http",
+            "area": "frontend",
+            "target": "Acme\\Cart\\Controller\\Index\\Add::execute()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                "path": "app/code/Acme/Cart/Controller/Index/Add.php",
+                "start_line": 7,
+                "end_line": 7
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:http:frontend:acme_cart/index/add",
+                            "to": "Acme\\Cart\\Controller\\Index\\Add::execute()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "route acme_cart (app/code/Acme/Cart/etc/frontend/routes.xml:4) + controller naming convention",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/Controller/Index/Add.php",
+                            "line": 7
+                        },
+                        {
+                            "from": "Acme\\Cart\\Controller\\Index\\Add::execute()",
+                            "to": "Acme\\Cart\\Model\\CartItemManagement::add()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $items",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/Controller/Index/Add.php",
+                            "line": 15
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\CartItemManagement::add()",
+                            "to": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $calculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/Model/CartItemManagement.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "to": "Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Pricing\\Api\\PriceCalculatorInterface → Acme\\Pricing\\Model\\PriceCalculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Pricing/etc/di.xml",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:POST:/V1/acme/cart/items",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\CartItemManagement::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\CartItemManagement",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\CartItemManagement::add()",
+                            "to": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $calculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/Model/CartItemManagement.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "to": "Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Pricing\\Api\\PriceCalculatorInterface → Acme\\Pricing\\Model\\PriceCalculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Pricing/etc/di.xml",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "kind": "soap",
+            "area": "webapi_soap",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\CartItemManagement::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\CartItemManagement",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\CartItemManagement::add()",
+                            "to": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $calculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Cart/Model/CartItemManagement.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()",
+                            "to": "Acme\\Pricing\\Model\\PriceCalculator::calculate()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Pricing\\Api\\PriceCalculatorInterface → Acme\\Pricing\\Model\\PriceCalculator",
+                            "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                            "path": "app/code/Acme/Pricing/etc/di.xml",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [
+        {
+            "id": "scn:CART-001",
+            "scenario": "CART-001",
+            "title": "A customer adds a product to the cart through the API",
+            "owner": "team-cart",
+            "priority": "critical",
+            "strength": "inferred",
+            "matched_by": [
+                {
+                    "selector": "rest: POST /V1/acme/cart/items",
+                    "finding": "ep:rest:POST:/V1/acme/cart/items",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head"
+                }
+            ],
+            "steps": ["Call POST /V1/acme/cart/items with the SKU of a simple product","Read the cart"],
+            "expected": [
+                {
+                    "outcome": "The cart has the product at its calculated price",
+                    "source": {
+                        "type": "qa-lead",
+                        "ref": "acme-shop example"
+                    }
+                }
+            ],
+            "tests": [],
+            "catalog": {
+                "path": "qa/cart.yml",
+                "line": 3
+            }
+        }
+    ],
+    "uncovered_entry_points": ["ep:cron:acme_sales_reprice","ep:http:frontend:acme_cart/index/add","ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add"],
+    "questions": [
+        {
+            "id": "q:ep:cron:acme_sales_reprice",
+            "entry_point": "ep:cron:acme_sales_reprice",
+            "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+            "text": "`PriceCalculator::calculate()` changed (body changed, `app/code/Acme/Pricing/Model/PriceCalculator.php:9`) and cron `acme_sales_reprice` reaches it in 3 hop(s), inferred evidence, through its handler `Reprice::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:http:frontend:acme_cart/index/add",
+            "entry_point": "ep:http:frontend:acme_cart/index/add",
+            "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+            "text": "`PriceCalculator::calculate()` changed (body changed, `app/code/Acme/Pricing/Model/PriceCalculator.php:9`) and HTTP `frontend acme_cart/index/add` reaches it in 4 hop(s), inferred evidence, through its handler `Add::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "entry_point": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "seed": "sym:Acme\\Pricing\\Model\\PriceCalculator::calculate()@head",
+            "text": "`PriceCalculator::calculate()` changed (body changed, `app/code/Acme/Pricing/Model/PriceCalculator.php:9`) and SOAP `Acme\\Cart\\Api\\CartItemManagementInterface::add` reaches it in 4 hop(s), inferred evidence, through its handler `CartItemManagementInterface::add()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "Acme_Pricing",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached"]
+        },
+        {
+            "name": "Acme_Sales",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [
+        {
+            "member": "calculate",
+            "side": "head",
+            "traced_methods": ["Acme\\Pricing\\Api\\PriceCalculatorInterface::calculate()","Acme\\Pricing\\Model\\PriceCalculator::calculate()"],
+            "sites": 1,
+            "sample": [
+                {
+                    "symbol": "Acme\\Cart\\Model\\Notifier::priceChanged()",
+                    "expression": "$calculator->calculate($sku, 1)",
+                    "reason": "unknown_receiver_type",
+                    "location": {
+                        "rev": "44b6088ba0da659487c2b6c01e35d2c98304cf4d",
+                        "path": "app/code/Acme/Cart/Model/Notifier.php",
+                        "start_line": 10,
+                        "end_line": 10
+                    }
+                }
+            ]
+        }
+    ],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-12T09:00:00Z"
+    }
+}
