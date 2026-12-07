@@ -22,9 +22,9 @@
 ```
 docker run --rm -it php:8.4-cli bash
 apt-get update && apt-get install -y git unzip && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
-composer create-project <vendor>/qa-impact /opt/qa-impact 0.1.0 --no-dev
+composer create-project hattabgroup/qa-impact /opt/qa-impact 0.1.0 --no-dev
 /opt/qa-impact/bin/qa-impact --version                        # → QA Impact 0.1.0
-git clone https://<host>/qa-impact-example-acme /tmp/acme
+git clone https://github.com/hattabgroup/qa-impact-example-acme /tmp/acme
 /opt/qa-impact/bin/qa-impact analyze --repo=/tmp/acme --base=v1 --head=v2 --out=/tmp/out ; echo $?   # → 0
 diff <(jq -S 'del(.run, .tool)' /tmp/out/qa-impact.json) <(jq -S 'del(.run, .tool)' /tmp/acme/expected/qa-impact.json)  # → no output
 ```
@@ -49,10 +49,12 @@ Maintainers turn accepted reports into a fixture under `tests/Fixtures/`.
 | ID | State |
 |---|---|
 | 10.1 | Done: `LICENSE` (MIT), and the `licenses` job in `.github/workflows/ci.yml` |
-| 10.2 | Started: [examples/acme-shop/build.sh](../../examples/acme-shop/build.sh) builds the repository with the same SHAs every time; `expected/` holds the report, and `tests/Integration/Examples/AcmeShopExampleTest.php` keeps it in step with the tool. The published mirror `qa-impact-example-acme` remains. |
+| 10.2 | Done: [examples/acme-shop/build.sh](../../examples/acme-shop/build.sh) builds the repository with the same SHAs every time; `expected/` holds the report, and `tests/Integration/Examples/AcmeShopExampleTest.php` keeps it in step with the tool. Published as [hattabgroup/qa-impact-example-acme](https://github.com/hattabgroup/qa-impact-example-acme). |
 | 10.3 | Done (2026-12-07): checked against Adobe's system requirements (last updated 2026-10-13); PHP 8.6 added to CI after its release. Check again on the release date if Adobe has updated the page. |
 | 10.4 | Done: `CONTRIBUTING.md`, `CHANGELOG.md` and [docs/install.md](../install.md) |
 | 10.5 | Done: the issue form, [docs/reporting-inaccurate-findings.md](../reporting-inaccurate-findings.md), `analyze --debug-bundle` (with `--include-sources`) and `repro:init` |
-| 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`); Packagist and `v0.1.0` remain |
+| 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`). On [Packagist](https://packagist.org/packages/hattabgroup/qa-impact), updated automatically. `v0.1.0` remains. |
 
 The acceptance run's diff leaves out `tool` as well as `run`: `tool.version` changes with every release.
+
+**Dry run of the acceptance run (2026-12-07):** in a clean `php:8.4-cli` container, `composer create-project` of `dev-main` from Packagist, then `analyze` on a clone of the published example: exit 0, and no difference from `expected/qa-impact.json` (leaving out `run` and `tool`). It took about 30 seconds. The definition of done still needs an engineer outside the team to do it unaided, on `0.1.0`.
