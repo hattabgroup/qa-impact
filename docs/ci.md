@@ -66,7 +66,7 @@ Notes:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `QA_IMPACT_IMAGE` | `qa-impact:0.1` | The image. On a shell runner it is used only when `qa-impact` is not installed. |
+| `QA_IMPACT_IMAGE` | `ghcr.io/hattabgroup/qa-impact:0.1` | The image. On a shell runner it is used only when `qa-impact` is not installed. |
 | `QA_IMPACT_OUT` | `qa-impact-out` | Report directory in the project directory: the job artifact |
 | `QA_IMPACT_CACHE_DIR` | `$HOME/.cache/qa-impact/<project>` | The index. On a shell runner, `$HOME` is kept between jobs, so the index stays warm. |
 | `QA_IMPACT_SCENARIOS_CATALOGS` | none | Scenario catalogs, comma-separated, relative to the project directory ([docs/scenarios.md](scenarios.md)) |

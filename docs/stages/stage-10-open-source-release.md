@@ -1,6 +1,6 @@
 # Stage 10: Open-source release
 
-**Status:** In progress (see [Progress](#progress-2026-12-07))  
+**Status:** In progress: 0.1.0 is prepared (see [Progress](#progress-2026-12-07)); the acceptance run by an engineer outside the team remains  
 [← Stage 9](stage-09-validation.md) · [Plan overview](README.md)
 
 **Objective.** An external engineer can install the tool, run it on public synthetic data, and report inaccuracies with a minimal reproducer.
@@ -53,7 +53,7 @@ Maintainers turn accepted reports into a fixture under `tests/Fixtures/`.
 | 10.3 | Done (2026-12-07): checked against Adobe's system requirements (last updated 2026-10-13); PHP 8.6 added to CI after its release. Check again on the release date if Adobe has updated the page. |
 | 10.4 | Done: `CONTRIBUTING.md`, `CHANGELOG.md` and [docs/install.md](../install.md) |
 | 10.5 | Done: the issue form, [docs/reporting-inaccurate-findings.md](../reporting-inaccurate-findings.md), `analyze --debug-bundle` (with `--include-sources`) and `repro:init` |
-| 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`). On [Packagist](https://packagist.org/packages/hattabgroup/qa-impact), updated automatically. `v0.1.0` remains. |
+| 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`). On [Packagist](https://packagist.org/packages/hattabgroup/qa-impact), updated automatically. `v0.1.0`: `VERSION` and the changelog section are set; the tag remains. |
 
 The acceptance run's diff leaves out `tool` as well as `run`: `tool.version` changes with every release.
 

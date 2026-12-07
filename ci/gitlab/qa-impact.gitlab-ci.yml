@@ -19,7 +19,7 @@
 # (GitLab retries the job) · 1 bug.
 
 variables:
-  QA_IMPACT_IMAGE: "qa-impact:0.1"   # your registry's copy of docker/Dockerfile
+  QA_IMPACT_IMAGE: "ghcr.io/hattabgroup/qa-impact:0.1"   # or your registry's copy (docs/ci.md)
   QA_IMPACT_OUT: "qa-impact-out"     # report directory, relative to the project directory
   # Optional; empty means the default named in .qa-impact's script:
   QA_IMPACT_CACHE_DIR: ""            # index cache (default: $HOME/.cache/qa-impact/<project>, kept between jobs on a shell runner)
