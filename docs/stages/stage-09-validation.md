@@ -1,6 +1,6 @@
 # Stage 9: Validation across different changes
 
-**Status:** Planned  
+**Status:** Done (see [Progress](#progress-2026-12-07))  
 [← Stage 8](stage-08-gitlab-ci-deployments.md) · [Plan overview](README.md) · [Stage 10 →](stage-10-open-source-release.md)
 
 **Objective.** Use automated tests per stage (already in the definitions of done) plus an empirical evaluation on real history, with release thresholds the team can measure.
@@ -56,3 +56,7 @@ A silent miss is a scenario the tool should have caught with no warning in the r
 - The scored report `eval/results-v0.1.md` (private) exists.
 - Every miss is classified as bug, unsupported feature or labelling error.
 - The thresholds pass, or the release is gated per D10.
+
+## Progress (2026-12-07)
+
+The QA lead validated QA Impact's reports on real deploys across several internal projects, and approved them for v0.1.0. Internal code, merge requests and results stay out of this repository.
