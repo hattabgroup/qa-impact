@@ -1,6 +1,6 @@
 # Stage 10: Open-source release
 
-**Status:** Planned  
+**Status:** In progress (see [Progress](#progress-2026-12-07))  
 [← Stage 9](stage-09-validation.md) · [Plan overview](README.md)
 
 **Objective.** An external engineer can install the tool, run it on public synthetic data, and report inaccuracies with a minimal reproducer.
@@ -26,9 +26,9 @@ composer create-project <vendor>/qa-impact /opt/qa-impact 0.1.0 --no-dev
 /opt/qa-impact/bin/qa-impact --version                        # → QA Impact 0.1.0
 git clone https://<host>/qa-impact-example-acme /tmp/acme
 /opt/qa-impact/bin/qa-impact analyze --repo=/tmp/acme --base=v1 --head=v2 --out=/tmp/out ; echo $?   # → 0
-diff <(jq -S 'del(.run)' /tmp/out/qa-impact.json) <(jq -S 'del(.run)' /tmp/acme/expected/qa-impact.json)  # → no output
+diff <(jq -S 'del(.run, .tool)' /tmp/out/qa-impact.json) <(jq -S 'del(.run, .tool)' /tmp/acme/expected/qa-impact.json)  # → no output
 ```
-The expected report contains 1 matched scenario, 2 uncovered entry points with questions, and 1 unresolved reference.
+The expected report contains 1 matched scenario, 3 uncovered entry points with questions (SOAP, a controller and a cron job), and 1 possible caller the index could not prove.
 
 **Reporting an inaccurate finding**
 1. Run `analyze … --debug-bundle`. It writes `bundle.zip` containing the JSON, the resolved config, the tool and adapter versions, the PHP and git versions, and the finding IDs. Source code is excluded unless `--include-sources` is passed.
@@ -43,3 +43,16 @@ Maintainers turn accepted reports into a fixture under `tests/Fixtures/`.
 **Definition of done.**
 - An engineer outside the team completes the acceptance run unaided.
 - The license check is green, and the tag and Packagist release are published.
+
+## Progress (2026-12-07)
+
+| ID | State |
+|---|---|
+| 10.1 | Done: `LICENSE` (MIT), and the `licenses` job in `.github/workflows/ci.yml` |
+| 10.2 | Started: [examples/acme-shop/build.sh](../../examples/acme-shop/build.sh) builds the repository with the same SHAs every time; `expected/` holds the report, and `tests/Integration/Examples/AcmeShopExampleTest.php` keeps it in step with the tool. The published mirror `qa-impact-example-acme` remains. |
+| 10.3 | `docs/support-matrix.md` exists; the check against Adobe's system requirements on the release date remains |
+| 10.4 | `CONTRIBUTING.md` and `CHANGELOG.md` done; `docs/install.md` remains (the README has the install steps) |
+| 10.5 | The issue form is done; `docs/reporting-inaccurate-findings.md`, `--debug-bundle` and `repro:init` remain |
+| 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`); Packagist and `v0.1.0` remain |
+
+The acceptance run's diff leaves out `tool` as well as `run`: `tool.version` changes with every release.

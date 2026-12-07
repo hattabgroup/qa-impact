@@ -1,6 +1,6 @@
 # Stage 8: GitLab CI and the deployed revision
 
-**Status:** In progress: the tool side is done; the first run on the GitLab server is pending (see [Progress](#progress-2026-11-27))  
+**Status:** In progress: the deployed job runs on the internal projects (see [Progress, 2026-12-07](#progress-2026-12-07)); the QA lead's attribution check and 8.5 remain  
 [← Stage 7](stage-07-qa-scenarios-reports.md) · [Plan overview](README.md) · [Stage 9 →](stage-09-validation.md)
 
 **Objective.**
@@ -110,10 +110,30 @@ The internal projects already deploy from GitLab CI: a push to the deployed bran
 - Last three deliveries on `dev`: two merge requests (one changed only style sheets, listed under "check by hand"; one reached `default (every page)`) and one direct push of `composer.json`/`composer.lock`.
 - A shell-runner simulation of the template on a fresh clone with the `docker run` fallback: the installed Magento's `vendor/` was linked and `config.php` copied. The deployed job exited 3, a rerun found nothing new (exit 0), and the MR job matched the local report (7 entry points, 4 scenarios).
 
+## Progress (2026-12-07)
+
+### What runs on the internal projects
+
+The first real runs used a simpler setup than the template in `ci/gitlab/`. Each project already had a deploy job that calls one shared deploy script on the dev server, through a **shell runner** on that server. QA Impact follows the same pattern, so a new QA Impact version is one change on the server instead of one per project:
+
+- **The deploy script** ends with one line that writes the site's folder to `deploy.env` in the job directory (`SITE_DIR=$PWD`). The deploy job keeps it as a `dotenv` report, so the next job gets `$SITE_DIR`.
+- **A `qa-impact` job** in a `qa-impact` stage, with `needs: [deploy-dev]` and the same runner tag, runs one command: a QA Impact script on the server. It keeps `qa-impact-out/` as an artifact.
+- **The QA Impact script** holds the image version (`ghcr.io/hattabgroup/qa-impact`). It analyses the deployed site in place, read only: `analyze --deployed --base=$CI_COMMIT_BEFORE_SHA` (or `HEAD~1` when that commit isn't in the site's history, as on a branch's first push) `--head=<the site's HEAD>`. The site's own `vendor/` and `app/etc/config.php` match the deployed commit, so `QA_IMPACT_MAGENTO_ROOT` isn't needed. The index cache is kept in the runner user's home directory.
+- **Exit code 3 is handled in the script**, which exits 0 and prints a note. The shell runner reported the script's exit code 3 as 1, so `allow_failure: exit_codes: [3]` didn't match and partial results showed as failed jobs.
+
+**What we learned on the way:**
+- The runner type is a shell runner, running as its own user (not `gitlab-runner`). Manual checks on the server must run as that user.
+- `cd ""` succeeds in bash, so an empty `SITE_DIR` failed later with a confusing `docker` error. The script now stops at once with a clear message (`${SITE_DIR:?…}`).
+- The first run on a project takes about 7.5 minutes, because it builds the index for the whole site, `vendor/` included. That is inside the cold threshold in Stage 9 (15 minutes), and later runs use the cache.
+
+**Not used, compared with the plan:**
+- **No `--state-file`.** The base is the pushed range (`CI_COMMIT_BEFORE_SHA`). If a deploy pipeline fails, the next report doesn't cover the failed push's commits. Adding `--state-file` to the script fixes that.
+- **No MR or warm jobs.** The template's jobs remain for projects that want them ([docs/ci.md](../ci.md)).
+- **No GitLab registry.** The public image on ghcr.io is used.
+
 ### Remaining for the definition of done
 
-- Push the image to the GitLab registry, and include the template in a project with its runner tags and deploy job.
-- Confirm the runner type on the dev servers, and set `QA_IMPACT_MAGENTO_ROOT` if it is a shell runner.
-- First real runs of the MR, warm and deployed jobs.
+- Add the job to the other projects: the `deploy.env` artifact on the deploy job, the `qa-impact` stage and job.
 - The QA lead checks the attribution of a deploy with 3 or more merge requests.
 - 8.5: compare a local reproduction byte for byte with a real CI artifact, and keep that artifact as a test fixture.
+- Optional: `--state-file` in the server script (above), and the server-script setup as a recipe in [docs/ci.md](../ci.md).
