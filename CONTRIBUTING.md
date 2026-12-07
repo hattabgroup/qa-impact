@@ -26,7 +26,7 @@ git clone https://github.com/<you>/qa-impact.git
 cd qa-impact
 make install          # composer install on PHP 8.3
 make check            # php-cs-fixer, PHPStan (level 8) and PHPUnit on PHP 8.3
-make check-all        # the same on PHP 8.3, 8.4 and 8.5, as CI does
+make check-all        # the same on PHP 8.3, 8.4, 8.5 and 8.6, as CI does
 make cs-fix           # fix the code style
 ```
 
@@ -53,7 +53,7 @@ With PHP 8.3 or newer installed locally (with `dom`, `libxml` and `pdo_sqlite`),
 2. Keep each pull request to one topic. Smaller pull requests are reviewed faster.
 3. Add or update tests, and the docs the change affects.
 4. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for any change users will notice.
-5. Make sure `make check-all` passes. CI runs the same checks on PHP 8.3, 8.4 and 8.5.
+5. Make sure `make check-all` passes. CI runs the same checks on PHP 8.3, 8.4, 8.5 and 8.6.
 6. Fill in the pull request template.
 
 A maintainer reviews every pull request. At least one approval and green CI are needed to merge.

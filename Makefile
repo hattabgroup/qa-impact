@@ -1,9 +1,9 @@
 # Runs the tool's own checks inside a PHP container, so the host PHP version does not matter.
 #   make install            # composer install with PHP 8.3 (the supported floor)
 #   make check PHP=8.5      # cs + phpstan + phpunit on PHP 8.5
-#   make check-all          # the full supported matrix: 8.3, 8.4, 8.5
+#   make check-all          # the full supported matrix: 8.3, 8.4, 8.5, 8.6
 PHP     ?= 8.3
-PHP_MATRIX := 8.3 8.4 8.5
+PHP_MATRIX := 8.3 8.4 8.5 8.6
 IMAGE   := qa-impact-dev:$(PHP)
 RUN     := docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR)":/app -w /app $(IMAGE)
 

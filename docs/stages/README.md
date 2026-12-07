@@ -47,7 +47,7 @@ Also see the [Post-v0.1 backlog](backlog-post-v0.1.md), the [Open decisions](ope
 | An internal Magento project in the workspace | Magento **2.4.7-p4** application with custom vendors in `app/code`. This is an **analyzed application**, not the tool. | Candidate private target for the Stage 9 evaluation. Never use its code, names or data in public fixtures. |
 | Host CLI | PHP **8.3.6**, git present; `pdo_sqlite` installed, `dom` missing | Meets the 8.3 floor (D2, resolved). The index needs `pdo_sqlite` (Stage 4) and the Magento adapter needs `dom` (Stage 5): install `php8.3-sqlite3` and `php8.3-xml`, or use the Docker images. |
 
-**Facts to re-verify before the support matrix is published** (task 10.3):
+**Facts to re-verify before the support matrix is published** (task 10.3). Checked on 2026-12-07; the results are in the [support matrix](../support-matrix.md#target-magento-versions): Adobe lists PHP 8.5 only for 2.4.9, PHP 8.6 was released on 2026-11-19 and is now tested, and nikic/php-parser 5.9 added PHP 8.6 syntax.
 - Secondary sources disagree on Magento 2.4.9 PHP support. All agree that 2.4.9 adds PHP 8.5. Some say 8.4 is supported, and others say it is allowed only for upgrades. Adobe's official system-requirements page is the source of truth.
 - PHP 8.6 is treated as **provisional** until it is GA and green in CI.
 - nikic/php-parser 5.7 lists PHP 8.5 syntax: the pipe operator, the `(void)` cast and `clone` with arguments.

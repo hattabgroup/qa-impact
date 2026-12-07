@@ -50,7 +50,7 @@ Maintainers turn accepted reports into a fixture under `tests/Fixtures/`.
 |---|---|
 | 10.1 | Done: `LICENSE` (MIT), and the `licenses` job in `.github/workflows/ci.yml` |
 | 10.2 | Started: [examples/acme-shop/build.sh](../../examples/acme-shop/build.sh) builds the repository with the same SHAs every time; `expected/` holds the report, and `tests/Integration/Examples/AcmeShopExampleTest.php` keeps it in step with the tool. The published mirror `qa-impact-example-acme` remains. |
-| 10.3 | `docs/support-matrix.md` exists; the check against Adobe's system requirements on the release date remains |
+| 10.3 | Done (2026-12-07): checked against Adobe's system requirements (last updated 2026-10-13); PHP 8.6 added to CI after its release. Check again on the release date if Adobe has updated the page. |
 | 10.4 | Done: `CONTRIBUTING.md`, `CHANGELOG.md` and [docs/install.md](../install.md) |
 | 10.5 | Done: the issue form, [docs/reporting-inaccurate-findings.md](../reporting-inaccurate-findings.md), `analyze --debug-bundle` (with `--include-sources`) and `repro:init` |
 | 10.6 | The release workflow publishes the image and the GitHub release (`v0.1.0-beta.1`); Packagist and `v0.1.0` remain |

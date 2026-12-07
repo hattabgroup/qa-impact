@@ -17,6 +17,8 @@ The analysis must:
 
 Use **nikic/php-parser ^5.7**, currently 5.9.0, configured with `ParserFactory::createForNewestSupportedVersion()`, which is PHP 8.5 syntax.
 
+_Update (2026-12-07): now ^5.10. 5.9 added PHP 8.6 syntax (partial function application), so the newest grammar is PHP 8.6._
+
 - **License:** BSD-3-Clause, compatible with the tool's MIT license.
 - **Syntax:** 5.7+ parses PHP 8.5 syntax: the pipe operator, `(void)` casts and `clone` with arguments. Parsing with the newest grammar also accepts older code. Only reserved words that became keywords could in theory conflict, and none occurred in the spike below.
 - **Robustness:** `ErrorHandler\Collecting` reports syntax errors without exceptions. Files with errors are reported as `parse_error`, and their partial ASTs are **not** used.
