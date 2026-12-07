@@ -1,6 +1,6 @@
 # Stage 8: GitLab CI and the deployed revision
 
-**Status:** In progress: the deployed job runs on the internal projects (see [Progress, 2026-12-07](#progress-2026-12-07)); the QA lead's attribution check and 8.5 remain  
+**Status:** Done (see [Progress, 2026-12-07](#progress-2026-12-07))  
 [← Stage 7](stage-07-qa-scenarios-reports.md) · [Plan overview](README.md) · [Stage 9 →](stage-09-validation.md)
 
 **Objective.**
@@ -131,9 +131,13 @@ The first real runs used a simpler setup than the template in `ci/gitlab/`. Each
 - **No MR or warm jobs.** The template's jobs remain for projects that want them ([docs/ci.md](../ci.md)).
 - **No GitLab registry.** The public image on ghcr.io is used.
 
-### Remaining for the definition of done
+### Rolled out and checked
 
-- Add the job to the other projects: the `deploy.env` artifact on the deploy job, the `qa-impact` stage and job.
-- The QA lead checks the attribution of a deploy with 3 or more merge requests.
-- 8.5: compare a local reproduction byte for byte with a real CI artifact, and keep that artifact as a test fixture.
-- Optional: `--state-file` in the server script (above), and the server-script setup as a recipe in [docs/ci.md](../ci.md).
+- The job runs on several internal projects.
+- The QA lead reviewed their deploy reports, including deploys with several merge requests, and confirmed the attribution and the checklists.
+- 8.5: a real CI report was run again on the server with the same image and commits, and matched the artifact (leaving out `run`). The internal projects' reports can't be public fixtures, so the public fixture for "same input, same report" is the acme-shop example and its test ([examples/acme-shop](../../examples/acme-shop/README.md)).
+
+### Later (optional)
+
+- `--state-file` in the server script, so a failed deploy's commits appear in the next report (above).
+- The server-script setup as a recipe in [docs/ci.md](../ci.md).
