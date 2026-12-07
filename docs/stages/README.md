@@ -30,7 +30,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 7 | QA scenario mapping and reports | [stage-07-qa-scenarios-reports.md](stage-07-qa-scenarios-reports.md) | Done (milestone M3 awaits the QA pilot catalog) |
 | 8 | GitLab CI and the deployed revision | [stage-08-gitlab-ci-deployments.md](stage-08-gitlab-ci-deployments.md) | Done |
 | 9 | Validation across different changes | [stage-09-validation.md](stage-09-validation.md) | Done |
-| 10 | Open-source release | [stage-10-open-source-release.md](stage-10-open-source-release.md) | In progress (published as 0.1.0-beta.1; the example, install docs, debug bundle and 0.1.0 remain) |
+| 10 | Open-source release | [stage-10-open-source-release.md](stage-10-open-source-release.md) | In progress (0.1.0 prepared; the outside acceptance run remains) |
 
 Also see the [Post-v0.1 backlog](backlog-post-v0.1.md), the [Open decisions](open-decisions.md) and the [Support matrix](../support-matrix.md).
 

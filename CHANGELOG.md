@@ -6,17 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+The first stable release. QA Impact turns a Git change in a Magento 2 project into a regression checklist for QA, with evidence for every finding. It includes everything in [0.1.0-beta.1](https://github.com/hattabgroup/qa-impact/releases/tag/v0.1.0-beta.1), and has run in production GitLab CI since then.
+
+From this release on, the command-line options, the exit codes, the JSON result (schema v1) and the GitLab CI template change only in a new minor version (0.2.0), and such changes are listed here. Install it with `composer create-project hattabgroup/qa-impact`, or use `ghcr.io/hattabgroup/qa-impact:0.1.0`: see [docs/install.md](https://github.com/hattabgroup/qa-impact/blob/v0.1.0/docs/install.md).
+
 ### Added
 
 - `analyze --debug-bundle[=<file.zip>]`: a zip to attach to a report of an inaccurate finding, with the result, the report, the resolved configuration, and the versions of QA Impact, PHP, SQLite and Git. The repository path and the home folder are written as `<repo>` and `~`. `--include-sources` adds the files the change touched and the files the evidence cites.
 - `repro:init <dir>`: a small Magento-shaped repository with two commits, `base` and `head`, to reshape into a reproducer of an inaccurate finding.
 - `examples/acme-shop`: a synthetic project to try QA Impact on, with the expected report.
-- [docs/install.md](docs/install.md) and [docs/reporting-inaccurate-findings.md](docs/reporting-inaccurate-findings.md).
+- [docs/install.md](https://github.com/hattabgroup/qa-impact/blob/v0.1.0/docs/install.md) and [docs/reporting-inaccurate-findings.md](https://github.com/hattabgroup/qa-impact/blob/v0.1.0/docs/reporting-inaccurate-findings.md).
 
 ### Changed
 
 - PHP 8.6 is supported and tested, and its syntax is understood: partial function application, `f(?, 1)`, counts as a call to `f`. This needs nikic/php-parser 5.10, now the minimum.
-- The [support matrix](docs/support-matrix.md#target-magento-versions) lists the PHP versions Adobe supports for each Magento version, and which ones QA Impact has been validated on.
+- The [support matrix](https://github.com/hattabgroup/qa-impact/blob/v0.1.0/docs/support-matrix.md#target-magento-versions) lists the PHP versions Adobe supports for each Magento version, and which ones QA Impact has been validated on.
+- The GitLab CI template's default image is the published `ghcr.io/hattabgroup/qa-impact:0.1` instead of a local `qa-impact:0.1`.
 
 ## [0.1.0-beta.1] - 2026-12-02
 
@@ -35,5 +42,6 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0-beta.1...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0-beta.1...v0.1.0
 [0.1.0-beta.1]: https://github.com/hattabgroup/qa-impact/releases/tag/v0.1.0-beta.1
