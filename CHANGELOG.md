@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A report store and a dashboard, to keep every report and find it again by commit hash, commit message or merge request (see [docs/dashboard.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/dashboard.md)):
+  - `analyze --store=<dir> [--project=<name>]` also keeps the report, with the commit messages of its range. A store that can't be written only gives a warning.
+  - `reports:add` back-fills a store with saved `qa-impact.json` files. `reports:list` searches it.
+  - `qa-impact dashboard --store=<dir> [--listen=127.0.0.1:5555]` serves the store as a website. It only reads, has no login, and runs no script in the browser.
+  - The GitLab CI template's `QA_IMPACT_STORE` variable keeps every job's report in a store on the runner's machine.
+- `report:render --format=html`: the report as one HTML page that opens offline.
+- The Docker image exposes port 5555 for the dashboard.
+
+### Changed
+
+- New dependency: league/commonmark, to show the Markdown report as HTML.
+
 ## [0.1.0] - 2026-12-07
 
 The first stable release. QA Impact turns a Git change in a Magento 2 project into a regression checklist for QA, with evidence for every finding. It includes everything in [0.1.0-beta.1](https://github.com/hattabgroup/qa-impact/releases/tag/v0.1.0-beta.1), and has run in production GitLab CI since then.

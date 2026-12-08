@@ -28,6 +28,7 @@ variables:
   QA_IMPACT_ENVIRONMENT: "dev"       # deployed job: the environment name in the report
   QA_IMPACT_STATE_FILE: ""           # deployed job: last deployed commit (default: $HOME/.qa-impact/state/<project>/<branch>)
   QA_IMPACT_WARM_BRANCH: "$CI_DEFAULT_BRANCH"  # warm job: the branch whose index is kept up to date
+  QA_IMPACT_STORE: ""                # a report store on the runner's machine: every report is kept there for `qa-impact dashboard`
 
 .qa-impact:
   image: $QA_IMPACT_IMAGE
@@ -52,6 +53,12 @@ variables:
       SOURCE_DATE_EPOCH="$(git log -1 --format=%ct "$CI_COMMIT_SHA")"
       export SOURCE_DATE_EPOCH
       mkdir -p "$QA_IMPACT_CACHE_DIR" "$(dirname "$QA_IMPACT_STATE_FILE")" "$CI_PROJECT_DIR/$QA_IMPACT_OUT"
+      # analyze's extra options: keep the report in the report store, filed under the project.
+      qa_impact_store=()
+      if [ -n "$QA_IMPACT_STORE" ]; then
+        mkdir -p "$QA_IMPACT_STORE"
+        qa_impact_store=(--store="$QA_IMPACT_STORE" --project="$CI_PROJECT_PATH_SLUG")
+      fi
 
       # vendor/ and the enabled-module list are not in Git: borrow them from an installed Magento.
       if [ -n "$QA_IMPACT_MAGENTO_ROOT" ]; then
@@ -70,6 +77,7 @@ variables:
         # Shell runner without the tool: run the image with every path the job uses mounted at the same place.
         local mounts=(-v "$CI_PROJECT_DIR:$CI_PROJECT_DIR" -v "$QA_IMPACT_CACHE_DIR:$QA_IMPACT_CACHE_DIR" -v "$(dirname "$QA_IMPACT_STATE_FILE"):$(dirname "$QA_IMPACT_STATE_FILE")")
         if [ -n "$QA_IMPACT_MAGENTO_ROOT" ]; then mounts+=(-v "$QA_IMPACT_MAGENTO_ROOT:$QA_IMPACT_MAGENTO_ROOT:ro"); fi
+        if [ -n "$QA_IMPACT_STORE" ]; then mounts+=(-v "$QA_IMPACT_STORE:$QA_IMPACT_STORE"); fi
         docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e SOURCE_DATE_EPOCH -e QA_IMPACT_CACHE_DIR -e QA_IMPACT_SCENARIOS_CATALOGS \
           "${mounts[@]}" -w "$CI_PROJECT_DIR" "$QA_IMPACT_IMAGE" qa-impact "$@"
       }
@@ -98,7 +106,7 @@ variables:
     expose_as: "QA Impact"
     paths: [$QA_IMPACT_OUT/]
   script:
-    - qa_impact_run analyze --repo="$CI_PROJECT_DIR" --base="$CI_MERGE_REQUEST_DIFF_BASE_SHA" --head="$CI_COMMIT_SHA" --out="$CI_PROJECT_DIR/$QA_IMPACT_OUT"
+    - qa_impact_run analyze --repo="$CI_PROJECT_DIR" --base="$CI_MERGE_REQUEST_DIFF_BASE_SHA" --head="$CI_COMMIT_SHA" --out="$CI_PROJECT_DIR/$QA_IMPACT_OUT" "${qa_impact_store[@]}"
 
 # The default branch: keeps the index of its latest commit built, so merge request jobs start warm.
 .qa-impact-warm:
@@ -117,4 +125,4 @@ variables:
   extends: .qa-impact
   stage: .post
   script:
-    - qa_impact_run analyze --repo="$CI_PROJECT_DIR" --deployed --environment="$QA_IMPACT_ENVIRONMENT" --state-file="$QA_IMPACT_STATE_FILE" --base="$CI_COMMIT_BEFORE_SHA" --head="$CI_COMMIT_SHA" --out="$CI_PROJECT_DIR/$QA_IMPACT_OUT"
+    - qa_impact_run analyze --repo="$CI_PROJECT_DIR" --deployed --environment="$QA_IMPACT_ENVIRONMENT" --state-file="$QA_IMPACT_STATE_FILE" --base="$CI_COMMIT_BEFORE_SHA" --head="$CI_COMMIT_SHA" --out="$CI_PROJECT_DIR/$QA_IMPACT_OUT" "${qa_impact_store[@]}"

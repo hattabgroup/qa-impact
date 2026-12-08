@@ -7,6 +7,7 @@ namespace QaImpact\Cli;
 use QaImpact\Cli\Command\AnalyzeCommand;
 use QaImpact\Cli\Command\ChangesCommand;
 use QaImpact\Cli\Command\ConfigDumpCommand;
+use QaImpact\Cli\Command\DashboardCommand;
 use QaImpact\Cli\Command\IndexBuildCommand;
 use QaImpact\Cli\Command\IndexCallersCommand;
 use QaImpact\Cli\Command\IndexGcCommand;
@@ -17,6 +18,8 @@ use QaImpact\Cli\Command\MagentoBindingsCommand;
 use QaImpact\Cli\Command\MagentoEntryPointsCommand;
 use QaImpact\Cli\Command\MagentoModulesCommand;
 use QaImpact\Cli\Command\ReportRenderCommand;
+use QaImpact\Cli\Command\ReportsAddCommand;
+use QaImpact\Cli\Command\ReportsListCommand;
 use QaImpact\Cli\Command\ReproInitCommand;
 use QaImpact\Cli\Command\ScenariosValidateCommand;
 use QaImpact\Cli\Command\SymbolsChangedCommand;
@@ -37,7 +40,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class Application extends ConsoleApplication
 {
     public const string NAME = 'QA Impact';
-    public const string VERSION = '0.1.0';
+    public const string VERSION = '0.1.1-dev';
 
     public function __construct(private readonly string $toolRoot)
     {
@@ -66,6 +69,9 @@ final class Application extends ConsoleApplication
             new ScenariosValidateCommand($loader),
             new ReportRenderCommand(),
             new ReproInitCommand(),
+            new ReportsAddCommand(),
+            new ReportsListCommand(),
+            new DashboardCommand(),
         ]);
     }
 

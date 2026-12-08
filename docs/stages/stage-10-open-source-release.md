@@ -1,7 +1,7 @@
 # Stage 10: Open-source release
 
 **Status:** In progress: 0.1.0 is prepared (see [Progress](#progress-2026-12-07)); the acceptance run by an engineer outside the team remains  
-[← Stage 9](stage-09-validation.md) · [Plan overview](README.md)
+[← Stage 9](stage-09-validation.md) · [Plan overview](README.md) · [Stage 11 →](stage-11-dashboard.md)
 
 **Objective.** An external engineer can install the tool, run it on public synthetic data, and report inaccuracies with a minimal reproducer.
 
