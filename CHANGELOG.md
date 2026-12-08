@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
+Keep every report and find it again: a report store, and a dashboard that searches it by commit hash, commit message or merge request. Everything is opt-in; the reports themselves and every existing option are unchanged. Use `ghcr.io/hattabgroup/qa-impact:0.1.1`, or `:0.1`, which now points at it.
+
 ### Added
 
-- A report store and a dashboard, to keep every report and find it again by commit hash, commit message or merge request (see [docs/dashboard.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/dashboard.md)):
+- A report store and a dashboard, to keep every report and find it again by commit hash, commit message or merge request (see [docs/dashboard.md](https://github.com/hattabgroup/qa-impact/blob/v0.1.1/docs/dashboard.md)):
   - `analyze --store=<dir> [--project=<name>]` also keeps the report, with the commit messages of its range. A store that can't be written only gives a warning.
   - `reports:add` back-fills a store with saved `qa-impact.json` files. `reports:list` searches it.
   - `qa-impact dashboard --store=<dir> [--listen=127.0.0.1:5555]` serves the store as a website. It only reads, has no login, and runs no script in the browser.
@@ -56,6 +60,7 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0-beta.1...v0.1.0
 [0.1.0-beta.1]: https://github.com/hattabgroup/qa-impact/releases/tag/v0.1.0-beta.1

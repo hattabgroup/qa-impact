@@ -1,6 +1,6 @@
 # Stage 11: Report store and dashboard
 
-**Status:** In progress: built and tested; the 0.1.1 release remains  
+**Status:** In progress: 0.1.1 is prepared; finding a real project's report in the dashboard remains  
 [← Stage 10](stage-10-open-source-release.md) · [Plan overview](README.md)
 
 **Objective.** QA finds any past report again by commit hash, commit message or merge request, long after the CI artifact has expired. This is the base for Stage 12, where an AI client turns a stored report into test cases saved next to it.
