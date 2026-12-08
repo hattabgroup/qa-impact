@@ -18,6 +18,8 @@ use QaImpact\Report\DebugBundle;
 use QaImpact\Report\MarkdownRenderer;
 use QaImpact\Result\JsonWriter;
 use QaImpact\Scenario\CatalogLoader;
+use QaImpact\Store\CommitLog;
+use QaImpact\Store\ReportStore;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
@@ -38,7 +40,9 @@ final class AnalyzeCommand extends ComparisonCommand
             ->addOption('state-file', null, InputOption::VALUE_REQUIRED, 'Deployment mode: file holding the last deployed commit; read for the base, rewritten with --head once the report is written')
             ->addOption('environment', null, InputOption::VALUE_REQUIRED, 'Deployment mode: the environment name shown in the report, e.g. dev')
             ->addOption('debug-bundle', null, InputOption::VALUE_OPTIONAL, 'Also write a zip to attach to a report of an inaccurate finding (default: ' . DebugBundle::DEFAULT_FILE . ' in --out, else in the current directory)', false)
-            ->addOption('include-sources', null, InputOption::VALUE_NONE, 'Debug bundle: also include the changed files and the files the evidence cites (your code: check you may share it)');
+            ->addOption('include-sources', null, InputOption::VALUE_NONE, 'Debug bundle: also include the changed files and the files the evidence cites (your code: check you may share it)')
+            ->addOption('store', null, InputOption::VALUE_REQUIRED, 'Also keep the report in this report store, for the dashboard (created if missing)')
+            ->addOption('project', null, InputOption::VALUE_REQUIRED, 'With --store: the project name the report is filed under (default: the repository directory name)');
         $this->getDefinition()->getOption('format')->setDefault('markdown');
         $this->setHelp(<<<'HELP'
             Maps the change to PHP symbols and configuration, then traces backwards through the index
@@ -65,6 +69,10 @@ final class AnalyzeCommand extends ComparisonCommand
             A finding looks wrong? --debug-bundle also writes a zip with the result, the resolved
             configuration and the versions of QA Impact, PHP and Git, to attach to an issue
             (--include-sources adds the files involved). See docs/reporting-inaccurate-findings.md.
+
+            --store=<dir> also keeps the report, with the commits it covers, in a report store that
+            `qa-impact dashboard` shows and searches (see docs/dashboard.md). A report that cannot be
+            stored only gives a warning.
             HELP);
     }
 
@@ -94,6 +102,11 @@ final class AnalyzeCommand extends ComparisonCommand
         $bundle = $this->bundleFile($input);
         if (null === $bundle && true === $input->getOption('include-sources')) {
             throw new InvalidInputException('--include-sources is only used with --debug-bundle.');
+        }
+        $store = $this->stringOption($input, 'store');
+        $project = $this->stringOption($input, 'project');
+        if (null !== $project && (null === $store || 1 !== preg_match(ReportStore::PROJECT_PATTERN, $project))) {
+            throw new InvalidInputException(null === $store ? '--project is only used with --store.' : \sprintf('Invalid --project "%s": use letters, digits, ".", "_" and "-" (at most 100).', $project));
         }
         $changes = $deployed ? $this->deployedChanges($input, $config, $stateFile) : $this->detectChanges($input, $config);
         $depth = $config->get('analysis.max_depth');
@@ -126,6 +139,7 @@ final class AnalyzeCommand extends ComparisonCommand
             )));
             $output->writeln(OutputFormatter::escape('Wrote ' . $paths['json']));
             $output->writeln(OutputFormatter::escape('Wrote ' . $paths['markdown']));
+            $this->storeReport($store, $project, JsonWriter::encode($result), $config, $output);
             $this->recordDeployment($stateFile, $changes, $output);
 
             return $exit;
@@ -139,6 +153,7 @@ final class AnalyzeCommand extends ComparisonCommand
             \assert(\is_array($document));
             $output->write((new MarkdownRenderer())->render($document), false, OutputInterface::OUTPUT_RAW);
         }
+        $this->storeReport($store, $project, $json, $config, $output);
         $this->recordDeployment($stateFile, $changes, $output);
 
         return $exit;
@@ -170,6 +185,31 @@ final class AnalyzeCommand extends ComparisonCommand
             $file,
             $sources ? $written['sources'] . ' source file(s)' : 'no source files; add them with --include-sources',
         )));
+    }
+
+    /** Keeps the report in the report store; a failure is only a warning (the report itself is written). */
+    private function storeReport(?string $store, ?string $project, string $json, Config $config, OutputInterface $output): void
+    {
+        if (null === $store) {
+            return;
+        }
+        // stderr: stdout may be the JSON or Markdown report itself.
+        $output = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $root = $config->repository->root;
+        try {
+            $document = json_decode($json, true, 512, \JSON_THROW_ON_ERROR);
+            \assert(\is_array($document));
+            try {
+                $commits = CommitLog::read(new GitRunner($root), $document);
+            } catch (\Throwable $e) {
+                $commits = [];
+                $output->writeln(OutputFormatter::escape('Warning: the commit messages are not stored with the report (' . $e->getMessage() . ').'));
+            }
+            $report = ReportStore::create($store)->add($project ?? ReportStore::projectName($root), $json, (new MarkdownRenderer())->render($document), $commits);
+            $output->writeln(OutputFormatter::escape(\sprintf('Stored the report as %s/%s in %s', $report->project, $report->id, $store)));
+        } catch (\Throwable $e) {
+            $output->writeln(OutputFormatter::escape(\sprintf('Warning: could not store the report in %s: %s', $store, $e->getMessage())));
+        }
     }
 
     /**

@@ -28,3 +28,5 @@ COPY --from=build /opt/qa-impact /opt/qa-impact
 RUN ln -s /opt/qa-impact/bin/qa-impact /usr/local/bin/qa-impact \
  && qa-impact --version
 ENV HOME=/tmp
+# qa-impact dashboard --listen=0.0.0.0:5555 (docs/dashboard.md)
+EXPOSE 5555

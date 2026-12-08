@@ -50,7 +50,8 @@ final class GitLabTemplateTest extends TestCase
     {
         $clone = self::clone();
         $home = TempDirectory::create();
-        $env = ['HOME' => $home, 'CI_COMMIT_REF_SLUG' => 'main', 'CI_COMMIT_BEFORE_SHA' => self::sha('v1'), 'CI_COMMIT_SHA' => self::sha('v2')];
+        $store = TempDirectory::create() . '/store';
+        $env = ['HOME' => $home, 'CI_COMMIT_REF_SLUG' => 'main', 'CI_COMMIT_BEFORE_SHA' => self::sha('v1'), 'CI_COMMIT_SHA' => self::sha('v2'), 'QA_IMPACT_STORE' => $store];
 
         $first = self::runJob('.qa-impact-deployed', $clone, $env);
 
@@ -61,6 +62,8 @@ final class GitLabTemplateTest extends TestCase
         $doc = json_decode((string) file_get_contents($clone->path . '/qa-impact-out/qa-impact.json'), true);
         self::assertSame(['deploy', 'dev', 6], [$doc['input']['mode'], $doc['deployment']['environment'], \count($doc['entry_points'])]);
         self::assertSame(gmdate('Y-m-d\TH:i:s\Z', (int) trim(self::$origin->git('log', '-1', '--format=%ct', 'v2'))), $doc['run']['generated_at'], 'dated by the deployed commit: a rerun gives the same report');
+        self::assertStringContainsString('Stored the report as acme-shop/', $first->getErrorOutput(), 'QA_IMPACT_STORE keeps it for the dashboard');
+        self::assertFileEquals($clone->path . '/qa-impact-out/qa-impact.json', (string) (glob($store . '/reports/acme-shop/*/qa-impact.json') ?: [''])[0]);
 
         // The next pipeline on the same commit: the state file wins over the pushed range.
         $second = self::runJob('.qa-impact-deployed', $clone, $env);

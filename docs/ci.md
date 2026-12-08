@@ -74,6 +74,7 @@ Notes:
 | `QA_IMPACT_ENVIRONMENT` | `dev` | Deployed job: the environment name in the report |
 | `QA_IMPACT_STATE_FILE` | `$HOME/.qa-impact/state/<project>/<branch>` | Deployed job: holds the last deployed commit |
 | `QA_IMPACT_WARM_BRANCH` | the default branch | Warm job: the branch whose index is kept built |
+| `QA_IMPACT_STORE` | none | A report store on the runner's machine. Every report is also kept there, filed under the project, for `qa-impact dashboard` ([docs/dashboard.md](dashboard.md)). |
 
 Any [configuration key](../README.md) can also be set as `QA_IMPACT_<KEY>`, for example `QA_IMPACT_INDEX_VENDOR=xml-only`.
 
@@ -113,6 +114,8 @@ On a **Docker executor**, the installation is not visible inside the job contain
 - **Latest deployment.** Stable links that always point at the last deployed report, worth bookmarking:
   - the file: `https://<gitlab>/<group>/<project>/-/jobs/artifacts/<branch>/raw/qa-impact-out/qa-impact.md?job=qa-impact:deployed`
   - the artifacts folder: `https://<gitlab>/<group>/<project>/-/jobs/artifacts/<branch>/browse?job=qa-impact:deployed`
+
+- **Every report, searchable.** Set `QA_IMPACT_STORE` and run `qa-impact dashboard` on the runner's machine. It lists every report the jobs produced and finds one by commit hash, commit message or merge request: see [docs/dashboard.md](dashboard.md).
 
 ## Exit codes and job status
 

@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+// Every request to PHP's built-in web server, started by `qa-impact dashboard`, comes here.
+
+use QaImpact\Dashboard\Dashboard;
+use QaImpact\Dashboard\Response;
+use QaImpact\Store\ReportStore;
+
+// The tool's own vendor/ (checkout, create-project, Docker image), or the project's when installed as a dependency.
+foreach ([__DIR__ . '/../../vendor/autoload.php', __DIR__ . '/../../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+try {
+    $store = ReportStore::open((string) getenv('QA_IMPACT_STORE'));
+    $response = (new Dashboard($store))->handle((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), (string) ($_SERVER['REQUEST_URI'] ?? '/'));
+} catch (Throwable $e) {
+    error_log('QA Impact dashboard: ' . $e->getMessage());
+    $response = new Response(500, "The dashboard could not read the report store. See the dashboard's log.\n", 'text/plain; charset=utf-8');
+}
+
+http_response_code($response->status);
+foreach ($response->allHeaders() as $name => $value) {
+    header($name . ': ' . $value);
+}
+if ('HEAD' !== ($_SERVER['REQUEST_METHOD'] ?? 'GET')) {
+    echo $response->body;
+}
+
+return true;

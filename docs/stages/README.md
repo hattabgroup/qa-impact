@@ -31,6 +31,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 8 | GitLab CI and the deployed revision | [stage-08-gitlab-ci-deployments.md](stage-08-gitlab-ci-deployments.md) | Done |
 | 9 | Validation across different changes | [stage-09-validation.md](stage-09-validation.md) | Done |
 | 10 | Open-source release | [stage-10-open-source-release.md](stage-10-open-source-release.md) | In progress (0.1.0 prepared; the outside acceptance run remains) |
+| 11 | Report store and dashboard (0.1.1) | [stage-11-dashboard.md](stage-11-dashboard.md) | In progress (built and tested; the release remains) |
 
 Also see the [Post-v0.1 backlog](backlog-post-v0.1.md), the [Open decisions](open-decisions.md) and the [Support matrix](../support-matrix.md).
 
