@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Fewer partial reports. The JSON result stays at schema 1.1. The first run after the upgrade rebuilds the index once, because the index now also lists scripts, Knockout templates and styles.
+## [0.1.2] - 2026-12-09
+
+Fewer partial reports: a fix for `composer.lock` changes, and front-end files traced to the pages that load them. The JSON result stays at schema 1.1. The first run after the upgrade rebuilds the index once, because the index now also lists scripts, Knockout templates and styles. Use `ghcr.io/hattabgroup/qa-impact:0.1.2`, or `:0.1`, which now points at it.
 
 ### Added
 
-- Front-end files are traced to pages (see the [support matrix](docs/support-matrix.md)):
+- Front-end files are traced to pages (see the [support matrix](https://github.com/hattabgroup/qa-impact/blob/v0.1.2/docs/support-matrix.md)):
   - RequireJS configuration is read as data: `map` aliases, `paths`, mixins and `deps`. A changed theme mixin reaches the pages that load its target script.
   - Scripts that templates load (`x-magento-init`, `data-mage-init`, inline `require`), jsLayout components and Knockout templates in layout XML, `<head>` assets, and the dependencies of project scripts.
   - Theme styles and module `web/css/source` styles reach every page of the area, since they are compiled into the theme's `styles-m.css`/`styles-l.css`.
@@ -22,6 +24,7 @@ Fewer partial reports. The JSON result stays at schema 1.1. The first run after 
 
 - Clearer messages for a front-end file that still reaches no page: a script nothing loads, a Knockout template nothing uses, e-mail styles, and a widget's template or script.
 - `index.vendor: xml-only` also keeps vendor `requirejs-config.js` files.
+- Dependency updates: Symfony Console, Process and String 7.4 patch releases, and the Symfony polyfills 1.44.
 
 ### Fixed
 
@@ -81,7 +84,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/hattabgroup/qa-impact/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0-beta.1...v0.1.0
 [0.1.0-beta.1]: https://github.com/hattabgroup/qa-impact/releases/tag/v0.1.0-beta.1
