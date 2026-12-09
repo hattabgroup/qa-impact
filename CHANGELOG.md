@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Fewer partial reports. The JSON result stays at schema 1.1. The first run after the upgrade rebuilds the index once, because the index now also lists scripts, Knockout templates and styles.
+
+### Added
+
+- Front-end files are traced to pages (see the [support matrix](docs/support-matrix.md)):
+  - RequireJS configuration is read as data: `map` aliases, `paths`, mixins and `deps`. A changed theme mixin reaches the pages that load its target script.
+  - Scripts that templates load (`x-magento-init`, `data-mage-init`, inline `require`), jsLayout components and Knockout templates in layout XML, `<head>` assets, and the dependencies of project scripts.
+  - Theme styles and module `web/css/source` styles reach every page of the area, since they are compiled into the theme's `styles-m.css`/`styles-l.css`.
+  - A changed `requirejs-config.js` reaches every page of its area.
+  - Widget templates (`etc/widget.xml`): traced when layout XML places the widget, otherwise the partial reason names the widget, since editors place widgets in CMS content.
+- New evidence hop kinds: `js_component`, `js_dependency`, `requirejs_mixin`, `requirejs_deps`, `requirejs_config`, `ko_template`, `page_asset`, `theme_style`, `widget_template`.
+
+### Changed
+
+- Clearer messages for a front-end file that still reaches no page: a script nothing loads, a Knockout template nothing uses, e-mail styles, and a widget's template or script.
+- `index.vendor: xml-only` also keeps vendor `requirejs-config.js` files.
+
+### Fixed
+
+- A `composer.lock` that changed only its `content-hash` (a `composer.json` edit), or only added packages, no longer makes the report partial with "0 package(s) differ": when every package of the revision is installed at its version, vendor code counts as indexed and configuration is compared with vendor.
+
 ## [0.1.1] - 2026-12-08
 
 Keep every report and find it again: a report store, and a dashboard that searches it by commit hash, commit message or merge request. Everything is opt-in; the reports themselves and every existing option are unchanged. Use `ghcr.io/hattabgroup/qa-impact:0.1.1`, or `:0.1`, which now points at it.

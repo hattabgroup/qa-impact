@@ -21,6 +21,9 @@ use QaImpact\Index\Extraction\ConfigFact;
  *                  `<block>`/`<referenceBlock>` and from a string argument named "template" (block
  *                  arguments, `<action method="setTemplate">`). data: element, and the block's class
  *                  when the element declares one (a relative template belongs to the class's module).
+ *   js_component   value = a jsLayout `<item name="component" xsi:type="string">` (a UI component script).
+ *   ko_template    value = a jsLayout `<item name="template" xsi:type="string">` (a Knockout template).
+ *   page_asset     name = css, link or script, value = its `src` in `<head>` (not a URL).
  *
  * The area of a module file comes from its path (frontend, adminhtml, base); a theme file records
  * area "theme", and the theme's registered name ("frontend/Vendor/theme") gives the area later.
@@ -45,7 +48,7 @@ final class LayoutXmlExtractor extends XmlConfigExtractor
 
     protected function version(): string
     {
-        return '2';
+        return '3';
     }
 
     protected function areaScoped(): bool
@@ -114,6 +117,22 @@ final class LayoutXmlExtractor extends XmlConfigExtractor
                 continue;
             }
             $facts[] = new ConfigFact('layout_block', $area, '', $ownerName, $class, ['element' => 'argument', 'argument' => self::attribute($argument, 'name')], self::line($argument));
+        }
+        // jsLayout: UI components and their Knockout templates.
+        foreach (self::descendants($root, ['item']) as $item) {
+            $name = self::attribute($item, 'name');
+            $type = trim($item->hasAttributeNS(self::XSI, 'type') ? $item->getAttributeNS(self::XSI, 'type') : $item->getAttribute('xsi:type'));
+            $value = trim((string) $item->textContent);
+            if (\in_array($name, ['component', 'template'], true) && 'string' === $type && JsLiteral::isModuleId($value) && str_contains($value, '/')) {
+                $facts[] = new ConfigFact('component' === $name ? 'js_component' : 'ko_template', $area, '', '', $value, [], self::line($item));
+            }
+        }
+        // Head assets: <css src>, <link src>, <script src>.
+        foreach (self::descendants($root, ['css', 'link', 'script']) as $asset) {
+            $src = self::attribute($asset, 'src');
+            if ('' !== $src && !str_contains($src, '://') && 'url' !== self::attribute($asset, 'src_type')) {
+                $facts[] = new ConfigFact('page_asset', $area, '', $asset->tagName, $src, [], self::line($asset));
+            }
         }
         foreach (self::descendants($root, ['update']) as $update) {
             $handle = self::attribute($update, 'handle');

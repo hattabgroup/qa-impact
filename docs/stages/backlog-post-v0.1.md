@@ -17,3 +17,4 @@ Integrations that publish results must be **idempotent**:
 | 6 | HTML report | Markdown checklists regularly exceed about 50 items, or QA needs filtering | JSON v1; renderer parity test reused |
 | 7 | Optional AI-assisted wording of steps and questions | QA requests prose drafts | Opt-in flag; offline core unchanged; output labelled "AI-drafted"; no source sent without explicit config |
 | 8 | Additional framework adapters (for example Laravel, Symfony) | External demand with a contributor | Adapter API marked stable in v0.2 |
+| 9 | A `widget` (or `cms`) entry point kind for widget templates placed in CMS content | Reports still partial because of widget templates after 0.1.2 | Result schema 1.2 (0.2); the `widget_template` edges of 0.1.2 |

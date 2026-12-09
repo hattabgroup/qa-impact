@@ -71,7 +71,11 @@ final class SourceLister
         }
 
         $comparison = $this->comparePackages($all, $vendorPath);
-        if (null === $comparison || [] === $comparison['same']) {
+        if (null === $comparison) {
+            return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
+        }
+        $complete = [] === $comparison['different'];
+        if (!$complete && [] === $comparison['same']) {
             return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
         }
         $same = array_flip($comparison['same']);
@@ -83,6 +87,13 @@ final class SourceLister
                 return !isset($trackedPaths[$e->path]) && 3 === \count($parts) && isset($same[strtolower($parts[0] . '/' . $parts[1])]);
             },
         );
+
+        // Another composer.lock, but every package of this revision is installed at its version (e.g. only
+        // the lock's content-hash changed after a composer.json edit, or packages were added since): the
+        // installed vendor/ holds all of this revision's vendor code.
+        if ($complete) {
+            return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_INDEXED, $vendorDir);
+        }
 
         return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_PARTIAL, $vendorDir, $comparison['different']);
     }

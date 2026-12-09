@@ -8,15 +8,20 @@ use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Magento\Derivation\DiDerivation;
 use QaImpact\Adapter\Magento\Derivation\EntryPointDerivation;
 use QaImpact\Adapter\Magento\Derivation\EventDerivation;
+use QaImpact\Adapter\Magento\Derivation\FrontendDerivation;
 use QaImpact\Adapter\Magento\Derivation\GeneratedClassMapper;
 use QaImpact\Adapter\Magento\Derivation\LayoutDerivation;
 use QaImpact\Adapter\Magento\Derivation\ModuleDiscovery;
+use QaImpact\Adapter\Magento\Derivation\RequireJsResolver;
 use QaImpact\Adapter\Magento\Derivation\TemplateDerivation;
 use QaImpact\Adapter\Magento\Derivation\TemplateResolver;
+use QaImpact\Adapter\Magento\Derivation\WidgetDerivation;
 use QaImpact\Adapter\Magento\Extractor\CrontabXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\DiXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\EventsXmlExtractor;
+use QaImpact\Adapter\Magento\Extractor\FrontendComponentExtractor;
 use QaImpact\Adapter\Magento\Extractor\GraphqlSchemaExtractor;
+use QaImpact\Adapter\Magento\Extractor\JsModuleExtractor;
 use QaImpact\Adapter\Magento\Extractor\LayoutXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleXmlExtractor;
@@ -24,8 +29,10 @@ use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhtmlBlockExtractor;
 use QaImpact\Adapter\Magento\Extractor\QueueConsumerXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
+use QaImpact\Adapter\Magento\Extractor\RequireJsConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\RoutesXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WebapiXmlExtractor;
+use QaImpact\Adapter\Magento\Extractor\WidgetXmlExtractor;
 use QaImpact\Index\Derived\DerivedFacts;
 use QaImpact\Index\SnapshotView;
 use QaImpact\Php\SymbolId;
@@ -43,7 +50,7 @@ final class MagentoAdapter implements FrameworkAdapter
 
     public function version(): string
     {
-        return '4';
+        return '5';
     }
 
     public function fileExtractors(): array
@@ -62,6 +69,10 @@ final class MagentoAdapter implements FrameworkAdapter
             new LayoutXmlExtractor(),
             new PhpTemplateExtractor(),
             new PhtmlBlockExtractor(),
+            new FrontendComponentExtractor(),
+            new RequireJsConfigExtractor(),
+            new JsModuleExtractor(),
+            new WidgetXmlExtractor(),
         ];
     }
 
@@ -100,11 +111,15 @@ final class MagentoAdapter implements FrameworkAdapter
         $phpTemplates->derive();
         $layout = new LayoutDerivation($view, $modules, $di, $templateFiles, $phpTemplates);
         $layout->derive();
+        $frontend = new FrontendDerivation($view, new RequireJsResolver($view, $modules), $templateFiles, $layout);
+        $frontend->derive();
+        $widgets = new WidgetDerivation($view, $modules, $templateFiles);
+        $widgets->derive();
         $generated = new GeneratedClassMapper($view);
         $generated->derive();
 
         return new DerivedFacts(
-            [...$di->edges, ...$events->edges, ...$generated->edges, ...$layout->edges, ...$phpTemplates->edges],
+            [...$di->edges, ...$events->edges, ...$generated->edges, ...$layout->edges, ...$phpTemplates->edges, ...$frontend->edges, ...$widgets->edges],
             [...$entryPoints->entryPoints, ...$layout->entryPoints],
             $modules->components,
             [...$discovery->issues, ...$di->issues, ...$entryPoints->issues],

@@ -1,6 +1,6 @@
 # QA Impact — 0c8df11..44b6088 (explicit)
 
-**Status: COMPLETE** · 1 scenario(s) to run · 3 entry point(s) without a scenario · 4 entry point(s) reached · 1 changed symbol(s) · qa-impact 0.1.0-dev
+**Status: COMPLETE** · 1 scenario(s) to run · 3 entry point(s) without a scenario · 4 entry point(s) reached · 1 changed symbol(s) · qa-impact 0.1.2-dev
 
 > Scenario catalog: `qa/cart.yml` (1).
 

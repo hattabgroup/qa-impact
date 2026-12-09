@@ -6,11 +6,13 @@ namespace QaImpact\Impact;
 
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Magento\Derivation\ModuleMap;
+use QaImpact\Adapter\Magento\Derivation\WidgetDerivation;
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\FileChange;
 use QaImpact\Cli\Application;
 use QaImpact\Git\BlobReader;
 use QaImpact\Index\Derived\Component;
+use QaImpact\Index\IndexedEdge;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\Snapshot;
@@ -125,7 +127,7 @@ final class ImpactAnalyzer
         }
         ksort($notes, \SORT_STRING);
 
-        $partial = [...$fileReasons, ...self::untracedViewFiles($changes, $snapshots, $modules, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots)];
+        $partial = [...$fileReasons, ...self::untracedViewFiles($changes, $reader, $snapshots, $modules, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots)];
         foreach ($symbols->parseErrors as $error) {
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
@@ -198,8 +200,9 @@ final class ImpactAnalyzer
                 $file->binary => 'binary',
                 'composer.lock' === $path => 'dependencies',
                 ChangedSymbolMapper::isPhp($path) => 'php',
-                // Read for the blocks it creates, but a template is markup: it stays module level.
-                null !== $owner && str_ends_with(strtolower($path), '.phtml') => 'module_level',
+                // Read for the blocks and scripts it loads, but a template or a script is not configuration:
+                // it stays module level. requirejs-config.js is configuration.
+                null !== $owner && (str_ends_with(strtolower($path), '.phtml') || (str_ends_with(strtolower($path), '.js') && 'requirejs-config.js' !== basename($path))) => 'module_level',
                 null !== $settings->extractorIdFor($path) => 'configuration',
                 null !== $owner => 'module_level',
                 default => 'project',
@@ -232,7 +235,7 @@ final class ImpactAnalyzer
      *
      * @return list<PartialReason>
      */
-    private static function untracedViewFiles(ChangeSet $changes, array $snapshots, array $modules, array $reached): array
+    private static function untracedViewFiles(ChangeSet $changes, IndexReader $reader, array $snapshots, array $modules, array $reached): array
     {
         $traced = [];
         foreach ($reached as $r) {
@@ -256,18 +259,51 @@ final class ImpactAnalyzer
                 continue;
             }
             $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+            $widget = $owner->isActive() ? self::widgetOf($reader, $snapshots[$side], SymbolId::file($path)->key) : null;
+            if (null !== $widget) {
+                $what = (SymbolId::file($path)->key === $widget->target->key ? 'it is the ' : 'it is loaded by the ') . $widget->via;
+                $reasons[] = new PartialReason(PartialReason::UNTRACED_VIEW_FILE, \sprintf('Changed view file reaches no entry point: %s. Editors place widgets in CMS pages, CMS blocks or widget instances, which are in the database. Test the pages that show this widget.', $what), $path, $snapshots[$side]->commit);
+                continue;
+            }
             $what = match (true) {
                 !$owner->isActive() => \sprintf('it belongs to %s, which is not enabled or not in use', $owner->name),
                 'phtml' === $extension => 'no layout file, block class or other template the index knows renders this template',
                 str_contains($relative, '/layout/') && 'xml' === $extension => 'no page loads this layout file',
                 str_contains($relative, '/ui_component/') => 'UI components are not traced to pages',
-                \in_array($extension, ['js', 'html', 'less', 'css', 'scss'], true) => 'JavaScript, styles and Knockout templates are not traced to pages',
+                \in_array($extension, ['less', 'css'], true) && 1 === preg_match('#(^|/)_?email[^/]*$#', $path) => 'e-mail styles are compiled into transactional e-mails, not pages. Send the e-mails that use them',
+                'js' === $extension => 'no template, layout file or RequireJS configuration the index knows loads this script',
+                'html' === $extension => 'no layout file or script the index knows uses this Knockout template',
+                \in_array($extension, ['less', 'css', 'scss'], true) => 'no theme style source and no <head> asset the index knows includes these styles',
                 default => 'this kind of view file is not traced to pages',
             };
             $reasons[] = new PartialReason(PartialReason::UNTRACED_VIEW_FILE, \sprintf('Changed view file reaches no entry point: %s. Find the pages or admin screens that show it and test them by hand.', $what), $path, $snapshots[$side]->commit);
         }
 
         return $reasons;
+    }
+
+    /**
+     * The widget whose template renders a file, directly or through the scripts and templates it
+     * loads (a few front-end edges back), or null.
+     */
+    private static function widgetOf(IndexReader $reader, Snapshot $snapshot, string $key): ?IndexedEdge
+    {
+        $kinds = [WidgetDerivation::KIND, 'template', 'js_component', 'js_dependency', 'requirejs_mixin', 'ko_template'];
+        $queue = [$key];
+        $seen = [$key => true];
+        for ($i = 0; $i < \count($queue) && $i < 50; ++$i) {
+            foreach ($reader->callersOf($snapshot, $queue[$i], $kinds) as $edge) {
+                if (WidgetDerivation::KIND === $edge->kind) {
+                    return $edge;
+                }
+                if (str_starts_with($edge->source->key, 'file:') && !isset($seen[$edge->source->key])) {
+                    $seen[$edge->source->key] = true;
+                    $queue[] = $edge->source->key;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -379,6 +415,9 @@ final class ImpactAnalyzer
     private static function skippedPackagesReason(array $snapshots, string $side): ?PartialReason
     {
         $skipped = $snapshots[$side]->vendorSkipped;
+        if ([] === $skipped) {
+            return null; // nothing was left out
+        }
         $both = SourceListing::VENDOR_PARTIAL === $snapshots['base']->vendorState && SourceListing::VENDOR_PARTIAL === $snapshots['head']->vendorState
             && $snapshots['base']->vendorSkipped === $snapshots['head']->vendorSkipped;
         if ($both && 'head' === $side) {

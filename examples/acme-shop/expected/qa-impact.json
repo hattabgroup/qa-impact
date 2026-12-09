@@ -2,9 +2,9 @@
     "schema_version": "1.1",
     "tool": {
         "name": "qa-impact",
-        "version": "0.1.0-dev",
+        "version": "0.1.2-dev",
         "adapters": {
-            "magento": "4"
+            "magento": "5"
         }
     },
     "input": {
@@ -21,7 +21,7 @@
         "settings": {
             "max_depth": 8,
             "max_fanout": 200,
-            "index_settings": "2cd95d894cf0869b86dd77bde76d54318b599dfd"
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
         },
         "catalogs": [
             {
