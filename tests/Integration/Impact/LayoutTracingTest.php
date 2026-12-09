@@ -370,32 +370,40 @@ final class LayoutTracingTest extends TestCase
             'creates_block app/code/Acme/Menu/view/frontend/templates/account/nav.phtml → Acme\Menu\Block\Widget\Dob::_construct() inferred (the template creates a Acme\Menu\Block\Widget\Dob block)',
             'template Acme\Menu\Block\Widget\Dob::_construct() → app/code/Acme/Menu/view/frontend/templates/widget/dob.phtml proven ($this->setTemplate(\'Acme_Menu::widget/dob.phtml\') in Acme\Menu\Block\Widget\Dob::_construct())',
         ], self::steps($doc['entry_points'][0]));
+        $note = 'file:' . self::MENU . '/view/frontend/templates/widget/note.phtml@head';
         self::assertSame([
             'entry_point ep:layout:frontend:default → layout handle default',
             'layout_file layout handle default → app/code/Acme/Menu/view/frontend/layout/default.xml proven (module Acme_Menu layout file of handle default)',
             'template app/code/Acme/Menu/view/frontend/layout/default.xml → app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml inferred (block "acme.menu" template Acme_Menu::menu.phtml; theme frontend/Acme/shop overrides it)',
             'template app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml → app/code/Acme/Menu/view/frontend/templates/widget/note.phtml proven (the template creates a Magento\Framework\View\Element\Template block with template Acme_Menu::widget/note.phtml)',
-        ], self::steps($doc['entry_points'][2]));
-        self::assertSame(2, $doc['entry_points'][2]['paths'][0]['steps'][3]['line'], 'the line of createBlock');
+        ], self::steps($doc['entry_points'][2], $note));
+        $notePath = array_values(array_filter($doc['entry_points'][2]['paths'], static fn(array $p): bool => $note === $p['seed']))[0];
+        self::assertSame(2, $notePath['steps'][3]['line'], 'the line of createBlock');
+        // Module styles are compiled into the theme's styles, which every page loads.
+        self::assertSame([
+            'entry_point ep:layout:frontend:default → layout handle default',
+            'theme_style layout handle default → app/code/Acme/Menu/view/frontend/web/css/source/_module.less inferred (module styles compiled into styles-m.css/styles-l.css of every frontend theme, which every page loads)',
+        ], self::steps($doc['entry_points'][2], 'file:' . self::MENU . '/view/frontend/web/css/source/_module.less@head'));
 
-        // Traced templates are not partial, nor is the theme's translation file; the style sheet is.
-        self::assertSame('partial', $doc['status']);
-        self::assertSame([[
-            'code' => 'untraced_view_file',
-            'message' => 'Changed view file reaches no entry point: JavaScript, styles and Knockout templates are not traced to pages. Find the pages or admin screens that show it and test them by hand.',
-            'path' => 'app/code/Acme/Menu/view/frontend/web/css/source/_module.less',
-        ]], array_map(static fn(array $r): array => array_intersect_key($r, array_flip(['code', 'message', 'path'])), $doc['partial_reasons']));
+        // Traced templates and styles are not partial, nor is the theme's translation file.
+        self::assertSame('complete', $doc['status']);
+        self::assertSame([], $doc['partial_reasons']);
     }
 
     /**
      * @param array<string, mixed> $entryPoint
+     * @param string|null          $seed       the path of this seed (default: the first path)
      *
      * @return list<string>
      */
-    private static function steps(array $entryPoint): array
+    private static function steps(array $entryPoint, ?string $seed = null): array
     {
         $paths = $entryPoint['paths'];
-        \assert(\is_array($paths) && \is_array($paths[0]) && \is_array($paths[0]['steps']));
+        \assert(\is_array($paths));
+        if (null !== $seed) {
+            $paths = array_values(array_filter($paths, static fn(array $p): bool => $seed === $p['seed']));
+        }
+        \assert(\is_array($paths[0]) && \is_array($paths[0]['steps']));
 
         return array_values(array_map(
             static fn(array $s): string => 'entry_point' === $s['kind'] ? \sprintf('entry_point %s → %s', $s['from'], $s['to']) : \sprintf('%s %s → %s %s (%s)', $s['kind'], $s['from'], $s['to'], $s['strength'], $s['via']),

@@ -195,6 +195,61 @@ final class ImpactPrecisionTest extends TestCase
         ]], array_map(static fn(array $r): array => array_intersect_key($r, ['code' => 1, 'message' => 1, 'path' => 1]), $doc['partial_reasons']));
     }
 
+    public function testAComposerJsonEditThatOnlyChangesTheLocksContentHashIsComplete(): void
+    {
+        $lock = static fn(string $hash): string => json_encode(['content-hash' => $hash, 'packages' => [
+            ['name' => 'acme/module-vendored', 'version' => '1.0.0', 'dist' => ['reference' => 'aaa']],
+        ]], \JSON_PRETTY_PRINT) . "\n";
+        $repo = self::shapes();
+        $repo->write('composer.lock', $lock('before'))->write('.gitignore', "/vendor/\n");
+        $repo->commit('composer.lock');
+        $repo->tag('v2');
+        $repo->write('composer.json', "{\"scripts\": {\"test\": \"phpunit\"}}\n")->write('composer.lock', $lock('after'));
+        $repo->commit('a composer script');
+        $repo->tag('v3');
+        self::installVendored($repo);
+
+        $doc = self::analyze($repo, 'v2', 'v3');
+
+        self::assertSame(['complete', [], 'with_vendor'], [$doc['status'], $doc['partial_reasons'], $doc['coverage']['configuration_compared']]);
+        self::assertSame(['indexed', 'indexed'], [$doc['coverage']['vendor']['base'], $doc['coverage']['vendor']['head']]);
+        self::assertSame([], $doc['entry_points'], 'the same packages on both sides: nothing to test');
+    }
+
+    public function testANewlyInstalledPackageShowsItsEntryPointsAndItsHooksIntoExistingCode(): void
+    {
+        $lock = static fn(array $packages): string => json_encode(['packages' => $packages], \JSON_PRETTY_PRINT) . "\n";
+        $repo = self::shapes();
+        $repo->write('composer.lock', $lock([]))->write('.gitignore', "/vendor/\n");
+        $repo->commit('composer.lock');
+        $repo->tag('v2');
+        $repo->write('composer.lock', $lock([['name' => 'acme/module-vendored', 'version' => '1.0.0', 'dist' => ['reference' => 'aaa']]]));
+        $repo->commit('composer require acme/module-vendored');
+        $repo->tag('v3');
+        // Installed on the server for the head revision; a plugin on Acme\Shapes\Model\Shape::area() too.
+        self::installVendored($repo);
+        $repo->write('vendor/acme/module-vendored/etc/di.xml', "<?xml version=\"1.0\"?>\n<config>\n    <type name=\"Acme\\Shapes\\Model\\Shape\"><plugin name=\"vendored_area\" type=\"Acme\\Vendored\\Plugin\\Area\"/></type>\n</config>\n")
+            ->write('vendor/acme/module-vendored/Plugin/Area.php', "<?php\n\nnamespace Acme\\Vendored\\Plugin;\n\nclass Area\n{\n    public function afterArea(\$subject, int \$result): int\n    {\n        return \$result;\n    }\n}\n");
+
+        $doc = self::analyze($repo, 'v2', 'v3');
+
+        self::assertSame(['complete', [], 'with_vendor'], [$doc['status'], $doc['partial_reasons'], $doc['coverage']['configuration_compared']]);
+        $ids = array_column($doc['entry_points'], 'id');
+        self::assertContains('ep:cron:vendored_title', $ids, 'the package\'s own cron job, added');
+        self::assertContains('ep:cron:shape_area', $ids, 'its plugin on Shape::area() runs for the existing jobs that call it');
+        self::assertNotContains('ep:cron:report_title', $ids, 'existing code the package does not hook into');
+    }
+
+    /** acme/module-vendored in vendor/: module Acme_Vendored with cron job vendored_title calling Report::title(). */
+    private static function installVendored(TempGitRepo $repo): void
+    {
+        $vendored = 'vendor/acme/module-vendored';
+        $repo->write("{$vendored}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_Vendored'))
+            ->write("{$vendored}/etc/module.xml", AcmeGreetingFixture::module('Acme_Vendored'))
+            ->write("{$vendored}/etc/crontab.xml", "<?xml version=\"1.0\"?>\n<config>\n    <group id=\"default\">\n        <job name=\"vendored_title\" instance=\"Acme\\Vendored\\Cron\\Title\" method=\"execute\"><schedule>* * * * *</schedule></job>\n    </group>\n</config>\n")
+            ->write("{$vendored}/Cron/Title.php", "<?php\n\nnamespace Acme\\Vendored\\Cron;\n\nclass Title\n{\n    public function __construct(private \\Acme\\Shapes\\Model\\Report \$report)\n    {\n    }\n\n    public function execute(): void\n    {\n        \$this->report->title();\n    }\n}\n");
+    }
+
     /**
      * Acme_Shapes: Shape (area(), describe() calling $this->area(), a constructor), Square
      * overriding area() and the constructor, Circle overriding nothing; Report (build(), title())

@@ -217,6 +217,18 @@ final class LayoutDerivation
         }
     }
 
+    /**
+     * Areas whose pages load a layout file; empty when Magento would not load it.
+     *
+     * @return list<string>
+     */
+    public function areasOf(string $path): array
+    {
+        $area = LayoutXmlExtractor::layoutArea($path);
+
+        return null === $area ? [] : ($this->source($path, $area)['areas'] ?? []);
+    }
+
     /** First declaration wins: the same relationship declared again adds nothing. */
     private function edge(SymbolId $source, SymbolId $target, string $kind, Strength $strength, string $via, string $area, string $path, int $line): void
     {

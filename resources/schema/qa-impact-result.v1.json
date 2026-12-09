@@ -35,7 +35,7 @@
             "properties": {
                 "from": {"type": "string"},
                 "to": {"type": "string"},
-                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member, layout_update, layout_file, template, block_template, creates_block"},
+                "kind": {"type": "string", "description": "entry_point, call, static_call, new, function_call, const_fetch, dispatch, observer, plugin, generated, di_preference, implements, extends, inherited, member, layout_update, layout_file, template, block_template, creates_block, js_component, js_dependency, requirejs_mixin, requirejs_deps, requirejs_config, ko_template, page_asset, theme_style, widget_template"},
                 "strength": {"$ref": "#/$defs/strength"},
                 "area": {"type": "string", "description": "\"*\" or one area"},
                 "via": {"type": ["string", "null"]},

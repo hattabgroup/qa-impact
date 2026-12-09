@@ -17,7 +17,7 @@ use QaImpact\Index\Extraction\PhpExtractor;
 final readonly class IndexSettings
 {
     /** Files the index records; files without an extractor are listed with their content SHA only. */
-    public const array INDEXED_EXTENSIONS = ['php', 'phtml', 'xml', 'graphqls', 'json'];
+    public const array INDEXED_EXTENSIONS = ['php', 'phtml', 'xml', 'graphqls', 'json', 'js', 'html', 'less', 'css'];
 
     /** @var list<FileExtractor> the PHP extractor first, then each adapter's */
     public array $extractors;
@@ -77,14 +77,14 @@ final readonly class IndexSettings
     }
 
     /**
-     * What `index.vendor: xml-only` keeps of vendor/: configuration (XML, GraphQL schemas) and the
-     * registration.php files that tell which module owns which directory.
+     * What `index.vendor: xml-only` keeps of vendor/: configuration (XML, GraphQL schemas,
+     * requirejs-config.js) and the registration.php files that tell which module owns which directory.
      */
     public static function isConfigurationFile(string $path): bool
     {
         $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
 
-        return 'xml' === $extension || 'graphqls' === $extension || 'registration.php' === basename($path);
+        return 'xml' === $extension || 'graphqls' === $extension || \in_array(basename($path), ['registration.php', 'requirejs-config.js'], true);
     }
 
     /**

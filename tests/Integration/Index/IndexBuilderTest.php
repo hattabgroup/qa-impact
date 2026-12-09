@@ -254,6 +254,26 @@ final class IndexBuilderTest extends TestCase
         self::assertSame(['2.0.0', '3.0.0'], [$partial->snapshot->vendorSkipped[0]['installed'], $other->snapshot->vendorSkipped[0]['installed']]);
     }
 
+    public function testAnInstalledLockThatDiffersOnlyInItsContentHashIsThisRevisionsVendor(): void
+    {
+        $lock = static fn(string $hash): string => json_encode(['content-hash' => $hash, 'packages' => [
+            ['name' => 'acme/lib', 'version' => '1.0.0', 'source' => ['reference' => 'aaa']],
+        ]], \JSON_PRETTY_PRINT) . "\n";
+        $repo = AcmePricingFixture::create();
+        $repo->write('composer.json', "{}\n")->write('composer.lock', $lock('before'))->write('.gitignore', "/vendor/\n");
+        $repo->commit('composer files');
+        // composer.json was edited afterwards (a script, a repository …): a new content-hash, the same packages.
+        $repo->write('composer.lock', $lock('after'))
+            ->write('vendor/acme/lib/src/Helper.php', "<?php\nnamespace AcmeLib;\nclass Helper { public function run(): void { (new \\Acme\\Pricing\\Calculator())->total([]); } }\n");
+        $service = self::service($repo);
+
+        $build = $service->build($service->resolve('HEAD'));
+
+        self::assertSame(SourceListing::VENDOR_INDEXED, $build->snapshot->vendorState);
+        self::assertSame([], $build->snapshot->vendorSkipped);
+        self::assertContains('vendor/acme/lib/src/Helper.php', array_map(static fn(IndexedEdge $e): string => $e->location->path, $service->reader()->callersOf($build->snapshot, 'acme\pricing\calculator::total()')));
+    }
+
     private static function service(TempGitRepo $repo): IndexService
     {
         $defaults = ConfigSchema::definitions()['index.exclude']['default'];

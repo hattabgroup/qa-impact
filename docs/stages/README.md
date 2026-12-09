@@ -32,6 +32,7 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 9 | Validation across different changes | [stage-09-validation.md](stage-09-validation.md) | Done |
 | 10 | Open-source release | [stage-10-open-source-release.md](stage-10-open-source-release.md) | In progress (0.1.0 prepared; the outside acceptance run remains) |
 | 11 | Report store and dashboard (0.1.1) | [stage-11-dashboard.md](stage-11-dashboard.md) | In progress (0.1.1 prepared; the rollout on a real project remains) |
+| 12 | Fewer partial reports: the vendor lock fix and front-end tracing (0.1.2) | [stage-12-frontend-tracing.md](stage-12-frontend-tracing.md) | In progress (code and tests done; the re-run on the CI server remains) |
 
 Also see the [Post-v0.1 backlog](backlog-post-v0.1.md), the [Open decisions](open-decisions.md) and the [Support matrix](../support-matrix.md).
 
