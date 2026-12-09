@@ -1,6 +1,6 @@
 # Stage 12: Fewer partial reports (0.1.2)
 
-**Status:** In progress: the code and tests are done; the rollout on a real project remains  
+**Status:** In progress: 0.1.2 is prepared; re-running the partial dashboard reports on the CI server remains  
 [← Stage 11](stage-11-dashboard.md) · [Plan overview](README.md)
 
 **Objective.** A report is partial only when the tool really can't say which pages to test. On the first dashboard, 5 of 6 production reports were partial, for two causes:
