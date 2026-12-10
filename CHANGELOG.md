@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-10
+
+Package upgrades analysed file by file: when `composer.lock` installs, upgrades or removes a Composer package you name in `vendor.diff_packages`, the code that changed inside it is traced like your own code, instead of a partial report. The setting is empty by default, so reports stay the same until you set it. The JSON result stays at schema 1.1 and the index is not rebuilt. Use `ghcr.io/hattabgroup/qa-impact:0.1.3`, or `:0.1`, which now points at it.
+
 ### Added
 
-- `vendor.diff_packages`: the code inside the Composer packages you name is compared when `composer.lock` installs, upgrades or removes them, and the files that differ are analysed like the project's own code. The other version comes from `vendor/`, from the package's Git clone, or from a package archive that each run keeps in the cache. The setting is empty by default, so nothing changes until you set it. See [docs/vendor-packages.md](docs/vendor-packages.md).
+- `vendor.diff_packages`: the code inside the Composer packages you name is compared when `composer.lock` installs, upgrades or removes them, and the files that differ are analysed like the project's own code. The other version comes from `vendor/`, from the package's Git clone, or from a package archive that each run keeps in the cache. The setting is empty by default, so nothing changes until you set it. See [docs/vendor-packages.md](https://github.com/hattabgroup/qa-impact/blob/v0.1.3/docs/vendor-packages.md).
 - The report's "What changed" lists the Composer packages whose files differ.
 - In a deployment report, the files inside packages belong to the merge request that changed `composer.lock`.
 
@@ -90,7 +94,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/hattabgroup/qa-impact/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/hattabgroup/qa-impact/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0-beta.1...v0.1.0
