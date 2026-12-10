@@ -1,6 +1,6 @@
 # Stage 13: Code changes inside Composer packages (0.1.3)
 
-**Status:** In progress: implemented; the release and a run on the CI server remain  
+**Status:** In progress: 0.1.3 is prepared; a run on the CI server remains  
 [← Stage 12](stage-12-frontend-tracing.md) · [Plan overview](README.md)
 
 **Objective.** When a merge request installs, upgrades or removes a Composer package the project names, the report analyses the code that changed inside it, like the project's own code. Before, an upgrade gave a partial report (`vendor_packages_skipped`), because the Git diff shows only `composer.lock` and `vendor/` holds only the new version.
