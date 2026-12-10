@@ -23,7 +23,13 @@ final class BlobReader
     /** @var resource|null */
     private $stdout;
 
-    public function __construct(private readonly string $repositoryRoot) {}
+    /**
+     * @param array<string, string> $outsideGit blob SHA → absolute path of contents Git does not have (see ChangeSet::$outsideGit)
+     */
+    public function __construct(
+        private readonly string $repositoryRoot,
+        private readonly array $outsideGit = [],
+    ) {}
 
     public function __destruct()
     {
@@ -37,6 +43,12 @@ final class BlobReader
     {
         if ('' === $object || str_contains($object, "\n") || str_contains($object, "\0")) {
             throw new \InvalidArgumentException('Object names for git cat-file --batch must be non-empty and contain no newline or NUL.');
+        }
+
+        if (isset($this->outsideGit[$object])) {
+            $content = @file_get_contents($this->outsideGit[$object]);
+
+            return false === $content ? null : $content;
         }
 
         [$stdin, $stdout] = $this->pipes();

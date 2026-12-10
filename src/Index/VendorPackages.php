@@ -18,7 +18,9 @@ namespace QaImpact\Index;
 final readonly class VendorPackages
 {
     /**
-     * @param array<string, array{version: string, fingerprint: ?string}> $packages lowercase name → version and fingerprint
+     * @param array<string, array{version: string, fingerprint: ?string, reference: ?string}> $packages lowercase name → version,
+     *                                                                                          fingerprint (null: content unknown) and the
+     *                                                                                          source reference (the Git commit, when installed from Git)
      */
     private function __construct(public array $packages) {}
 
@@ -45,6 +47,7 @@ final readonly class VendorPackages
             $packages[strtolower($package['name'])] = [
                 'version' => $version,
                 'fingerprint' => null === $reference && $dev ? null : $version . '#' . ($reference ?? ''),
+                'reference' => self::reference($package['source'] ?? null),
             ];
         }
         ksort($packages);

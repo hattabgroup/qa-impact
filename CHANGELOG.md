@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `vendor.diff_packages`: the code inside the Composer packages you name is compared when `composer.lock` installs, upgrades or removes them, and the files that differ are analysed like the project's own code. The other version comes from `vendor/`, from the package's Git clone, or from a package archive that each run keeps in the cache. The setting is empty by default, so nothing changes until you set it. See [docs/vendor-packages.md](docs/vendor-packages.md).
+- The report's "What changed" lists the Composer packages whose files differ.
+- In a deployment report, the files inside packages belong to the merge request that changed `composer.lock`.
+
 ## [0.1.2] - 2026-12-09
 
 Fewer partial reports: a fix for `composer.lock` changes, and front-end files traced to the pages that load them. The JSON result stays at schema 1.1. The first run after the upgrade rebuilds the index once, because the index now also lists scripts, Knockout templates and styles. Use `ghcr.io/hattabgroup/qa-impact:0.1.2`, or `:0.1`, which now points at it.

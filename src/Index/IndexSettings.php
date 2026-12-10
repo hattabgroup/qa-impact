@@ -26,12 +26,18 @@ final readonly class IndexSettings
      * @param list<string>            $exclude    fnmatch patterns; a trailing "/" matches the directory and below
      * @param 'all'|'xml-only'|'none' $vendorMode
      * @param list<FrameworkAdapter>  $adapters
+     * @param list<string>            $diffPackages   vendor.diff_packages: packages whose other versions are read from
+     *                                                their Git clone or the package archive (not part of the input hash:
+     *                                                the snapshot's content hash records the files they add)
+     * @param ?string                 $packageArchive directory of the package archive; null disables it
      */
     public function __construct(
         public array $exclude,
         public string $vendorMode,
         public int $maxFileBytes = 1024 * 1024,
         public array $adapters = [],
+        public array $diffPackages = [],
+        public ?string $packageArchive = null,
     ) {
         $extractors = [new PhpExtractor()];
         foreach ($adapters as $adapter) {
@@ -47,7 +53,7 @@ final readonly class IndexSettings
      */
     public function withVendorMode(string $vendorMode): self
     {
-        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters);
+        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters, $this->diffPackages, $this->packageArchive);
     }
 
     public static function fromConfig(Config $config): self
@@ -56,9 +62,29 @@ final readonly class IndexSettings
         $vendor = $config->get('index.vendor');
         $maxKb = $config->get('index.max_file_kb');
         $adapters = $config->get('adapters');
-        \assert(\is_array($exclude) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($adapters));
+        $diff = $config->get('vendor.diff_packages');
+        \assert(\is_array($exclude) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($adapters) && \is_array($diff));
 
-        return new self(array_values(array_map('strval', $exclude)), $vendor, $maxKb * 1024, AdapterRegistry::create(array_values(array_map('strval', $adapters))));
+        return new self(
+            array_values(array_map('strval', $exclude)),
+            $vendor,
+            $maxKb * 1024,
+            AdapterRegistry::create(array_values(array_map('strval', $adapters))),
+            array_values(array_map('strval', $diff)),
+            $config->cacheDir() . '/packages',
+        );
+    }
+
+    /** Whether vendor.diff_packages names this package (fnmatch, case-insensitive). */
+    public function diffsPackage(string $name): bool
+    {
+        foreach ($this->diffPackages as $pattern) {
+            if (fnmatch(strtolower($pattern), strtolower($name))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function isIndexed(string $path): bool

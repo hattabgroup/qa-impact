@@ -115,7 +115,7 @@ final class AnalyzeCommand extends ComparisonCommand
 
         $result = (new ImpactAnalyzer(IndexService::forConfig($config), $depth, $fanout))->analyze($changes, $timeout, catalog: $catalog);
         if ($deployed) {
-            $result = $result->withDeployment(new Deployment($environment, (new MrAttribution(new GitRunner($config->repository->root)))->attribute($changes)));
+            $result = $result->withDeployment(new Deployment($environment, (new MrAttribution(new GitRunner($config->repository->root)))->attribute($result->changeSet)));
         }
         $exit = $result->isPartial() ? ExitCode::Partial->value : ExitCode::Complete->value;
         if (null !== $bundle) {
