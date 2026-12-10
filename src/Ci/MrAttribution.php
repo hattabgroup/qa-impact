@@ -22,6 +22,9 @@ use QaImpact\Git\GitRunner;
  * A merge commit's files are its changes against its first parent: what the merge brought in. The
  * same merge request merged twice is one delivery. Deliveries are in the order they reached the
  * branch.
+ *
+ * Files inside Composer packages (vendor.diff_packages) are not in the project's Git: they belong to
+ * every delivery that changed composer.lock.
  */
 final class MrAttribution
 {
@@ -62,8 +65,17 @@ final class MrAttribution
             }
         }
 
+        $packageFiles = [];
+        foreach ($changes->files as $file) {
+            if (isset($changes->outsideGit[(string) $file->oldBlob]) || isset($changes->outsideGit[(string) $file->newBlob])) {
+                $packageFiles[$file->path()] = true;
+            }
+        }
         $deliveries = [];
         foreach ($groups as $id => $group) {
+            if (isset($group['files']['composer.lock'])) {
+                $group['files'] += $packageFiles;
+            }
             $files = array_keys($group['files']);
             sort($files, \SORT_STRING);
             $deliveries[] = new Delivery((string) $id, $group['mr'], $group['branch'], $group['title'], $group['commits'], array_map('strval', $files));

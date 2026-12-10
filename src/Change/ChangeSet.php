@@ -15,8 +15,10 @@ final readonly class ChangeSet implements \JsonSerializable
     public array $files;
 
     /**
-     * @param list<FileChange> $files
-     * @param list<string>     $warnings
+     * @param list<FileChange>      $files
+     * @param list<string>          $warnings
+     * @param array<string, string> $outsideGit blob SHA → absolute path, for the contents of changed files Git does not
+     *                                          have (vendor/ packages compared by VendorChanges); not part of the JSON
      */
     public function __construct(
         public ComparisonMode $mode,
@@ -26,6 +28,7 @@ final readonly class ChangeSet implements \JsonSerializable
         array $files,
         public bool $shallow,
         public array $warnings = [],
+        public array $outsideGit = [],
     ) {
         // Byte order (strcmp), never <=>: PHP compares numeric-looking strings ("10", "9") as numbers.
         usort($files, static fn(FileChange $a, FileChange $b): int => strcmp($a->path(), $b->path()) ?: strcmp($a->oldPath ?? '', $b->oldPath ?? ''));

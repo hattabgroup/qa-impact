@@ -6,6 +6,7 @@ namespace QaImpact\Index;
 
 use QaImpact\Git\BlobReader;
 use QaImpact\Git\TreeLister;
+use QaImpact\Vendor\PackageSource;
 
 /**
  * Decides which files make up a revision's snapshot:
@@ -16,7 +17,9 @@ use QaImpact\Git\TreeLister;
  *     - all of them when the revision's composer.lock equals the composer.lock on disk (the one
  *       that vendor/ was installed from): vendor "indexed";
  *     - otherwise only the packages whose version and reference are the same in both lock files
- *       (`vendor/<name>/`), and the snapshot records the others: vendor "partial";
+ *       (`vendor/<name>/`), plus the packages vendor.diff_packages names at this revision's version
+ *       when PackageSource finds them (package archive or Git clone), and the snapshot records the
+ *       others: vendor "partial";
  *     - none when no package matches or a lock file cannot be read: vendor "unavailable".
  */
 final class SourceLister
@@ -74,8 +77,9 @@ final class SourceLister
         if (null === $comparison) {
             return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
         }
+        [$other, $comparison['different']] = $this->otherVersions($comparison, $vendorDir, $settings);
         $complete = [] === $comparison['different'];
-        if (!$complete && [] === $comparison['same']) {
+        if (!$complete && [] === $comparison['same'] && [] === $other) {
             return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
         }
         $same = array_flip($comparison['same']);
@@ -92,10 +96,45 @@ final class SourceLister
         // the lock's content-hash changed after a composer.json edit, or packages were added since): the
         // installed vendor/ holds all of this revision's vendor code.
         if ($complete) {
-            return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_INDEXED, $vendorDir);
+            return new SourceListing([...$tracked, ...$installed, ...$other], SourceListing::VENDOR_INDEXED, $vendorDir);
         }
 
-        return new SourceListing([...$tracked, ...$installed], SourceListing::VENDOR_PARTIAL, $vendorDir, $comparison['different']);
+        return new SourceListing([...$tracked, ...$installed, ...$other], SourceListing::VENDOR_PARTIAL, $vendorDir, $comparison['different']);
+    }
+
+    /**
+     * The files of the packages vendor.diff_packages names that vendor/ holds at another version
+     * than this revision's, from the package archive or the package's Git clone. A package found
+     * there is no longer "different".
+     *
+     * @param array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>, revision: VendorPackages, installed: VendorPackages} $comparison
+     *
+     * @return array{list<SourceEntry>, list<array{name: string, version: string, installed: ?string}>} the files, and the packages still different
+     */
+    private function otherVersions(array $comparison, string $vendorDir, IndexSettings $settings): array
+    {
+        $different = $comparison['different'];
+        if ([] === $settings->diffPackages || [] === $different) {
+            return [[], $different];
+        }
+        $source = new PackageSource($this->repositoryRoot, $vendorDir, $comparison['installed'], $settings);
+        $entries = [];
+        foreach ($different as $i => $package) {
+            $name = $package['name'];
+            $located = $settings->diffsPackage($name) ? $source->locate($name, $comparison['revision']->packages[$name]) : null;
+            if (null === $located || PackageSource::ARCHIVE !== $located[1]) {
+                continue;
+            }
+            foreach ($source->files($located[0], $name) as $relative => $absolute) {
+                $content = file_get_contents($absolute);
+                if (false !== $content) {
+                    $entries[] = new SourceEntry($vendorDir . '/' . $name . '/' . $relative, SourceEntry::blobSha($content), SourceEntry::VENDOR, $absolute);
+                }
+            }
+            unset($different[$i]);
+        }
+
+        return [$entries, array_values($different)];
     }
 
     /**
@@ -104,7 +143,7 @@ final class SourceLister
      *
      * @param list<array{path: string, blob: string, mode: string}> $files
      *
-     * @return ?array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>}
+     * @return ?array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>, revision: VendorPackages, installed: VendorPackages}
      */
     private function comparePackages(array $files, string $vendorPath): ?array
     {
@@ -130,7 +169,7 @@ final class SourceLister
         }
         usort($comparison['different'], static fn(array $a, array $b): int => strcmp($a['name'], $b['name']));
 
-        return ['same' => array_values($comparison['same']), 'different' => $comparison['different']];
+        return ['same' => array_values($comparison['same']), 'different' => $comparison['different'], 'revision' => $revision, 'installed' => $installed];
     }
 
     /**

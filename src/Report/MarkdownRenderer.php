@@ -338,6 +338,23 @@ final class MarkdownRenderer
         $out[] = '';
         $out[] = '## What changed';
         $out[] = '';
+        $packages = [];
+        foreach (self::list($doc['changes'] ?? []) as $change) {
+            if (1 === preg_match('#^vendor/([^/]+/[^/]+)/#', self::text($change['path'] ?? ''), $m)) {
+                $packages[$m[1]] = ($packages[$m[1]] ?? 0) + 1;
+            }
+        }
+        if ([] !== $packages) {
+            ksort($packages, \SORT_STRING);
+            $out[] = \sprintf('### Composer packages (%d)', \count($packages));
+            $out[] = '';
+            $out[] = 'Files that differ inside packages composer.lock installed, upgraded or removed. Their paths are under `vendor/`, which is not in the project\'s Git: the evidence below cites them there.';
+            $out[] = '';
+            foreach ($packages as $name => $count) {
+                $out[] = \sprintf('- %s: %d file(s)', self::code($name), $count);
+            }
+            $out[] = '';
+        }
         $out[] = \sprintf('### Changed symbols (%d)', \count($symbols));
         $out[] = '';
         if ([] === $symbols) {

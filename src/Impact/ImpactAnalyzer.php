@@ -15,6 +15,7 @@ use QaImpact\Index\Derived\Component;
 use QaImpact\Index\IndexedEdge;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\IndexService;
+use QaImpact\Index\IndexSettings;
 use QaImpact\Index\Snapshot;
 use QaImpact\Index\SourceListing;
 use QaImpact\Model\SourceLocation;
@@ -24,6 +25,8 @@ use QaImpact\Result\AnalysisResult;
 use QaImpact\Result\PartialReason;
 use QaImpact\Scenario\Catalog;
 use QaImpact\Scenario\ScenarioMapper;
+use QaImpact\Vendor\PackageSource;
+use QaImpact\Vendor\VendorChanges;
 
 /**
  * Change → impact:
@@ -51,7 +54,8 @@ final class ImpactAnalyzer
     public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null, ?Catalog $catalog = null): AnalysisResult
     {
         $catalog ??= Catalog::empty();
-        $blobs = new BlobReader($this->index->repositoryRoot());
+        $changes = $this->withPackageChanges($changes);
+        $blobs = new BlobReader($this->index->repositoryRoot(), $changes->outsideGit);
         try {
             $symbols = (new ChangedSymbolMapper($blobs))->map($changes);
         } finally {
@@ -177,6 +181,25 @@ final class ImpactAnalyzer
             $qa['tests'],
             $catalog->files,
         );
+    }
+
+    /**
+     * With vendor.diff_packages: archives the installed version of those packages (for the next
+     * upgrade), then adds the files that differ inside the ones composer.lock moved in this range.
+     */
+    private function withPackageChanges(ChangeSet $changes): ChangeSet
+    {
+        $settings = $this->index->settings();
+        if ([] === $settings->diffPackages) {
+            return $changes;
+        }
+        try {
+            PackageSource::forRepository($this->index->repositoryRoot(), $settings)->archiveInstalled();
+        } catch (\Throwable) {
+            // Only the next upgrade needs the archive: this analysis goes on without it.
+        }
+
+        return (new VendorChanges($this->index->repositoryRoot(), $settings))->extend($changes);
     }
 
     /**
@@ -392,7 +415,7 @@ final class ImpactAnalyzer
         $lockChanged = self::lockChanged($changes);
         foreach ($snapshots as $side => $snapshot) {
             if (SourceListing::VENDOR_PARTIAL === $snapshot->vendorState) {
-                $reasons[$side . 'vendor'] = self::skippedPackagesReason($snapshots, $side);
+                $reasons[$side . 'vendor'] = self::skippedPackagesReason($snapshots, $side, $this->index->settings());
             } elseif (SourceListing::VENDOR_UNAVAILABLE === $snapshot->vendorState) {
                 $reasons[$side . 'vendor'] = new PartialReason(PartialReason::VENDOR_SIDE_UNAVAILABLE, \sprintf('The installed vendor/ was built from another composer.lock than the %s revision, so its vendor code was not indexed.', $side), null, $snapshot->commit);
             } elseif ($lockChanged && \in_array($snapshot->vendorState, [SourceListing::VENDOR_NONE, SourceListing::VENDOR_DISABLED], true)) {
@@ -412,7 +435,7 @@ final class ImpactAnalyzer
      *
      * @param array{base: Snapshot, head: Snapshot} $snapshots
      */
-    private static function skippedPackagesReason(array $snapshots, string $side): ?PartialReason
+    private static function skippedPackagesReason(array $snapshots, string $side, IndexSettings $settings): ?PartialReason
     {
         $skipped = $snapshots[$side]->vendorSkipped;
         if ([] === $skipped) {
@@ -428,15 +451,22 @@ final class ImpactAnalyzer
             \array_slice($skipped, 0, 20),
         );
         $more = \count($skipped) - \count($shown);
+        $diffed = array_values(array_filter(array_column($skipped, 'name'), $settings->diffsPackage(...)));
 
         return new PartialReason(
             PartialReason::VENDOR_PACKAGES_SKIPPED,
             \sprintf(
-                'The installed vendor/ was built from another composer.lock than the %s. Packages at the same version were indexed; %d package(s) differ and were not: %s%s.',
+                'The installed vendor/ was built from another composer.lock than the %s. Packages at the same version were indexed; %d package(s) differ and were not: %s%s.%s',
                 $both ? 'base and head revisions' : $side . ' revision',
                 \count($skipped),
                 implode(', ', $shown),
                 $more > 0 ? \sprintf(' and %d more', $more) : '',
+                [] === $diffed ? '' : \sprintf(
+                    ' vendor.diff_packages names %s, but %s version is neither in the package archive nor in a Git clone in vendor/. Each run archives the installed version, so the next upgrade of %s is compared.',
+                    implode(', ', \array_slice($diffed, 0, 5)) . (\count($diffed) > 5 ? \sprintf(' and %d more', \count($diffed) - 5) : ''),
+                    1 === \count($diffed) ? 'this' : 'their',
+                    1 === \count($diffed) ? 'it' : 'them',
+                ),
             ),
             'composer.lock',
             $snapshots[$side]->commit,

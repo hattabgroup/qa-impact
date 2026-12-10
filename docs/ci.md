@@ -78,6 +78,8 @@ Notes:
 
 Any [configuration key](../README.md) can also be set as `QA_IMPACT_<KEY>`, for example `QA_IMPACT_INDEX_VENDOR=xml-only`.
 
+Your own modules ship as Composer packages? Set `QA_IMPACT_VENDOR_DIFF_PACKAGES`, for example to `acme/*`, so an upgrade of one is analysed file by file instead of giving a partial report ([docs/vendor-packages.md](vendor-packages.md)). Keep the cache directory between jobs: it holds the package archive.
+
 ## vendor/ and app/etc/config.php
 
 A CI clone has neither:

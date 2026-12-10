@@ -1,7 +1,7 @@
 # Stage 12: Fewer partial reports (0.1.2)
 
 **Status:** In progress: 0.1.2 is prepared; re-running the partial dashboard reports on the CI server remains  
-[← Stage 11](stage-11-dashboard.md) · [Plan overview](README.md)
+[← Stage 11](stage-11-dashboard.md) · [Plan overview](README.md) · [Stage 13 →](stage-13-vendor-package-diff.md)
 
 **Objective.** A report is partial only when the tool really can't say which pages to test. On the first dashboard, 5 of 6 production reports were partial, for two causes:
 - **A bug.** A deploy that changed only `composer.json` and `composer.lock` (the lock's `content-hash` changes) left every package at the same version, yet the report said "0 package(s) differ" and compared configuration without vendor/.
