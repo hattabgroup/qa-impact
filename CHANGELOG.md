@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-11
+
+Test cases from a report: on a report's page on the dashboard, **Generate test cases** asks an AI model to write happy-path, negative and edge test cases for each entry point, and saves them in the report, to read on the page or download as JSON, Markdown or CSV. It is off until you set a password, `QA_IMPACT_GENERATE_PASSWORD`, and an API key, so the dashboard stays read-only by default. The analysis and the JSON result (schema 1.1) don't change, and the index is not rebuilt. Use `ghcr.io/hattabgroup/qa-impact:0.1.4`, or `:0.1`, which now points at it.
+
 ### Added
 
-- Test cases from a report: on a report's page, the dashboard's **Generate test cases** button sends the report's details (no source code) to an AI model, which writes happy-path, negative and edge test cases for each entry point. They are checked against a schema, saved in the report, shown on its page, and downloadable as JSON, Markdown or CSV. **Regenerate** replaces them after a confirmation. The button needs a password, `QA_IMPACT_GENERATE_PASSWORD`; without it, the dashboard is unchanged. Claude through Anthropic's PHP SDK is the default provider; any OpenAI-compatible API also works, including a local model. See [docs/test-cases.md](docs/test-cases.md).
+- Test cases from a report: on a report's page, the dashboard's **Generate test cases** button sends the report's details (no source code) to an AI model, which writes happy-path, negative and edge test cases for each entry point. They are checked against a schema, saved in the report, shown on its page, and downloadable as JSON, Markdown or CSV. **Regenerate** replaces them after a confirmation. The button needs a password, `QA_IMPACT_GENERATE_PASSWORD`; without it, the dashboard is unchanged. Claude through Anthropic's PHP SDK is the default provider; any OpenAI-compatible API also works, including a local model. See [docs/test-cases.md](https://github.com/hattabgroup/qa-impact/blob/v0.1.4/docs/test-cases.md).
 - `qa-impact reports:test-cases` writes the test cases for a stored report from the command line.
 - The report list has a **Test cases** column, and `qa-impact dashboard` says at startup whether test case generation is on.
 - New dependencies: `anthropic-ai/sdk` and `guzzlehttp/guzzle`.
@@ -105,7 +109,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/hattabgroup/qa-impact/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hattabgroup/qa-impact/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/hattabgroup/qa-impact/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.0...v0.1.1
