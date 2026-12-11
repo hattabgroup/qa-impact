@@ -7,9 +7,11 @@ A CI job's report is a job artifact, and artifacts expire. The dashboard keeps e
 
 Each report opens with the commits it covers and the full report. It can also be downloaded as JSON, Markdown or one HTML page.
 
+With a password and an AI provider set, a QA team member can also generate test cases for a report. They are saved in the report, to read on its page or download. See [test-cases.md](test-cases.md).
+
 There are two parts:
 1. **A report store.** A directory that `analyze --store` adds every report to.
-2. **`qa-impact dashboard`.** A small website that reads the store. It only reads; nothing a browser sends changes the store.
+2. **`qa-impact dashboard`.** A small website that reads the store. Nothing a browser sends changes a report. The one exception is the optional **Generate test cases** button, which needs a password and adds test cases next to a report.
 
 ## 1. Keep the reports in a store
 
@@ -56,7 +58,9 @@ docker run -d --init --restart=unless-stopped --name qa-impact-dashboard \
   ghcr.io/hattabgroup/qa-impact:0.1 qa-impact dashboard --store=/srv/qa-impact --listen=0.0.0.0:5555
 ```
 
-`--init` lets `docker stop` stop it at once.
+`--init` lets `docker stop` stop it at once. It also cleans up after the background process that writes test cases.
+
+To turn on **Generate test cases**, add `-e QA_IMPACT_GENERATE_PASSWORD=…` and the provider's variables, such as `-e ANTHROPIC_API_KEY=…`. See [test-cases.md](test-cases.md#turn-it-on).
 
 It runs PHP's built-in web server with 4 workers (`--workers`), which is enough for a team.
 
@@ -66,6 +70,7 @@ It runs PHP's built-in web server with 4 workers (`--workers`), which is enough 
 - **Keep it private.** Serve it on an internal network only, or put it behind a reverse proxy that asks for a login, such as nginx with `auth_basic` or your company's single sign-on.
 - **The default address is `127.0.0.1`,** so it is not on the network until you say so.
 - **Pages run no script.** The Content Security Policy forbids it. Text from Git, such as commit messages and merge request titles, is escaped.
+- **Generating test cases is off unless you set a password.** With it on, the button sends the report's details to the AI provider you chose. See [test-cases.md](test-cases.md#security).
 
 ## The store
 
@@ -74,7 +79,8 @@ It runs PHP's built-in web server with 4 workers (`--workers`), which is enough 
 ├── index.sqlite                                    # the reports and their commits, to search
 └── reports/<project>/<report id>/
     ├── qa-impact.json
-    └── qa-impact.md
+    ├── qa-impact.md
+    └── test-cases.json, .md, .csv                  # once generated (test-cases.md)
 ```
 
 - **The report id** is the report's time and the first 12 characters of the head commit, such as `20261208T091500Z-44b6088ba0da`.

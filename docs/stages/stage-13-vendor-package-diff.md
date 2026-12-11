@@ -1,7 +1,7 @@
 # Stage 13: Code changes inside Composer packages (0.1.3)
 
 **Status:** In progress: 0.1.3 is prepared; a run on the CI server remains  
-[← Stage 12](stage-12-frontend-tracing.md) · [Plan overview](README.md)
+[← Stage 12](stage-12-frontend-tracing.md) · [Plan overview](README.md) · [Stage 14 →](stage-14-test-cases.md)
 
 **Objective.** When a merge request installs, upgrades or removes a Composer package the project names, the report analyses the code that changed inside it, like the project's own code. Before, an upgrade gave a partial report (`vendor_packages_skipped`), because the Git diff shows only `composer.lock` and `vendor/` holds only the new version.
 
@@ -33,9 +33,9 @@
 - Mutations: switching off the archive lookup in `SourceLister`, the clone lookup, the attribution or the file changes fails at least one test.
 
 **Validation on real code** (2026-12-10, a local checkout of a 58-package project):
-- A merge that upgraded two packages installed as Git clones (2.3.12 → 2.3.13 and 2.3.7 → 2.3.8). Without the setting: partial, `vendor_packages_skipped`, 0 changed symbols, 5 entry points. With `revton/*`: base and head `indexed`, configuration compared `with_vendor`, 4 package files, 7 changed symbols, 2 configuration changes (a new plugin), 7 entry points including the two checkout pages the plugin affects. Only `truncated` remained as a partial reason.
+- A merge that upgraded two packages installed as Git clones (2.3.12 → 2.3.13 and 2.3.7 → 2.3.8). Without the setting: partial, `vendor_packages_skipped`, 0 changed symbols, 5 entry points. With the project's own vendor pattern (`acme/*`): base and head `indexed`, configuration compared `with_vendor`, 4 package files, 7 changed symbols, 2 configuration changes (a new plugin), 7 entry points including the two checkout pages the plugin affects. Only `truncated` remained as a partial reason.
 - The archive of the project's 58 packages: 13 MB.
 
 **Done when.**
 - `make check-all` passes on PHP 8.3-8.6.
-- On the CI server, with `QA_IMPACT_VENDOR_DIFF_PACKAGES='revton/*'`, a deploy that upgrades a package lists its changed files under its merge request.
+- On the CI server, with `QA_IMPACT_VENDOR_DIFF_PACKAGES` set to the project's own vendor, a deploy that upgrades a package lists its changed files under its merge request.

@@ -20,6 +20,7 @@ use QaImpact\Cli\Command\MagentoModulesCommand;
 use QaImpact\Cli\Command\ReportRenderCommand;
 use QaImpact\Cli\Command\ReportsAddCommand;
 use QaImpact\Cli\Command\ReportsListCommand;
+use QaImpact\Cli\Command\ReportsTestCasesCommand;
 use QaImpact\Cli\Command\ReproInitCommand;
 use QaImpact\Cli\Command\ScenariosValidateCommand;
 use QaImpact\Cli\Command\SymbolsChangedCommand;
@@ -71,6 +72,7 @@ final class Application extends ConsoleApplication
             new ReproInitCommand(),
             new ReportsAddCommand(),
             new ReportsListCommand(),
+            new ReportsTestCasesCommand(),
             new DashboardCommand(),
         ]);
     }

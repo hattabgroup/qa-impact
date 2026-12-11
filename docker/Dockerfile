@@ -23,7 +23,10 @@ RUN apt-get update \
  && echo 'memory_limit=4G' > "$PHP_INI_DIR/conf.d/qa-impact.ini" \
  && php -m | grep -qx pdo_sqlite \
  && php -m | grep -qx dom \
- && php -m | grep -qx Phar
+ && php -m | grep -qx Phar \
+ # The AI providers for generated test cases are reached over HTTPS.
+ && php -m | grep -qx curl \
+ && php -m | grep -qx openssl
 COPY --from=build /opt/qa-impact /opt/qa-impact
 RUN ln -s /opt/qa-impact/bin/qa-impact /usr/local/bin/qa-impact \
  && qa-impact --version

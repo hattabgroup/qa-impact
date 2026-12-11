@@ -1,6 +1,6 @@
 # QA Impact
 
-QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI.
+QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI. Optionally, the dashboard asks an AI model to write test cases from a report.
 
 > **Status:** 0.1, the first stable release. It runs in production GitLab CI. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
 
@@ -71,7 +71,7 @@ bin/qa-impact repro:init /tmp/repro                                             
 
 With `--deployed`, the base is the last deployed commit, read from `--state-file` (or `--base` on the first run). The report is split by merge request, and a rollback or force push is labelled. Once the report is written, the deployed commit is recorded in the state file. See [docs/ci.md](docs/ci.md).
 
-With `--store`, every report is also kept in a report store, and `qa-impact dashboard` serves them as a website. QA finds a report by commit hash, commit message or merge request, long after the CI artifact has expired. See [docs/dashboard.md](docs/dashboard.md).
+With `--store`, every report is also kept in a report store, and `qa-impact dashboard` serves them as a website. QA finds a report by commit hash, commit message or merge request, long after the CI artifact has expired. See [docs/dashboard.md](docs/dashboard.md). With a password and an AI provider set, the dashboard also turns a report into test cases, saved in the report. See [docs/test-cases.md](docs/test-cases.md).
 
 Without `--out`, the Markdown report is printed (`--format=json` prints the JSON). The index is built for both revisions as needed. Exit code 3 means the result is partial, and the report says why.
 

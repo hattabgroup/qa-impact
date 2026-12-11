@@ -28,7 +28,9 @@ final readonly class Response
             'Content-Type' => $this->contentType,
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => self::CSP,
-            'Referrer-Policy' => 'no-referrer',
+            // same-origin, not no-referrer: with no-referrer, a browser sends "Origin: null" with the
+            // test case form, and the dashboard cannot tell it from a form on another site.
+            'Referrer-Policy' => 'same-origin',
             'Cache-Control' => 'no-store',
         ];
     }

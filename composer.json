@@ -16,6 +16,8 @@
         "ext-dom": "*",
         "ext-libxml": "*",
         "ext-pdo_sqlite": "*",
+        "anthropic-ai/sdk": "^1.20",
+        "guzzlehttp/guzzle": "^7",
         "league/commonmark": "^2.7",
         "nikic/php-parser": "^5.10",
         "symfony/console": "^7.4 || ^8.0",
@@ -42,6 +44,9 @@
         "bin/qa-impact"
     ],
     "config": {
+        "allow-plugins": {
+            "php-http/discovery": false
+        },
         "platform": {
             "php": "8.3.0"
         },

@@ -7,6 +7,7 @@ declare(strict_types=1);
 use QaImpact\Dashboard\Dashboard;
 use QaImpact\Dashboard\Response;
 use QaImpact\Store\ReportStore;
+use QaImpact\TestCases\Settings;
 
 // The tool's own vendor/ (checkout, create-project, Docker image), or the project's when installed as a dependency.
 foreach ([__DIR__ . '/../../vendor/autoload.php', __DIR__ . '/../../../../autoload.php'] as $autoload) {
@@ -18,7 +19,13 @@ foreach ([__DIR__ . '/../../vendor/autoload.php', __DIR__ . '/../../../../autolo
 
 try {
     $store = ReportStore::open((string) getenv('QA_IMPACT_STORE'));
-    $response = (new Dashboard($store))->handle((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), (string) ($_SERVER['REQUEST_URI'] ?? '/'));
+    $headers = [];
+    foreach (['host' => 'HTTP_HOST', 'origin' => 'HTTP_ORIGIN', 'sec-fetch-site' => 'HTTP_SEC_FETCH_SITE'] as $name => $key) {
+        if (isset($_SERVER[$key]) && \is_string($_SERVER[$key])) {
+            $headers[$name] = $_SERVER[$key];
+        }
+    }
+    $response = (new Dashboard($store, Settings::fromEnvironment()))->handle((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'), (string) ($_SERVER['REQUEST_URI'] ?? '/'), $_POST, $headers);
 } catch (Throwable $e) {
     error_log('QA Impact dashboard: ' . $e->getMessage());
     $response = new Response(500, "The dashboard could not read the report store. See the dashboard's log.\n", 'text/plain; charset=utf-8');
