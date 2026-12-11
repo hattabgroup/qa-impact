@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Test cases from a report: on a report's page, the dashboard's **Generate test cases** button sends the report's details (no source code) to an AI model, which writes happy-path, negative and edge test cases for each entry point. They are checked against a schema, saved in the report, shown on its page, and downloadable as JSON, Markdown or CSV. **Regenerate** replaces them after a confirmation. The button needs a password, `QA_IMPACT_GENERATE_PASSWORD`; without it, the dashboard is unchanged. Claude through Anthropic's PHP SDK is the default provider; any OpenAI-compatible API also works, including a local model. See [docs/test-cases.md](docs/test-cases.md).
+- `qa-impact reports:test-cases` writes the test cases for a stored report from the command line.
+- The report list has a **Test cases** column, and `qa-impact dashboard` says at startup whether test case generation is on.
+- New dependencies: `anthropic-ai/sdk` and `guzzlehttp/guzzle`.
+
+### Changed
+
+- The dashboard sends `Referrer-Policy: same-origin` instead of `no-referrer`, so a browser sends the dashboard's origin with the test case form, which the dashboard checks.
+
 ## [0.1.3] - 2026-12-10
 
 Package upgrades analysed file by file: when `composer.lock` installs, upgrades or removes a Composer package you name in `vendor.diff_packages`, the code that changed inside it is traced like your own code, instead of a partial report. The setting is empty by default, so reports stay the same until you set it. The JSON result stays at schema 1.1 and the index is not rebuilt. Use `ghcr.io/hattabgroup/qa-impact:0.1.3`, or `:0.1`, which now points at it.

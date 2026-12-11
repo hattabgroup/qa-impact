@@ -1,0 +1,69 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://qa-impact.dev/schema/qa-test-cases.v1.json",
+    "title": "QA Impact generated test cases (test-cases.json)",
+    "description": "Test cases an AI model wrote for one stored report, saved next to its qa-impact.json by the dashboard or `qa-impact reports:test-cases`. See docs/test-cases.md.",
+    "type": "object",
+    "required": ["schema_version", "report", "generator", "summary", "test_cases", "entry_points_without_cases", "entry_points_not_sent"],
+    "additionalProperties": false,
+    "properties": {
+        "schema_version": {"type": "string", "pattern": "^1\\.\\d+$"},
+        "report": {
+            "type": "object",
+            "required": ["project", "id", "result_sha256"],
+            "additionalProperties": false,
+            "properties": {
+                "project": {"type": "string"},
+                "id": {"type": "string"},
+                "result_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the qa-impact.json the test cases were written from."}
+            }
+        },
+        "generator": {
+            "type": "object",
+            "required": ["tool", "tool_version", "provider", "model", "generated_at", "attempts", "usage"],
+            "additionalProperties": false,
+            "properties": {
+                "tool": {"const": "qa-impact"},
+                "tool_version": {"type": "string"},
+                "provider": {"enum": ["anthropic", "openai-compatible"]},
+                "model": {"type": "string", "description": "The model that answered, as the provider reports it."},
+                "generated_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+                "attempts": {"type": "integer", "minimum": 1, "description": "2 when the first answer failed the checks and was asked for again."},
+                "usage": {
+                    "type": "object",
+                    "required": ["input_tokens", "output_tokens"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "input_tokens": {"type": "integer", "minimum": 0},
+                        "output_tokens": {"type": "integer", "minimum": 0}
+                    }
+                }
+            }
+        },
+        "summary": {"type": "string"},
+        "test_cases": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": ["id", "title", "type", "priority", "entry_points", "related_files", "preconditions", "steps", "expected_result", "test_data", "assumptions"],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {"type": "string", "pattern": "^TC-\\d{3,}$"},
+                    "title": {"type": "string", "minLength": 1},
+                    "type": {"enum": ["happy", "negative", "edge"]},
+                    "priority": {"enum": ["high", "medium", "low"]},
+                    "entry_points": {"type": "array", "items": {"type": "string", "pattern": "^ep:"}, "description": "Entry point ids of the report."},
+                    "related_files": {"type": "array", "items": {"type": "string"}},
+                    "preconditions": {"type": "array", "items": {"type": "string"}},
+                    "steps": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                    "expected_result": {"type": "string", "minLength": 1},
+                    "test_data": {"type": "string"},
+                    "assumptions": {"type": "array", "items": {"type": "string"}}
+                }
+            }
+        },
+        "entry_points_without_cases": {"type": "array", "items": {"type": "string"}, "description": "Entry points sent to the model that no test case names."},
+        "entry_points_not_sent": {"type": "array", "items": {"type": "string"}, "description": "Entry points left out of the request because the report has more than one request covers well."}
+    }
+}

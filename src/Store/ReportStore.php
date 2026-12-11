@@ -22,6 +22,12 @@ final class ReportStore
     public const int SCHEMA_VERSION = 1;
     public const string PROJECT_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/';
     public const string ID_PATTERN = '/^\d{8}T\d{6}Z-[0-9a-f]{12}(-\d+)?$/';
+    public const string TEST_CASES_JSON = 'test-cases.json';
+    public const string TEST_CASES_MARKDOWN = 'test-cases.md';
+    public const string TEST_CASES_CSV = 'test-cases.csv';
+    /** Seconds after which a test case generation that has not finished counts as failed. */
+    public const int GENERATION_TIMEOUT = 900;
+    private const string TEST_CASES_STATUS = 'test-cases.status.json';
     private const int BUSY_TIMEOUT_MS = 30_000;
 
     private function __construct(
@@ -252,6 +258,83 @@ final class ReportStore
     public function file(StoredReport $report, string $name): string
     {
         return $this->folder($report) . '/' . $name;
+    }
+
+    /**
+     * The test case generation that runs or last failed for the report, or null. A generation that
+     * has run for longer than GENERATION_TIMEOUT counts as failed: its process ended or hangs.
+     *
+     * @return array{state: 'generating'|'failed', started_at: string, error: ?string}|null
+     */
+    public function testCaseStatus(StoredReport $report, ?int $now = null): ?array
+    {
+        $status = json_decode((string) @file_get_contents($this->file($report, self::TEST_CASES_STATUS)), true);
+        if (!\is_array($status) || !\in_array($status['state'] ?? null, ['generating', 'failed'], true) || !\is_string($status['started_at'] ?? null)) {
+            return null;
+        }
+        $state = $status['state'];
+        $error = \is_string($status['error'] ?? null) ? $status['error'] : null;
+        if ('generating' === $state && ($now ?? time()) - (int) strtotime($status['started_at']) > self::GENERATION_TIMEOUT) {
+            $state = 'failed';
+            $error = \sprintf('The generation stopped without finishing: it ran for more than %d minutes, or its process ended.', intdiv(self::GENERATION_TIMEOUT, 60));
+        }
+
+        return ['state' => $state, 'started_at' => $status['started_at'], 'error' => $error];
+    }
+
+    /**
+     * Claims the report for one test case generation. False when one already runs: two clicks, or
+     * two people, start one generation.
+     */
+    public function startTestCases(StoredReport $report, ?int $now = null): bool
+    {
+        $lock = @fopen($this->file($report, '.test-cases.lock'), 'c');
+        if (false === $lock) {
+            throw new InvalidInputException(\sprintf('Cannot write to the report store %s.', $this->directory));
+        }
+        try {
+            flock($lock, \LOCK_EX);
+            if ('generating' === ($this->testCaseStatus($report, $now)['state'] ?? null)) {
+                return false;
+            }
+            $this->writeFile($this->file($report, self::TEST_CASES_STATUS), self::statusJson('generating', gmdate('Y-m-d\TH:i:s\Z', $now ?? time()), null));
+
+            return true;
+        } finally {
+            flock($lock, \LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    /** Records why the generation failed, for the dashboard to show. */
+    public function failTestCases(StoredReport $report, string $error): void
+    {
+        $this->writeFile($this->file($report, self::TEST_CASES_STATUS), self::statusJson('failed', $this->testCaseStatus($report)['started_at'] ?? gmdate('Y-m-d\TH:i:s\Z'), $error));
+    }
+
+    /** Saves the report's test cases, replacing earlier ones, and ends the generation. */
+    public function saveTestCases(StoredReport $report, string $json, string $markdown, string $csv): void
+    {
+        foreach ([self::TEST_CASES_JSON => $json, self::TEST_CASES_MARKDOWN => $markdown, self::TEST_CASES_CSV => $csv] as $name => $content) {
+            $this->writeFile($this->file($report, $name), $content);
+        }
+        $this->db->prepare('UPDATE reports SET has_test_cases = 1 WHERE project = ? AND id = ?')->execute([$report->project, $report->id]);
+        @unlink($this->file($report, self::TEST_CASES_STATUS));
+    }
+
+    private static function statusJson(string $state, string $startedAt, ?string $error): string
+    {
+        return json_encode(['state' => $state, 'started_at' => $startedAt, 'error' => $error], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR) . "\n";
+    }
+
+    /** Writes a temporary file renamed into place, so a reader never sees half of it. */
+    private function writeFile(string $path, string $content): void
+    {
+        $temporary = \dirname($path) . '/.tmp-' . getmypid() . '-' . bin2hex(random_bytes(4));
+        if (false === @file_put_contents($temporary, $content) || !@rename($temporary, $path)) {
+            @unlink($temporary);
+            throw new InvalidInputException(\sprintf('Cannot write %s.', $path));
+        }
     }
 
     private function folder(StoredReport $report): string

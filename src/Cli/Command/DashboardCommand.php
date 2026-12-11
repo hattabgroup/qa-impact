@@ -8,6 +8,7 @@ use QaImpact\Cli\ExitCode;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Store\ReportQuery;
 use QaImpact\Store\ReportStore;
+use QaImpact\TestCases\Settings;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -39,6 +40,9 @@ final class DashboardCommand extends Command
 
             It runs PHP's built-in web server and has no login: serve it on an internal network only,
             or behind a reverse proxy that asks for one. See docs/dashboard.md.
+
+            With QA_IMPACT_GENERATE_PASSWORD and an AI provider set in the environment, a report's
+            page can also generate test cases for it. See docs/test-cases.md.
             HELP);
     }
 
@@ -64,6 +68,10 @@ final class DashboardCommand extends Command
         if (str_starts_with($listen, '0.0.0.0:') || str_starts_with($listen, '[::]:')) {
             $output->writeln('It has no login: anyone who can reach this port sees the reports.');
         }
+        $testCases = Settings::fromEnvironment();
+        $output->writeln(OutputFormatter::escape(null === $testCases->problem()
+            ? \sprintf('Generate test cases: on, with %s (%s).', $testCases->modelName(), $testCases->destination())
+            : 'Generate test cases: off. ' . $testCases->problem() . ' See docs/test-cases.md.'));
 
         $router = (string) realpath(self::ROUTER);
         $env = ['QA_IMPACT_STORE' => $directory, 'PHP_CLI_SERVER_WORKERS' => $workers];

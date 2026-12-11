@@ -132,6 +132,34 @@ final class ReportStoreTest extends TestCase
         ReportStore::open($directory);
     }
 
+    public function testOneTestCaseGenerationRunsAtATimeAndItsEndIsRecorded(): void
+    {
+        $store = ReportStore::create(TempDirectory::create());
+        $report = $store->add('shop', self::json(), "# report\n");
+        $start = strtotime('2026-12-11T10:00:00Z');
+
+        self::assertNull($store->testCaseStatus($report));
+        self::assertTrue($store->startTestCases($report, $start));
+        self::assertFalse($store->startTestCases($report, $start + 60), 'a second click while it runs');
+        self::assertSame(['state' => 'generating', 'started_at' => '2026-12-11T10:00:00Z', 'error' => null], $store->testCaseStatus($report, $start + 60));
+
+        $store->failTestCases($report, 'The API request failed: HTTP 429');
+        self::assertSame(['state' => 'failed', 'started_at' => '2026-12-11T10:00:00Z', 'error' => 'The API request failed: HTTP 429'], $store->testCaseStatus($report));
+        self::assertTrue($store->startTestCases($report, $start + 120), 'a failed generation can be retried');
+
+        $stale = $store->testCaseStatus($report, $start + 120 + ReportStore::GENERATION_TIMEOUT + 1);
+        self::assertSame('failed', $stale['state'] ?? null, 'a generation whose process died');
+        self::assertStringContainsString('stopped without finishing', (string) ($stale['error'] ?? ''));
+        self::assertTrue($store->startTestCases($report, $start + 120 + ReportStore::GENERATION_TIMEOUT + 1));
+
+        $store->saveTestCases($report, "{}\n", "# cases\n", "ID\n");
+        self::assertNull($store->testCaseStatus($report));
+        self::assertTrue($store->find('shop', $report->id)?->hasTestCases);
+        self::assertSame("# cases\n", file_get_contents($store->file($report, ReportStore::TEST_CASES_MARKDOWN)));
+        self::assertSame("ID\n", file_get_contents($store->file($report, ReportStore::TEST_CASES_CSV)));
+        self::assertSame(self::json(), file_get_contents($store->file($report, 'qa-impact.json')), 'the report itself is untouched');
+    }
+
     public function testProjectNamesComeFromDirectoryNames(): void
     {
         self::assertSame('shop', ReportStore::projectName('/var/www/shop/'));

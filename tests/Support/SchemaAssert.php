@@ -15,6 +15,7 @@ final class SchemaAssert
 {
     public const string RESULT = 'qa-impact-result.v1.json';
     public const string CATALOG = 'qa-scenarios.v1.json';
+    public const string TEST_CASES = 'qa-test-cases.v1.json';
 
     /**
      * @param string $json a JSON document (objects must stay objects, so pass the encoded text)

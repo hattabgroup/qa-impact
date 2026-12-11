@@ -35,7 +35,7 @@ final class ConfigSchema
             ]],
             // PHP files larger than this are recorded as skipped, not parsed (data tables such as PDF fonts).
             'index.max_file_kb' => ['type' => self::TYPE_INT, 'default' => 1024, 'min' => 1],
-            // Composer packages (fnmatch on the package name, e.g. revton/*) whose code is compared when composer.lock moves them.
+            // Composer packages (fnmatch on the package name, e.g. acme/*) whose code is compared when composer.lock moves them.
             'vendor.diff_packages' => ['type' => self::TYPE_LIST, 'default' => []],
             'analysis.max_depth' => ['type' => self::TYPE_INT, 'default' => 8, 'min' => 1],
             'analysis.max_fanout' => ['type' => self::TYPE_INT, 'default' => 200, 'min' => 1],
