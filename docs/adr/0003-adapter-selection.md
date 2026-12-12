@@ -13,9 +13,9 @@ The default becomes `adapters: [auto]`. `AdapterDetector` runs each adapter's `d
 | Adapter | Detected when |
 |---|---|
 | Laravel | `composer.json` requires `laravel/framework` |
-| Magento | `app/etc/config.php` or `bin/magento` exists, or a PHP file calls `ComponentRegistrar::register` |
+| Magento | `app/etc/config.php` or `bin/magento` exists, or a `registration.php` calls `ComponentRegistrar::register` |
 
-- If both match, both run, and the report carries a warning.
+- If both match, both run, with a warning on stderr; the report carries it from result schema 1.2 ([ADR 0005](0005-result-schema-1-2.md)).
 - If neither matches, `magento` runs as in v0.1, with a warning that nothing was detected.
 - An explicit list in the configuration always wins, and detection doesn't run.
 - `config:dump` shows the result, for example `auto → laravel (detected)`.

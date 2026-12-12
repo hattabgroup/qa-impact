@@ -24,6 +24,12 @@ interface FrameworkAdapter
     /** Version of derive(); bumping it recomputes derived facts. */
     public function version(): string;
 
+    /**
+     * Whether the repository at this tree is a project of this framework, for `adapters: [auto]`
+     * (ADR 0003). Read-only and cheap: a few files, not the whole tree when it can be avoided.
+     */
+    public function detect(RepositoryTree $tree): bool;
+
     /** The entry point kinds, edge kinds and areas this adapter adds (ADR 0002). */
     public function descriptor(): AdapterDescriptor;
 

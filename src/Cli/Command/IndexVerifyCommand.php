@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace QaImpact\Cli\Command;
 
 use QaImpact\Cli\ExitCode;
-use QaImpact\Index\IndexService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
@@ -26,7 +25,7 @@ final class IndexVerifyCommand extends TargetCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $service = IndexService::forConfig($this->loadConfig($input));
+        $service = $this->indexService($this->loadConfig($input), $output);
         $revision = $service->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
         $result = $service->verify($revision);
 

@@ -24,7 +24,7 @@ final class MagentoEntryPointsCommand extends SnapshotCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        [$reader, $revision, $snapshot] = $this->openSnapshot($input);
+        [$reader, $revision, $snapshot] = $this->openSnapshot($input, $output);
         $module = $this->stringOption($input, 'module');
         $entryPoints = array_values(array_filter(
             $reader->entryPoints($snapshot, $this->stringOption($input, 'kind')),

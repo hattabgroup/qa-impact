@@ -21,7 +21,7 @@ final class IndexIssuesCommand extends SnapshotCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        [$reader, $revision, $snapshot] = $this->openSnapshot($input);
+        [$reader, $revision, $snapshot] = $this->openSnapshot($input, $output);
         $issues = $reader->issues($snapshot, $this->stringOption($input, 'code'));
         $parseErrors = $reader->parseErrors($snapshot);
 

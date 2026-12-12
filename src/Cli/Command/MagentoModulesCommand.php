@@ -36,7 +36,7 @@ final class MagentoModulesCommand extends SnapshotCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        [$reader, $revision, $snapshot] = $this->openSnapshot($input);
+        [$reader, $revision, $snapshot] = $this->openSnapshot($input, $output);
         $components = $reader->components($snapshot);
         $status = $this->stringOption($input, 'status');
         if (null !== $status && !\in_array($status, [Component::ENABLED, Component::DISABLED, Component::UNLISTED, Component::MISSING], true)) {

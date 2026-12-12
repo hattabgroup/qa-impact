@@ -62,7 +62,7 @@ final class ScenariosValidateCommand extends TargetCommand
         $warnings = $catalog->warnings;
         $checked = null;
         if (true !== $input->getOption('syntax-only')) {
-            $service = IndexService::forConfig($config);
+            $service = $this->indexService($config, $output);
             $revision = $service->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
             $snapshot = $service->build($revision, IndexBuildCommand::lockTimeout($input))->snapshot;
             $warnings = [...$warnings, ...$this->unmatchedSelectors($catalog, $service->reader(), $snapshot)];

@@ -27,9 +27,12 @@ final class IndexService
         private readonly IndexSettings $settings,
     ) {}
 
-    public static function forConfig(Config $config): self
+    /**
+     * @param ?string $commit the head commit `adapters: [auto]` detects on; null: HEAD
+     */
+    public static function forConfig(Config $config, ?string $commit = null): self
     {
-        return new self($config->repository->root, $config->cacheDir(), IndexSettings::fromConfig($config));
+        return new self($config->repository->root, $config->cacheDir(), IndexSettings::fromConfig($config, $commit));
     }
 
     public function resolve(string $ref): Revision

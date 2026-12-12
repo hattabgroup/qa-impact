@@ -40,7 +40,7 @@ final class MagentoBindingsCommand extends SnapshotCommand
             throw new InvalidInputException(\sprintf('Unknown --area "%s"; use one of %s.', $onlyArea, implode(', ', Area::AREAS)));
         }
         $areas = null === $onlyArea ? Area::AREAS : [$onlyArea];
-        [$reader, $revision, $snapshot] = $this->openSnapshot($input);
+        [$reader, $revision, $snapshot] = $this->openSnapshot($input, $output);
 
         $around = $reader->derivedEdges($snapshot, null, $type->key);
         $methods = $reader->derivedEdges($snapshot, ['plugin'], null, $type->key . '::');

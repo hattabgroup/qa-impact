@@ -32,11 +32,11 @@ abstract class SnapshotCommand extends TargetCommand
     /**
      * @return array{IndexReader, Revision, Snapshot}
      */
-    protected function openSnapshot(InputInterface $input): array
+    protected function openSnapshot(InputInterface $input, OutputInterface $output): array
     {
         $this->format($input); // validate before doing any work
         $timeout = IndexBuildCommand::lockTimeout($input);
-        $service = IndexService::forConfig($this->loadConfig($input));
+        $service = $this->indexService($this->loadConfig($input), $output);
         $revision = $service->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
         $snapshot = $service->snapshotFor($revision, $timeout);
 

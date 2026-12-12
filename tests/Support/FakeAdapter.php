@@ -7,6 +7,7 @@ namespace QaImpact\Tests\Support;
 use QaImpact\Adapter\AdapterDescriptor;
 use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
+use QaImpact\Adapter\RepositoryTree;
 use QaImpact\Index\Derived\Component;
 use QaImpact\Index\Derived\DerivedFacts;
 use QaImpact\Index\IndexReader;
@@ -37,6 +38,11 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
     public function version(): string
     {
         return '1';
+    }
+
+    public function detect(RepositoryTree $tree): bool
+    {
+        return false;
     }
 
     public function descriptor(): AdapterDescriptor
