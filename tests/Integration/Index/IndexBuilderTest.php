@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
-use QaImpact\Config\ConfigSchema;
+use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Index\CanonicalDump;
 use QaImpact\Index\GarbageCollector;
@@ -22,6 +22,7 @@ use QaImpact\Index\Migrator;
 use QaImpact\Index\SourceLister;
 use QaImpact\Index\SourceListing;
 use QaImpact\Tests\Support\AcmePricingFixture;
+use QaImpact\Tests\Support\FakeAdapter;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
 
@@ -139,7 +140,8 @@ final class IndexBuilderTest extends TestCase
             ->write('etc/di.xml', "<config/>\n")
             ->write('generated/code/Acme/Factory.php', "<?php\nclass Factory {}\n");
         $repo->commit('v3');
-        $service = self::service($repo);
+        // An adapter adds .xml to the indexed files and excludes generated/.
+        $service = self::service($repo, [new FakeAdapter()]);
 
         $result = $service->build($service->resolve('HEAD'));
 
@@ -194,11 +196,11 @@ final class IndexBuilderTest extends TestCase
         $repo->write('vendor/acme/lib/src/Helper.php', "<?php\nnamespace AcmeLib;\nclass Helper { public function run(): void { (new \\Acme\\Pricing\\Calculator())->total([]); } }\n")
             ->write('vendor/acme/lib/Test/HelperTest.php', "<?php\nclass HelperTest {}\n")
             ->write('vendor/acme/lib/src/Empty.php', ''); // 0-byte files exist in real vendor trees
-        $service = self::service($repo);
+        $service = self::service($repo, [new FakeAdapter([], ['vendor/*/*/Test/'])]);
 
         $indexed = $service->build($service->resolve('HEAD'));
         self::assertSame(SourceListing::VENDOR_INDEXED, $indexed->snapshot->vendorState);
-        self::assertSame(4, $indexed->extracted, 'vendor Test/ directories are excluded by default; the empty file is indexed');
+        self::assertSame(4, $indexed->extracted, 'the adapter excludes vendor Test/ directories by default; the empty file is indexed');
         $callers = $service->reader()->callersOf($indexed->snapshot, 'acme\pricing\calculator::total()');
         self::assertContains('vendor/acme/lib/src/Helper.php', array_map(static fn(IndexedEdge $e): string => $e->location->path, $callers));
 
@@ -274,12 +276,12 @@ final class IndexBuilderTest extends TestCase
         self::assertContains('vendor/acme/lib/src/Helper.php', array_map(static fn(IndexedEdge $e): string => $e->location->path, $service->reader()->callersOf($build->snapshot, 'acme\pricing\calculator::total()')));
     }
 
-    private static function service(TempGitRepo $repo): IndexService
+    /**
+     * @param list<FrameworkAdapter> $adapters none: the core's own indexing, PHP files only
+     */
+    private static function service(TempGitRepo $repo, array $adapters = []): IndexService
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
-
-        return new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(array_values(array_map('strval', $defaults)), 'all'));
+        return new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, $adapters));
     }
 
     /**

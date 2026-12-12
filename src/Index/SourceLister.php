@@ -43,7 +43,7 @@ final class SourceLister
                 // A committed vendor tree always contains Composer's autoloader; a stray tracked
                 // file such as vendor/.htaccess (common in Magento projects) does not count.
                 $vendorTracked = $vendorTracked || $vendorDir . '/autoload.php' === $file['path'];
-                if ('none' === $settings->vendorMode || ('xml-only' === $settings->vendorMode && !IndexSettings::isConfigurationFile($file['path']))) {
+                if ('none' === $settings->vendorMode || ('xml-only' === $settings->vendorMode && !$settings->isVendorConfiguration($file['path']))) {
                     continue;
                 }
             }
@@ -272,7 +272,7 @@ final class SourceLister
                 continue;
             }
             $relative = $vendorDir . '/' . substr($file->getPathname(), \strlen($root) + 1);
-            if (!$settings->isIndexed($relative) || ('xml-only' === $settings->vendorMode && !IndexSettings::isConfigurationFile($relative))) {
+            if (!$settings->isIndexed($relative) || ('xml-only' === $settings->vendorMode && !$settings->isVendorConfiguration($relative))) {
                 continue;
             }
             $stat = @stat($file->getPathname());

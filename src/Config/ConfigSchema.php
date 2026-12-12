@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Config;
 
+use QaImpact\Adapter\AdapterRegistry;
 use QaImpact\Exception\InvalidInputException;
 
 /**
@@ -24,15 +25,11 @@ final class ConfigSchema
     {
         return [
             'cache_dir' => ['type' => self::TYPE_PATH, 'default' => null],
-            'adapters' => ['type' => self::TYPE_LIST, 'default' => ['magento'], 'choices' => ['magento']],
+            'adapters' => ['type' => self::TYPE_LIST, 'default' => ['magento'], 'choices' => AdapterRegistry::NAMES],
             'index.vendor' => ['type' => self::TYPE_ENUM, 'default' => 'all', 'choices' => ['all', 'xml-only', 'none']],
             // Glob patterns (fnmatch, `*` also matches `/`); a trailing `/` means "this directory and everything below".
-            'index.exclude' => ['type' => self::TYPE_LIST, 'default' => [
-                'generated/', 'var/', 'pub/static/', 'pub/media/', 'node_modules/', 'dev/tests/',
-                'vendor/*/*/Test/', 'vendor/*/*/tests/', 'vendor/bin/',
-                // Sources Magento's Composer installer copies into the project root (setup/, app/etc/di.xml …).
-                'vendor/magento/magento2-base/', 'vendor/magento/magento2-ee-base/',
-            ]],
+            // Unset, the adapters' defaults apply (build output, caches, uploads; see config:dump); a list replaces them.
+            'index.exclude' => ['type' => self::TYPE_LIST, 'default' => []],
             // PHP files larger than this are recorded as skipped, not parsed (data tables such as PDF fonts).
             'index.max_file_kb' => ['type' => self::TYPE_INT, 'default' => 1024, 'min' => 1],
             // Composer packages (fnmatch on the package name, e.g. acme/*) whose code is compared when composer.lock moves them.

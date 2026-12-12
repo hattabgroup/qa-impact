@@ -7,7 +7,6 @@ namespace QaImpact\Tests\Integration\Impact;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\MagentoAdapter;
-use QaImpact\Config\ConfigSchema;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
@@ -256,9 +255,7 @@ final class ImpactPrecisionTest extends TestCase
      */
     private static function analyze(TempGitRepo $repo, string $base, string $head): array
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
-        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(array_values(array_map('strval', $defaults)), 'all', 1024 * 1024, [new MagentoAdapter()]));
+        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()]));
         $result = (new ImpactAnalyzer($service))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
         $doc = json_decode(JsonWriter::encode($result), true);
         \assert(\is_array($doc));

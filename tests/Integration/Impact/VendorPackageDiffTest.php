@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\MagentoAdapter;
 use QaImpact\Ci\MrAttribution;
-use QaImpact\Config\ConfigSchema;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Git\GitRunner;
 use QaImpact\Impact\ImpactAnalyzer;
@@ -290,10 +289,8 @@ final class VendorPackageDiffTest extends TestCase
     /** @param list<string> $diffPackages */
     private static function settings(string $cache, array $diffPackages = ['acme/*']): IndexSettings
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
 
-        return new IndexSettings(array_values(array_map('strval', $defaults)), 'all', 1024 * 1024, [new MagentoAdapter()], $diffPackages, $cache . '/packages');
+        return new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()], $diffPackages, $cache . '/packages');
     }
 
     /** @param list<string> $diffPackages */

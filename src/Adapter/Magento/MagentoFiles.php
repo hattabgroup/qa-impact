@@ -20,8 +20,40 @@ final class MagentoFiles implements AdapterFiles
 {
     private const array CODE_DIRECTORIES = ['app/code/', 'app/design/', 'app/i18n/', 'lib/internal/'];
 
+    private const array EXTENSIONS = ['phtml', 'xml', 'graphqls', 'json', 'js', 'html', 'less', 'css'];
+
+    private const array EXCLUDES = [
+        'generated/', 'var/', 'pub/static/', 'pub/media/', 'node_modules/', 'dev/tests/',
+        'vendor/*/*/Test/', 'vendor/*/*/tests/', 'vendor/bin/',
+        // Sources Magento's Composer installer copies into the project root (setup/, app/etc/di.xml …).
+        'vendor/magento/magento2-base/', 'vendor/magento/magento2-ee-base/',
+    ];
+
     /** Front-end edges a widget's template reaches its scripts and templates through. */
     private const array WIDGET_PATH = [WidgetDerivation::KIND, 'template', 'js_component', 'js_dependency', 'requirejs_mixin', 'ko_template'];
+
+    public function indexedExtensions(): array
+    {
+        return self::EXTENSIONS;
+    }
+
+    public function defaultExcludes(): array
+    {
+        return self::EXCLUDES;
+    }
+
+    /** XML, GraphQL schemas, requirejs-config.js, and the registration.php files that tell which module owns which directory. */
+    public function isVendorConfiguration(string $path): bool
+    {
+        $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+
+        return 'xml' === $extension || 'graphqls' === $extension || \in_array(basename($path), ['registration.php', 'requirejs-config.js'], true);
+    }
+
+    public function notPhpSuffixes(): array
+    {
+        return [];
+    }
 
     public function codeDirectories(): array
     {

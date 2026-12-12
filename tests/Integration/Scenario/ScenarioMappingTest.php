@@ -7,7 +7,6 @@ namespace QaImpact\Tests\Integration\Scenario;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\MagentoAdapter;
-use QaImpact\Config\ConfigSchema;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
@@ -268,9 +267,7 @@ final class ScenarioMappingTest extends TestCase
 
     private static function analysis(Catalog $catalog): \QaImpact\Result\AnalysisResult
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
-        $service = new IndexService(self::$repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(array_values(array_map('strval', $defaults)), 'all', 1024 * 1024, [new MagentoAdapter()]));
+        $service = new IndexService(self::$repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()]));
 
         return (new ImpactAnalyzer($service))->analyze(ChangeDetector::forRepository(self::$repo->path)->explicit('v1', 'v2'), generatedAt: 0, catalog: $catalog);
     }
