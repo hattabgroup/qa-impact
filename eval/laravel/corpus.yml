@@ -1,0 +1,80 @@
+# Laravel validation corpus for the QA Impact Laravel adapter (0.2).
+# Only manifests and captured route lists are stored here, never the apps' code.
+
+apps:
+  - name: laravelio
+    repository: https://github.com/laravelio/laravel.io
+    branch: main
+    commit: 1766bc20c1e9424aaa4db83ed99c04cce6576f82
+    commit_date: "2026-12-11T15:39:47Z"
+    license: MIT
+    laravel: v13.46.0
+    php: "8.5.*"
+    features: [livewire, flux, filament, jobs, events, listeners, notifications, policies, observers, api]
+    baseline: baselines/laravelio.routes.json
+    notes: >-
+      Captured on php:8.5-cli. 115 routes, 71 app-owned; the rest come from
+      Livewire 4.4.12, Flux 2.22.0, Filament 5.12.5, debugbar, Spatie, Resend.
+      Extra route file routes/bindings.php.
+
+  - name: bookstack
+    repository: https://github.com/BookStackApp/BookStack
+    branch: development
+    commit: bb541b772bb873079c7fcd67ad96daa71812a1d0
+    commit_date: "2026-12-10T22:27:41Z"
+    license: MIT
+    laravel: v13.45.0
+    php: "^8.3.0"
+    features: [custom-namespace, controllers-by-domain, api, webhook-jobs, notifications, permissions]
+    baseline: baselines/bookstack.routes.json
+    notes: >-
+      Captured on php:8.4-cli. 350 routes, 348 app-owned. Uses the BookStack\
+      root namespace (not App\) with controllers spread across domain folders
+      (app/Entities, app/Users, app/Api, ...). Default branch is development.
+
+  - name: koel
+    repository: https://github.com/koel/koel
+    branch: master
+    commit: b5a0069bcc20c67ba6aff429e7c59b4db7f8c73e
+    commit_date: "2026-12-02T00:12:17+01:00"
+    license: MIT
+    laravel: v13.40.0
+    php: ">=8.3"
+    features: [api, jobs, events, listeners, policies, observers, broadcasting, custom-route-files]
+    baseline: baselines/koel.routes.json
+    notes: >-
+      Needs ext-gd at boot (Intervention Image health check), so captured on
+      php:8.4-cli plus gd and exif. 275 routes, 257 app-owned; others include
+      log-viewer (Opcodes) and laravel/boost (_boost). Routes load from
+      non-standard files: routes/web.base.php and routes/api.base.php via
+      RouteServiceProvider, and routes/subsonic.php from bootstrap/app.php.
+
+  - name: pingcrm
+    repository: https://github.com/inertiajs/pingcrm
+    branch: master
+    commit: 59c77d038f47758417119c28d840025caa9aac6d
+    commit_date: "2025-02-06T13:50:28+01:00"
+    license: MIT
+    laravel: v11.41.3
+    php: "^8.2"
+    features: [inertia, resource-style-controllers, auth]
+    baseline: baselines/pingcrm.routes.json
+    notes: >-
+      Captured on php:8.3-cli. 32 routes, 27 app-owned; others are Spatie
+      Ignition (_ignition) and Sanctum. Inertia 1.3.2. Small, last commit
+      Feb 2025. Laravel 11 route:list gives no path for closures.
+
+  - name: filament-demo
+    repository: https://github.com/filamentphp/demo
+    branch: 5.x
+    commit: cd23521991d1567bdde992672fe94dc0ab2c77e0
+    commit_date: "2026-12-07T15:32:13Z"
+    license: MIT
+    laravel: v13.44.1
+    php: "^8.4"
+    features: [filament, livewire, multiple-panels, resources, clusters, imports-exports]
+    baseline: baselines/filament-demo.routes.json
+    notes: >-
+      Captured on php:8.4-cli. 82 routes, 53 app-owned (mostly Filament
+      pages/resources registered by AdminPanelProvider and AppPanelProvider,
+      not by routes/*.php). Filament 5.12.3, Livewire 4.4.10.

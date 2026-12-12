@@ -1,0 +1,1500 @@
+[
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "/",
+    "name": "filament.admin.pages.dashboard",
+    "action": "App\\Filament\\Pages\\Dashboard",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "_boost/browser-logs",
+    "name": "boost.browser-logs",
+    "action": "Closure",
+    "middleware": [],
+    "path": "vendor/laravel/boost/src/BoostServiceProvider.php:107"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "_debugbar/assets",
+    "name": "debugbar.assets",
+    "action": "Fruitcake\\LaravelDebugbar\\Controllers\\AssetController@getAssets",
+    "middleware": [
+      "Fruitcake\\LaravelDebugbar\\Middleware\\DebugbarEnabled",
+      "Fruitcake\\LaravelDebugbar\\Middleware\\StopRecordingTelescope"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "_debugbar/cache",
+    "name": "debugbar.cache.delete",
+    "action": "Fruitcake\\LaravelDebugbar\\Controllers\\CacheController@delete",
+    "middleware": [
+      "Fruitcake\\LaravelDebugbar\\Middleware\\DebugbarEnabled",
+      "Fruitcake\\LaravelDebugbar\\Middleware\\StopRecordingTelescope"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "_debugbar/clockwork/{id}",
+    "name": "debugbar.clockwork",
+    "action": "Fruitcake\\LaravelDebugbar\\Controllers\\OpenHandlerController@clockwork",
+    "middleware": [
+      "Fruitcake\\LaravelDebugbar\\Middleware\\DebugbarEnabled",
+      "Fruitcake\\LaravelDebugbar\\Middleware\\StopRecordingTelescope"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "_debugbar/open",
+    "name": "debugbar.openhandler",
+    "action": "Fruitcake\\LaravelDebugbar\\Controllers\\OpenHandlerController@handle",
+    "middleware": [
+      "Fruitcake\\LaravelDebugbar\\Middleware\\DebugbarEnabled",
+      "Fruitcake\\LaravelDebugbar\\Middleware\\StopRecordingTelescope"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "_debugbar/queries/explain",
+    "name": "debugbar.queries.explain",
+    "action": "Fruitcake\\LaravelDebugbar\\Controllers\\QueriesController@explain",
+    "middleware": [
+      "Fruitcake\\LaravelDebugbar\\Middleware\\DebugbarEnabled",
+      "Fruitcake\\LaravelDebugbar\\Middleware\\StopRecordingTelescope"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/user",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "api",
+      "Illuminate\\Auth\\Middleware\\Authenticate:sanctum"
+    ],
+    "path": "routes/api.php:17"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app",
+    "name": "filament.app.tenant",
+    "action": "Filament\\Http\\Controllers\\RedirectToTenantController",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/email-verification/prompt",
+    "name": "filament.app.auth.email-verification.prompt",
+    "action": "Filament\\Auth\\Pages\\EmailVerification\\EmailVerificationPrompt",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/email-verification/verify/{id}/{hash}",
+    "name": "filament.app.auth.email-verification.verify",
+    "action": "Filament\\Auth\\Http\\Controllers\\EmailVerificationController",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:filament:auth",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent",
+      "Illuminate\\Routing\\Middleware\\ValidateSignature"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/login",
+    "name": "filament.app.auth.login",
+    "action": "App\\Filament\\Pages\\Auth\\Login",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "app/logout",
+    "name": "filament.app.auth.logout",
+    "action": "Filament\\Auth\\Http\\Controllers\\LogoutController",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/new",
+    "name": "filament.app.tenant.registration",
+    "action": "App\\Filament\\App\\Pages\\RegisterTeam",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent",
+      "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified:filament.app.auth.email-verification.prompt"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/password-reset/request",
+    "name": "filament.app.auth.password-reset.request",
+    "action": "Filament\\Auth\\Pages\\PasswordReset\\RequestPasswordReset",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/password-reset/reset",
+    "name": "filament.app.auth.password-reset.reset",
+    "action": "Filament\\Auth\\Pages\\PasswordReset\\ResetPassword",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent",
+      "Illuminate\\Routing\\Middleware\\ValidateSignature"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/register",
+    "name": "filament.app.auth.register",
+    "action": "Filament\\Auth\\Pages\\Register",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/{tenant}",
+    "name": "filament.app.home",
+    "action": "Filament\\Http\\Controllers\\RedirectToHomeController",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent",
+      "Filament\\Http\\Middleware\\IdentifyTenant"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "app/{tenant}/settings",
+    "name": "filament.app.pages.settings",
+    "action": "App\\Filament\\App\\Pages\\Settings",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:app",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Filament\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent",
+      "Filament\\Http\\Middleware\\IdentifyTenant",
+      "Illuminate\\Auth\\Middleware\\EnsureEmailIsVerified:filament.app.auth.email-verification.prompt"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/authors",
+    "name": "filament.admin.resources.blog.authors.index",
+    "action": "App\\Filament\\Resources\\Blog\\Authors\\Pages\\ManageAuthors",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/categories",
+    "name": "filament.admin.resources.blog.categories.index",
+    "action": "App\\Filament\\Resources\\Blog\\Categories\\Pages\\ManageCategories",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/posts",
+    "name": "filament.admin.resources.blog.posts.index",
+    "action": "App\\Filament\\Resources\\Blog\\Posts\\Pages\\ListPosts",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/posts/create",
+    "name": "filament.admin.resources.blog.posts.create",
+    "action": "App\\Filament\\Resources\\Blog\\Posts\\Pages\\CreatePost",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/posts/{record}",
+    "name": "filament.admin.resources.blog.posts.view",
+    "action": "App\\Filament\\Resources\\Blog\\Posts\\Pages\\ViewPost",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/posts/{record}/comments",
+    "name": "filament.admin.resources.blog.posts.comments",
+    "action": "App\\Filament\\Resources\\Blog\\Posts\\Pages\\ManagePostComments",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "blog/posts/{record}/edit",
+    "name": "filament.admin.resources.blog.posts.edit",
+    "action": "App\\Filament\\Resources\\Blog\\Posts\\Pages\\EditPost",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "filament/exports/{export}/download",
+    "name": "filament.exports.download",
+    "action": "Filament\\Actions\\Exports\\Http\\Controllers\\DownloadExport",
+    "middleware": [
+      "filament.actions",
+      "Filament\\Actions\\Http\\Middleware\\AuthenticateDownload"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "filament/imports/{import}/failed-rows/download",
+    "name": "filament.imports.failed-rows.download",
+    "action": "Filament\\Actions\\Imports\\Http\\Controllers\\DownloadImportFailureCsv",
+    "middleware": [
+      "filament.actions",
+      "Filament\\Actions\\Http\\Middleware\\AuthenticateDownload"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "form",
+    "name": null,
+    "action": "App\\Livewire\\Form",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr",
+    "name": "filament.admin.pages.hr-dashboard",
+    "action": "App\\Filament\\Pages\\HrDashboard",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/departments",
+    "name": "filament.admin.resources.hr.departments.index",
+    "action": "App\\Filament\\Resources\\HR\\Departments\\Pages\\ManageDepartments",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/employees",
+    "name": "filament.admin.resources.hr.employees.index",
+    "action": "App\\Filament\\Resources\\HR\\Employees\\Pages\\ListEmployees",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/employees/create",
+    "name": "filament.admin.resources.hr.employees.create",
+    "action": "App\\Filament\\Resources\\HR\\Employees\\Pages\\CreateEmployee",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/employees/{record}/edit",
+    "name": "filament.admin.resources.hr.employees.edit",
+    "action": "App\\Filament\\Resources\\HR\\Employees\\Pages\\EditEmployee",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/expenses",
+    "name": "filament.admin.resources.hr.expenses.index",
+    "action": "App\\Filament\\Resources\\HR\\Expenses\\Pages\\ListExpenses",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/expenses/create",
+    "name": "filament.admin.resources.hr.expenses.create",
+    "action": "App\\Filament\\Resources\\HR\\Expenses\\Pages\\CreateExpense",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/expenses/{record}",
+    "name": "filament.admin.resources.hr.expenses.view",
+    "action": "App\\Filament\\Resources\\HR\\Expenses\\Pages\\ViewExpense",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/expenses/{record}/edit",
+    "name": "filament.admin.resources.hr.expenses.edit",
+    "action": "App\\Filament\\Resources\\HR\\Expenses\\Pages\\EditExpense",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/leave-requests",
+    "name": "filament.admin.resources.hr.leave-requests.index",
+    "action": "App\\Filament\\Resources\\HR\\LeaveRequests\\Pages\\ListLeaveRequests",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/leave-requests/create",
+    "name": "filament.admin.resources.hr.leave-requests.create",
+    "action": "App\\Filament\\Resources\\HR\\LeaveRequests\\Pages\\CreateLeaveRequest",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/leave-requests/{record}",
+    "name": "filament.admin.resources.hr.leave-requests.view",
+    "action": "App\\Filament\\Resources\\HR\\LeaveRequests\\Pages\\ViewLeaveRequest",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "hr/leave-requests/{record}/edit",
+    "name": "filament.admin.resources.hr.leave-requests.edit",
+    "action": "App\\Filament\\Resources\\HR\\LeaveRequests\\Pages\\EditLeaveRequest",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/css/{component}.css",
+    "name": null,
+    "action": "Closure",
+    "middleware": [],
+    "path": "vendor/livewire/livewire/src/Features/SupportCssModules/SupportCssModules.php:16"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/css/{component}.global.css",
+    "name": null,
+    "action": "Closure",
+    "middleware": [],
+    "path": "vendor/livewire/livewire/src/Features/SupportCssModules/SupportCssModules.php:49"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/js/{component}.js",
+    "name": null,
+    "action": "Closure",
+    "middleware": [],
+    "path": "vendor/livewire/livewire/src/Features/SupportJsModules/SupportJsModules.php:24"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/livewire.csp.min.js.map",
+    "name": null,
+    "action": "Livewire\\Mechanisms\\FrontendAssets\\FrontendAssets@cspMaps",
+    "middleware": [],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/livewire.js",
+    "name": null,
+    "action": "Livewire\\Mechanisms\\FrontendAssets\\FrontendAssets@returnJavaScriptAsFile",
+    "middleware": [],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/livewire.min.js.map",
+    "name": null,
+    "action": "Livewire\\Mechanisms\\FrontendAssets\\FrontendAssets@maps",
+    "middleware": [],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "livewire-53ac0bbe/preview-file/{filename}",
+    "name": "livewire.preview-file",
+    "action": "Livewire\\Features\\SupportFileUploads\\FilePreviewController@handle",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "livewire-53ac0bbe/update",
+    "name": "default-livewire.update",
+    "action": "Livewire\\Mechanisms\\HandleRequests\\HandleRequests@handleUpdate",
+    "middleware": [
+      "web",
+      "Livewire\\Mechanisms\\HandleRequests\\RequireLivewireHeaders"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "livewire-53ac0bbe/upload-file",
+    "name": "livewire.upload-file",
+    "action": "Livewire\\Features\\SupportFileUploads\\FileUploadController@handle",
+    "middleware": [
+      "web",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:60,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "login",
+    "name": "filament.admin.auth.login",
+    "action": "App\\Filament\\Pages\\Auth\\Login",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|QUERY",
+    "uri": "login-redirect",
+    "name": "login",
+    "action": "Illuminate\\Routing\\RedirectController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "logout",
+    "name": "filament.admin.auth.logout",
+    "action": "Filament\\Auth\\Http\\Controllers\\LogoutController",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "projects",
+    "name": "filament.admin.resources.projects.index",
+    "action": "App\\Filament\\Resources\\HR\\Projects\\Pages\\ListProjects",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "projects/create",
+    "name": "filament.admin.resources.projects.create",
+    "action": "App\\Filament\\Resources\\HR\\Projects\\Pages\\CreateProject",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "projects/{record}",
+    "name": "filament.admin.resources.projects.view",
+    "action": "App\\Filament\\Resources\\HR\\Projects\\Pages\\ViewProject",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "projects/{record}/edit",
+    "name": "filament.admin.resources.projects.edit",
+    "action": "App\\Filament\\Resources\\HR\\Projects\\Pages\\EditProject",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "sanctum/csrf-cookie",
+    "name": "sanctum.csrf-cookie",
+    "action": "Laravel\\Sanctum\\Http\\Controllers\\CsrfCookieController@show",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop",
+    "name": "filament.admin.pages.shop-dashboard",
+    "action": "App\\Filament\\Pages\\ShopDashboard",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/brands",
+    "name": "filament.admin.resources.shop.brands.index",
+    "action": "App\\Filament\\Resources\\Shop\\Brands\\Pages\\ListBrands",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/brands/create",
+    "name": "filament.admin.resources.shop.brands.create",
+    "action": "App\\Filament\\Resources\\Shop\\Brands\\Pages\\CreateBrand",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/brands/{record}/edit",
+    "name": "filament.admin.resources.shop.brands.edit",
+    "action": "App\\Filament\\Resources\\Shop\\Brands\\Pages\\EditBrand",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/categories",
+    "name": "filament.admin.resources.shop.categories.index",
+    "action": "App\\Filament\\Resources\\Shop\\Categories\\Pages\\ListCategories",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/categories/create",
+    "name": "filament.admin.resources.shop.categories.create",
+    "action": "App\\Filament\\Resources\\Shop\\Categories\\Pages\\CreateCategory",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/categories/{record}/edit",
+    "name": "filament.admin.resources.shop.categories.edit",
+    "action": "App\\Filament\\Resources\\Shop\\Categories\\Pages\\EditCategory",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/customers",
+    "name": "filament.admin.resources.shop.customers.index",
+    "action": "App\\Filament\\Resources\\Shop\\Customers\\Pages\\ListCustomers",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/customers/create",
+    "name": "filament.admin.resources.shop.customers.create",
+    "action": "App\\Filament\\Resources\\Shop\\Customers\\Pages\\CreateCustomer",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/customers/{record}/edit",
+    "name": "filament.admin.resources.shop.customers.edit",
+    "action": "App\\Filament\\Resources\\Shop\\Customers\\Pages\\EditCustomer",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/orders",
+    "name": "filament.admin.resources.shop.orders.index",
+    "action": "App\\Filament\\Resources\\Shop\\Orders\\Pages\\ListOrders",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/orders/create",
+    "name": "filament.admin.resources.shop.orders.create",
+    "action": "App\\Filament\\Resources\\Shop\\Orders\\Pages\\CreateOrder",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/orders/{record}/edit",
+    "name": "filament.admin.resources.shop.orders.edit",
+    "action": "App\\Filament\\Resources\\Shop\\Orders\\Pages\\EditOrder",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/products",
+    "name": "filament.admin.resources.shop.products.index",
+    "action": "App\\Filament\\Resources\\Shop\\Products\\Pages\\ListProducts",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/products/create",
+    "name": "filament.admin.resources.shop.products.create",
+    "action": "App\\Filament\\Resources\\Shop\\Products\\Pages\\CreateProduct",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shop/products/{record}/edit",
+    "name": "filament.admin.resources.shop.products.edit",
+    "action": "App\\Filament\\Resources\\Shop\\Products\\Pages\\EditProduct",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "tasks",
+    "name": "filament.admin.resources.tasks.index",
+    "action": "App\\Filament\\Resources\\HR\\Tasks\\Pages\\ListTasks",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "tasks/create",
+    "name": "filament.admin.resources.tasks.create",
+    "action": "App\\Filament\\Resources\\HR\\Tasks\\Pages\\CreateTask",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "tasks/{record}/edit",
+    "name": "filament.admin.resources.tasks.edit",
+    "action": "App\\Filament\\Resources\\HR\\Tasks\\Pages\\EditTask",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "timesheets",
+    "name": "filament.admin.resources.timesheets.index",
+    "action": "App\\Filament\\Resources\\HR\\Timesheets\\Pages\\ListTimesheets",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "timesheets/create",
+    "name": "filament.admin.resources.timesheets.create",
+    "action": "App\\Filament\\Resources\\HR\\Timesheets\\Pages\\CreateTimesheet",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "timesheets/{record}/edit",
+    "name": "filament.admin.resources.timesheets.edit",
+    "action": "App\\Filament\\Resources\\HR\\Timesheets\\Pages\\EditTimesheet",
+    "middleware": [
+      "Filament\\Http\\Middleware\\SetUpPanel:admin",
+      "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+      "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+      "Illuminate\\Session\\Middleware\\StartSession",
+      "Illuminate\\View\\Middleware\\ShareErrorsFromSession",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Session\\Middleware\\AuthenticateSession",
+      "Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery",
+      "Illuminate\\Routing\\Middleware\\SubstituteBindings",
+      "Filament\\Http\\Middleware\\DisableBladeIconComponents",
+      "Filament\\Http\\Middleware\\DispatchServingFilamentEvent"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "up",
+    "name": null,
+    "action": "Illuminate\\Foundation\\Http\\HealthCheck",
+    "middleware": [],
+    "path": null
+  }
+]

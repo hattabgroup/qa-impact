@@ -36,6 +36,8 @@ Magento هو أول محوّل إطار عمل. يغطي في v0.1 تفضيلا�
 | 13 | Code changes inside Composer packages (0.1.3) | [stage-13-vendor-package-diff.md](stage-13-vendor-package-diff.md) | In progress (0.1.3 prepared; the run on the CI server remains) |
 | 14 | Test cases from a report (0.1.4) | [stage-14-test-cases.md](stage-14-test-cases.md) | Done |
 
+The v0.2 plan (Laravel and Adapter API v1) is in [v0.2/](v0.2/README.md).
+
 Also see the [Post-v0.1 backlog](backlog-post-v0.1.md), the [Open decisions](open-decisions.md) and the [Support matrix](../support-matrix.md).
 
 ## Context and inputs

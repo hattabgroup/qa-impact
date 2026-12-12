@@ -1,0 +1,33 @@
+# Stage L1: Adapter API v1, Magento unchanged
+
+**Status:** Not started  
+[← L0](l00-decisions-baselines.md) · [Plan overview](README.md) · [L2 →](l02-php-layer.md)
+
+**Objective.** The core stops naming Magento. Entry point kinds, edge kinds, areas, file rules and labels come from the adapter, so a second adapter fits without core changes. Magento's output stays byte-identical. This is the biggest risk of v0.2, so it goes first.
+
+**Dependencies.** L0. Estimate: 9–13 days.
+
+**Where Magento is hard-coded today.**
+- `src/Impact/SeedBuilder.php` imports `Area`; `src/Impact/ImpactAnalyzer.php` imports `ModuleMap` (`src/Adapter/Magento/Derivation/`) and holds Magento directories, file classes and view rules.
+- `ImpactGraph` and `ImpactTracer` name the edge kinds `di_preference`, `virtual_type`, `plugin`, `creates_block` and `layout`.
+- Closed lists: `Labels::KINDS` (`src/Report/Labels.php`), `Selector::ENTRY_POINT_KINDS` (`src/Scenario/Selector.php`), and the `ep:` id pattern and kind enum in `resources/schema/qa-impact-result.v1.json`.
+- The `adapters` setting only accepts `magento`, and nothing detects the framework.
+- Since 0.1.2, the front-end rules (`FrontendDerivation`, `RequireJsResolver`, `WidgetDerivation`) and the `untraced_view_file` partial reason; since 0.1.4, `Labels` is also read by the test cases and the dashboard.
+
+| ID | Task |
+|---|---|
+| L1.0 | **Parity goldens** from `v0.1.4`: the analyze JSON of every Magento fixture and of `examples/acme-shop`, and canonical index dumps, in `tests/Fixtures/parity/`. `tests/Integration/Parity/MagentoParityTest.php` compares the current output to them. |
+| L1.1 | Value objects in `src/Adapter/`: `AdapterDescriptor` (entry point kinds, edge kinds with roles, areas, component pattern, default excludes, extra extensions, non-PHP patterns, PHP features, partial issue codes); `EntryPointKind` (label, rank, name split, special names, `targetsClass`, `compareDefinition`, selector syntax); `EdgeKind` with an `EdgeRole` (`call`, `binding`, `alias`, `interception`, `subscription`, `creates`); `KindRegistry`. `FrameworkAdapter` gains `descriptor()`, `detect()` and `files()`. `MagentoDescriptor` describes exactly today's behaviour. |
+| L1.2 | `Labels`, `MarkdownRenderer`, `Selector`, `QuestionBuilder`, the test cases (`Renderer`, `ReportDigest`) and the dashboard read the registry. |
+| L1.3 | `ImpactGraph`, `ImpactTracer` and `SeedBuilder` use edge roles instead of kind names; areas come from the descriptor. |
+| L1.4 | A generic `src/Index/Derived/ComponentMap.php`. Magento's file rules, front-end rules included, move to `src/Adapter/Magento/MagentoFiles.php` behind `AdapterFiles`. |
+| L1.5 | `IndexSettings` takes extensions, excludes and the vendor predicate from the adapters. `src/Php/PhpFiles.php` replaces the static `isPhp` checks. `ConfigSchema` gets the adapter choices and `auto`. |
+| L1.6 | `AdapterDetector` (read-only, on the head tree, [ADR 0003](../../adr/0003-adapter-selection.md)); `config:dump` shows `auto → magento (detected)`. |
+| L1.7 | Generic additions Magento never triggers: entry points compared by definition (a middleware change makes a route `changed`), file nodes as entry point targets, issue-anchored hint notes, unresolved reasons `dynamic_view_name` and `container_resolution`. |
+| L1.8 | Result schema 1.2 ([ADR 0005](../../adr/0005-result-schema-1-2.md)): open kinds, file kind `view`, partial code `untraced_file` (configuration, migrations, `lang/`); `untraced_view_file` stays for views. The scenario schema stays version 1 and only becomes more lenient. |
+| L1.9 | A generic `entry-points` command; the `magento:*` commands stay. |
+| L1.10 | `tests/Support/FakeAdapter.php` and `AdapterContractTestCase`, a suite every adapter must pass. |
+
+**Tests.** `MagentoParityTest`; `AdapterContractTestCase` for Magento and FakeAdapter; a FakeAdapter end-to-end trace (a seed through a `binding` edge to an entry point of an unknown kind, rendered with the descriptor's label); `AdapterDetectorTest`.
+
+**Done when.** The full suite, Magento parity, acme-shop and the FakeAdapter trace pass with no expected-file edits, apart from the `adapters` default in `tests/Unit/Config/ConfigLoaderTest.php` (D15), and PHPStan level 8 is clean.

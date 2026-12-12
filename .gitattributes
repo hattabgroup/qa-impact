@@ -10,3 +10,4 @@
 /phpunit.xml.dist   export-ignore
 /Makefile           export-ignore
 bin/qa-impact       text eol=lf
+/eval               export-ignore

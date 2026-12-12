@@ -1,0 +1,4222 @@
+[
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "/",
+    "name": null,
+    "action": "BookStack\\App\\HomeController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "ajax/page/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@getPageAjax",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "ajax/page/{id}/save-draft",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@saveDraft",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "ajax/tags/suggest/names",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\TagController@getNameSuggestions",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "ajax/tags/suggest/values",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\TagController@getValueSuggestions",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api",
+    "name": null,
+    "action": "BookStack\\Api\\ApiDocsController@redirect",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api-tokens/{userId}/create",
+    "name": null,
+    "action": "BookStack\\Api\\UserApiTokenController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api-tokens/{userId}/create",
+    "name": null,
+    "action": "BookStack\\Api\\UserApiTokenController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api-tokens/{userId}/{tokenId}",
+    "name": null,
+    "action": "BookStack\\Api\\UserApiTokenController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api-tokens/{userId}/{tokenId}",
+    "name": null,
+    "action": "BookStack\\Api\\UserApiTokenController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api-tokens/{userId}/{tokenId}",
+    "name": null,
+    "action": "BookStack\\Api\\UserApiTokenController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api-tokens/{userId}/{tokenId}/delete",
+    "name": null,
+    "action": "BookStack\\Api\\UserApiTokenController@delete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/attachments",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/attachments",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/attachments/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/attachments/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/attachments/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/audit-log",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\AuditLogApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/books",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/books/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/books/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books/{id}/export/html",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportApiController@exportHtml",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books/{id}/export/markdown",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportApiController@exportMarkdown",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books/{id}/export/pdf",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportApiController@exportPdf",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books/{id}/export/plaintext",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportApiController@exportPlainText",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/books/{id}/export/zip",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportApiController@exportZip",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/chapters",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/chapters/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/chapters/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters/{id}/export/html",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportApiController@exportHtml",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters/{id}/export/markdown",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportApiController@exportMarkdown",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters/{id}/export/pdf",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportApiController@exportPdf",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters/{id}/export/plaintext",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportApiController@exportPlainText",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/chapters/{id}/export/zip",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportApiController@exportZip",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/comments",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/comments",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/comments/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/comments/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/comments/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/content-permissions/{contentType}/{contentId}",
+    "name": null,
+    "action": "BookStack\\Permissions\\ContentPermissionApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/content-permissions/{contentType}/{contentId}",
+    "name": null,
+    "action": "BookStack\\Permissions\\ContentPermissionApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/docs",
+    "name": null,
+    "action": "BookStack\\Api\\ApiDocsController@display",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/docs.json",
+    "name": null,
+    "action": "BookStack\\Api\\ApiDocsController@json",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/docs/download",
+    "name": null,
+    "action": "BookStack\\Api\\ApiDocsController@download",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/image-gallery",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/image-gallery",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/image-gallery/url/data",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@readDataForUrl",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/image-gallery/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/image-gallery/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/image-gallery/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/image-gallery/{id}/data",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageGalleryApiController@readData",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/imports",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportApiController@list",
+    "middleware": [
+      "api",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/imports",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportApiController@create",
+    "middleware": [
+      "api",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/imports/{id}",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportApiController@delete",
+    "middleware": [
+      "api",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/imports/{id}",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportApiController@read",
+    "middleware": [
+      "api",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/imports/{id}",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportApiController@run",
+    "middleware": [
+      "api",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/pages",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/pages/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/pages/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages/{id}/export/html",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportApiController@exportHtml",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages/{id}/export/markdown",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportApiController@exportMarkdown",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages/{id}/export/pdf",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportApiController@exportPdf",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages/{id}/export/plaintext",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportApiController@exportPlainText",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/pages/{id}/export/zip",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportApiController@exportZip",
+    "middleware": [
+      "api",
+      "can:content-export"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/recycle-bin",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinApiController@list",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/recycle-bin/{deletionId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinApiController@destroy",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/recycle-bin/{deletionId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinApiController@restore",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/revisions",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionApiController@list",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/revisions/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionApiController@delete",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/revisions/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionApiController@read",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/revisions/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionApiController@restore",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/revisions/{id}/changes",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionApiController@changes",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/roles",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleApiController@list",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/roles",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleApiController@create",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/roles/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleApiController@delete",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/roles/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleApiController@read",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/roles/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleApiController@update",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search",
+    "name": null,
+    "action": "BookStack\\Search\\SearchApiController@all",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search/book/{id}",
+    "name": null,
+    "action": "BookStack\\Search\\SearchApiController@book",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search/chapter/{id}",
+    "name": null,
+    "action": "BookStack\\Search\\SearchApiController@chapter",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/shelves",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfApiController@list",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/shelves",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfApiController@create",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/shelves/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfApiController@delete",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/shelves/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/shelves/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfApiController@update",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/system",
+    "name": null,
+    "action": "BookStack\\App\\SystemApiController@read",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/tags/names",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\TagApiController@listNames",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/tags/values-for-name",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\TagApiController@listValues",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/users",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserApiController@list",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/users",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserApiController@create",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/users/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserApiController@delete",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/users/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserApiController@read",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/users/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserApiController@update",
+    "middleware": [
+      "api",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "attachments/edit/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@getUpdateForm",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "attachments/get/page/{pageId}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@listForPage",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "attachments/link",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@attachLink",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "attachments/sort/page/{pageId}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@sortForPage",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "attachments/upload",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@upload",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "attachments/upload/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@uploadUpdate",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "attachments/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@delete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "attachments/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@get",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "attachments/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\AttachmentController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@show",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/convert-to-book",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@convertToBook",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/copy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@showCopy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/copy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@copy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/create-guest-page",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@createAsGuest",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/create-page",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/delete",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@showDelete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/edit",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/export/html",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportController@html",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/export/markdown",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportController@markdown",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/export/pdf",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportController@pdf",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/export/plaintext",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportController@plainText",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/export/zip",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ChapterExportController@zip",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/move",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@showMove",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/move",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@move",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@showForChapter",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@updateForChapter",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/chapter/{chapterSlug}/references",
+    "name": null,
+    "action": "BookStack\\References\\ReferenceController@chapter",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/convert-to-shelf",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@convertToShelf",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/copy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@showCopy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/copy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@copy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/create-chapter",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/create-chapter",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\ChapterController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/create-guest-page",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@createAsGuest",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/create-page",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "books/{bookSlug}/draft/{pageId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@destroyDraft",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/draft/{pageId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@editDraft",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/draft/{pageId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/draft/{pageId}/delete",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@showDeleteDraft",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/export/html",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportController@html",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/export/markdown",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportController@markdown",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/export/pdf",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportController@pdf",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/export/plaintext",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportController@plainText",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/export/zip",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\BookExportController@zip",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "books/{bookSlug}/page/{pageSlug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@show",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/page/{pageSlug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/copy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@showCopy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "books/{bookSlug}/page/{pageSlug}/copy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@copy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/delete",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@showDelete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/edit",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/export/html",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportController@html",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/export/markdown",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportController@markdown",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/export/pdf",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportController@pdf",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/export/plaintext",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportController@plainText",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/export/zip",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\PageExportController@zip",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-export",
+      "throttle:exports"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/move",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@showMove",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/page/{pageSlug}/move",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@move",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@showForPage",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/page/{pageSlug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@updateForPage",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/references",
+    "name": null,
+    "action": "BookStack\\References\\ReferenceController@page",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revision/{revisionNum}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@showByNumber",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revision/{revisionNum}/changes",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@changesByNumber",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revision/{revisionNum}/delete",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revision/{revisionNum}/restore",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@restore",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revisions",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revisions/{revisionId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@showById",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/page/{pageSlug}/revisions/{revisionId}/changes",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageRevisionController@changesById",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@showForBook",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@updateForBook",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{bookSlug}/sort",
+    "name": null,
+    "action": "BookStack\\Sorting\\BookSortController@show",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{bookSlug}/sort",
+    "name": null,
+    "action": "BookStack\\Sorting\\BookSortController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "books/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{slug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@show",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "books/{slug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{slug}/delete",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@showDelete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{slug}/edit",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{slug}/references",
+    "name": null,
+    "action": "BookStack\\References\\ReferenceController@book",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "books/{slug}/sort-item",
+    "name": null,
+    "action": "BookStack\\Sorting\\BookSortController@showItem",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "comment/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "comment/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "comment/{id}/archive",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentController@archive",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "comment/{id}/unarchive",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentController@unarchive",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "comment/{pageId}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\CommentController@savePageComment",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "create-book",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "create-shelf",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "favicon.ico",
+    "name": null,
+    "action": "BookStack\\App\\MetaController@favicon",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "favourites",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\FavouriteController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "favourites/add",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\FavouriteController@add",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "favourites/remove",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\FavouriteController@remove",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "help/tinymce",
+    "name": null,
+    "action": "Illuminate\\Routing\\ViewController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "help/wysiwyg",
+    "name": null,
+    "action": "Illuminate\\Routing\\ViewController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "home",
+    "name": null,
+    "action": "BookStack\\App\\HomeController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "images/drawio",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\DrawioImageController@list",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "images/drawio",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\DrawioImageController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "images/drawio/base64/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\DrawioImageController@getAsBase64",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "images/edit/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "images/gallery",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\GalleryImageController@list",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "images/gallery",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\GalleryImageController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "images/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "images/{id}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "images/{id}/file",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageController@updateFile",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "images/{id}/rebuild-thumbnails",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageController@rebuildThumbnails",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "import",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportController@start",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "import",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportController@upload",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "import/{id}",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportController@delete",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "import/{id}",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportController@show",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "import/{id}",
+    "name": null,
+    "action": "BookStack\\Exports\\Controllers\\ImportController@run",
+    "middleware": [
+      "web",
+      "auth",
+      "can:content-import"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "layouts/{location}",
+    "name": null,
+    "action": "BookStack\\View\\LayoutController@edit",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "layouts/{location}",
+    "name": null,
+    "action": "BookStack\\View\\LayoutController@update",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "layouts/{location}/reset",
+    "name": null,
+    "action": "BookStack\\View\\LayoutController@reset",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "licenses",
+    "name": null,
+    "action": "BookStack\\App\\MetaController@licenses",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "link/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@redirectFromLink",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "login",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\LoginController@getLogin",
+    "middleware": [
+      "web",
+      "guest"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "login",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\LoginController@login",
+    "middleware": [
+      "web",
+      "guest",
+      "guard:standard,ldap"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "login/service/{socialDriver}",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\SocialController@login",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "login/service/{socialDriver}/callback",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\SocialController@callback",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "login/service/{socialDriver}/detach",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\SocialController@detach",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "logout",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\LoginController@logout",
+    "middleware": [
+      "web",
+      "guard:standard,ldap,oidc"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "manifest.json",
+    "name": null,
+    "action": "BookStack\\App\\MetaController@pwaManifest",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "mfa/backup_codes/confirm",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaBackupCodesController@confirm",
+    "middleware": [
+      "web",
+      "mfa-setup"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "mfa/backup_codes/generate",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaBackupCodesController@generate",
+    "middleware": [
+      "web",
+      "mfa-setup"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "mfa/backup_codes/verify",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaBackupCodesController@verify",
+    "middleware": [
+      "web",
+      "guest"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "mfa/setup",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaController@setup",
+    "middleware": [
+      "web",
+      "mfa-setup"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "mfa/totp/confirm",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaTotpController@confirm",
+    "middleware": [
+      "web",
+      "mfa-setup"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "mfa/totp/generate",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaTotpController@generate",
+    "middleware": [
+      "web",
+      "mfa-setup"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "mfa/totp/verify",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaTotpController@verify",
+    "middleware": [
+      "web",
+      "guest"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "mfa/verify",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaController@verify",
+    "middleware": [
+      "web",
+      "guest"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "mfa/{method}/remove",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\MfaController@remove",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "my-account",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@destroy",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@redirect",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account/auth",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@showAuth",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "my-account/auth/password",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@updatePassword",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account/delete",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@delete",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account/interface",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@showInterface",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "my-account/interface",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@updateInterface",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account/notifications",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@showNotifications",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "my-account/notifications",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@updateNotifications",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account/profile",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@showProfile",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "my-account/profile",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@updateProfile",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "my-account/shortcuts",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@showShortcuts",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "my-account/shortcuts",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserAccountController@updateShortcuts",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "oidc/callback",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\OidcController@callback",
+    "middleware": [
+      "web",
+      "guard:oidc"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "oidc/login",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\OidcController@login",
+    "middleware": [
+      "web",
+      "guard:oidc"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "oidc/logout",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\OidcController@logout",
+    "middleware": [
+      "web",
+      "guard:oidc"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "opensearch.xml",
+    "name": null,
+    "action": "BookStack\\App\\MetaController@opensearch",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "page-user-drafts/{pageId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageUpdateDraftController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "pages/recently-updated",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageController@showRecentlyUpdated",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "password/email",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ForgotPasswordController@showLinkRequestForm",
+    "middleware": [
+      "web",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "password/email",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ForgotPasswordController@sendResetLinkEmail",
+    "middleware": [
+      "web",
+      "throttle:public",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "password/reset",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ResetPasswordController@reset",
+    "middleware": [
+      "web",
+      "throttle:public",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "password/reset/{token}",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ResetPasswordController@showResetForm",
+    "middleware": [
+      "web",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "permissions/form-row/{entityType}/{roleId}",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@formRowForRole",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PATCH",
+    "uri": "preferences/change-expansion/{type}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserPreferencesController@changeExpansion",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PATCH",
+    "uri": "preferences/change-sort/{type}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserPreferencesController@changeSort",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PATCH",
+    "uri": "preferences/change-view/{type}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserPreferencesController@changeView",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PATCH",
+    "uri": "preferences/toggle-dark-mode",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserPreferencesController@toggleDarkMode",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PATCH",
+    "uri": "preferences/update-code-language-favourite",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserPreferencesController@updateCodeLanguageFavourite",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "register",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\RegisterController@getRegister",
+    "middleware": [
+      "web",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "register",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\RegisterController@postRegister",
+    "middleware": [
+      "web",
+      "throttle:public",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "register/confirm",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ConfirmEmailController@show",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "register/confirm/accept",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ConfirmEmailController@confirm",
+    "middleware": [
+      "web",
+      "throttle:public"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "register/confirm/awaiting",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ConfirmEmailController@showAwaiting",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "register/confirm/resend",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ConfirmEmailController@resend",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "register/confirm/{token}",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\ConfirmEmailController@showAcceptForm",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "register/invite/{token}",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\UserInviteController@showSetPassword",
+    "middleware": [
+      "web",
+      "throttle:public",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "register/invite/{token}",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\UserInviteController@setPassword",
+    "middleware": [
+      "web",
+      "throttle:public",
+      "guest",
+      "guard:standard"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "register/service/{socialDriver}",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\SocialController@register",
+    "middleware": [
+      "web",
+      "guest"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "robots.txt",
+    "name": null,
+    "action": "BookStack\\App\\MetaController@robots",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "saml2/acs",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\Saml2Controller@processAcs",
+    "middleware": [
+      "web",
+      "guard:saml2"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "saml2/acs",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\Saml2Controller@startAcs",
+    "middleware": [
+      "web",
+      "guard:saml2"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "saml2/login",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\Saml2Controller@login",
+    "middleware": [
+      "web",
+      "guard:saml2"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "saml2/logout",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\Saml2Controller@logout",
+    "middleware": [
+      "web",
+      "guard:saml2"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "saml2/metadata",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\Saml2Controller@metadata",
+    "middleware": [
+      "web",
+      "guard:saml2"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "saml2/sls",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\Saml2Controller@sls",
+    "middleware": [
+      "web",
+      "guard:saml2"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@search",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/book/{bookId}",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@searchBook",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/chapter/{chapterId}",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@searchChapter",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/entity-selector",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@searchForSelector",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/entity-selector-templates",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@templatesForSelector",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/entity/siblings",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@searchSiblings",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/suggest",
+    "name": null,
+    "action": "BookStack\\Search\\SearchController@searchSuggestions",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/users/mention",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserSearchController@forMentions",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "search/users/select",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserSearchController@forSelect",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "session/refresh",
+    "name": null,
+    "action": "BookStack\\Access\\Controllers\\SessionController@refresh",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings",
+    "name": "settings",
+    "action": "BookStack\\Settings\\SettingController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/audit",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\AuditLogController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/maintenance",
+    "name": null,
+    "action": "BookStack\\Settings\\MaintenanceController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/maintenance/cleanup-images",
+    "name": null,
+    "action": "BookStack\\Settings\\MaintenanceController@cleanupImages",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/maintenance/regenerate-references",
+    "name": null,
+    "action": "BookStack\\Settings\\MaintenanceController@regenerateReferences",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/maintenance/send-test-email",
+    "name": null,
+    "action": "BookStack\\Settings\\MaintenanceController@sendTestEmail",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/recycle-bin",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinController@index",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/recycle-bin/empty",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinController@empty",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/recycle-bin/{id}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinController@destroy",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/recycle-bin/{id}/destroy",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinController@showDestroy",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/recycle-bin/{id}/restore",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinController@showRestore",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/recycle-bin/{id}/restore",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\RecycleBinController@restore",
+    "middleware": [
+      "web",
+      "auth",
+      "Closure"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/roles",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/roles/delete/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@delete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/roles/delete/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@showDelete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/roles/new",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/roles/new",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/roles/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "settings/roles/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\RoleController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/sorting/rules",
+    "name": null,
+    "action": "BookStack\\Sorting\\SortRuleController@store",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/sorting/rules/new",
+    "name": null,
+    "action": "BookStack\\Sorting\\SortRuleController@create",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/sorting/rules/{id}",
+    "name": null,
+    "action": "BookStack\\Sorting\\SortRuleController@destroy",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/sorting/rules/{id}",
+    "name": null,
+    "action": "BookStack\\Sorting\\SortRuleController@edit",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "settings/sorting/rules/{id}",
+    "name": null,
+    "action": "BookStack\\Sorting\\SortRuleController@update",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/users",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/users/create",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/users/create",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/users/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/users/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "settings/users/{id}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/users/{id}/delete",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@delete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/users/{id}/mfa",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserController@resetMfa",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/webhooks",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@index",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/webhooks/create",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@create",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/webhooks/create",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@store",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "settings/webhooks/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@destroy",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/webhooks/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@edit",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "settings/webhooks/{id}",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@update",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/webhooks/{id}/delete",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WebhookController@delete",
+    "middleware": [
+      "web",
+      "auth",
+      "can:settings-manage"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "settings/{category}",
+    "name": "settings.category",
+    "action": "BookStack\\Settings\\SettingController@category",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "settings/{category}",
+    "name": null,
+    "action": "BookStack\\Settings\\SettingController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "shelves",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves/{shelfSlug}/create-book",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@create",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "shelves/{shelfSlug}/create-book",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookController@store",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "shelves/{slug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@destroy",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves/{slug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@show",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "shelves/{slug}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "shelves/{slug}/copy-permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@copyShelfPermissionsToBooks",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves/{slug}/delete",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@showDelete",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves/{slug}/edit",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\BookshelfController@edit",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves/{slug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@showForShelf",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "shelves/{slug}/permissions",
+    "name": null,
+    "action": "BookStack\\Permissions\\PermissionsController@updateForShelf",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "shelves/{slug}/references",
+    "name": null,
+    "action": "BookStack\\References\\ReferenceController@shelf",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "status",
+    "name": null,
+    "action": "BookStack\\Settings\\StatusController@show",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "tags",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\TagController@index",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "templates",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageTemplateController@list",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "templates/{templateId}",
+    "name": null,
+    "action": "BookStack\\Entities\\Controllers\\PageTemplateController@get",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "theme/{theme}/{path}",
+    "name": null,
+    "action": "BookStack\\Theming\\ThemeController@publicFile",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "uploads/images/{path}",
+    "name": null,
+    "action": "BookStack\\Uploads\\Controllers\\ImageController@showImage",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "user/{slug}",
+    "name": null,
+    "action": "BookStack\\Users\\Controllers\\UserProfileController@show",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "watching/update",
+    "name": null,
+    "action": "BookStack\\Activity\\Controllers\\WatchController@update",
+    "middleware": [
+      "web",
+      "auth"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "{fallbackPlaceholder}",
+    "name": "fallback",
+    "action": "BookStack\\App\\MetaController@notFound",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  }
+]
