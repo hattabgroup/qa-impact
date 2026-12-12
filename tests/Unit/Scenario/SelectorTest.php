@@ -6,6 +6,10 @@ namespace QaImpact\Tests\Unit\Scenario;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use QaImpact\Adapter\AdapterDescriptor;
+use QaImpact\Adapter\EntryPointKind;
+use QaImpact\Adapter\KindRegistry;
+use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Scenario\Selector;
 
 final class SelectorTest extends TestCase
@@ -79,5 +83,31 @@ final class SelectorTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
         Selector::parse($kind, $value, 1);
+    }
+
+    public function testEntryPointSelectorsAreTheAdaptersKinds(): void
+    {
+        self::assertSame(['rest', 'soap', 'graphql', 'http', 'layout', 'consumer', 'cron', 'entry_point', 'event', 'symbol', 'module'], Selector::kinds());
+
+        $kinds = new KindRegistry([new AdapterDescriptor('shop', [
+            new EntryPointKind('route', 'route', 10, true, SelectorSyntax::MethodPath, '"METHOD /path", e.g. "GET /orders"'),
+            new EntryPointKind('page', 'page', 20, true, SelectorSyntax::AreaPath, '"[area:]path", e.g. "web:orders/list"'),
+            new EntryPointKind('job', 'job', 30, false, SelectorSyntax::Name, 'nightly'),
+        ], [], ['web'], 'package', '^[a-z]+$', 'shop')]);
+
+        self::assertSame(['route', 'page', 'job', 'entry_point', 'event', 'symbol', 'module'], Selector::kinds($kinds));
+        self::assertSame('ep:route:*:/orders/*', Selector::parse('route', '/orders/*', 1, $kinds)->glob);
+        self::assertSame('ep:page:web:orders/list', Selector::parse('page', 'web:orders/list', 1, $kinds)->glob);
+        self::assertTrue(Selector::parse('job', 'nightly', 1, $kinds)->selectsEntryPoints());
+        self::assertTrue(Selector::parse('entry_point', 'ep:job:x', 1, $kinds)->selectsEntryPoints());
+
+        foreach ([['route', 'orders', 'route "orders" must be "METHOD /path", e.g. "GET /orders"'], ['rest', '/V1/x', 'unknown selector "rest"; use one of: route, page, job, entry_point']] as [$kind, $value, $message]) {
+            try {
+                Selector::parse($kind, $value, 1, $kinds);
+                self::fail('Expected: ' . $message);
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
     }
 }

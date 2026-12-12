@@ -137,7 +137,8 @@ final class Renderer
 
     private static function entryPoint(string $id): string
     {
-        [$kind, $name] = Labels::entryPoint($id);
+        // Stored reports may come from any built-in adapter.
+        [$kind, $name] = Labels::builtIn()->entryPoint($id);
 
         return $kind . ' ' . self::code($name);
     }

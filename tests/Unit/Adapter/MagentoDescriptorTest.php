@@ -14,13 +14,13 @@ use QaImpact\Adapter\Magento\MagentoDescriptor;
 use QaImpact\Impact\ImpactGraph;
 use QaImpact\Impact\ImpactTracer;
 use QaImpact\Impact\SeedBuilder;
-use QaImpact\Report\Labels;
 use QaImpact\Scenario\Selector;
 
 /**
- * The Magento descriptor says exactly what the core hard-codes in v0.1. Until the core reads the
- * descriptor (v0.2 stages L1.2 and L1.3), these tests keep the two in agreement; the parity goldens
- * then guard the behaviour.
+ * The Magento descriptor says exactly what v0.1 hard-coded. Labels, report order and scenario
+ * selectors read it since v0.2 stage L1.2, so their v0.1 values are pinned here. Until the tracer and
+ * the result schema read it too (stages L1.3 and L1.8), these tests keep them in agreement; the parity
+ * goldens guard the behaviour.
  */
 final class MagentoDescriptorTest extends TestCase
 {
@@ -34,28 +34,22 @@ final class MagentoDescriptorTest extends TestCase
         $this->descriptor = MagentoDescriptor::create();
     }
 
-    public function testEntryPointKindsFollowTheReportOrderAndLabels(): void
+    public function testEntryPointKindsKeepTheV01ReportOrderAndLabels(): void
     {
         $registry = new KindRegistry([$this->descriptor]);
 
-        self::assertSame(Labels::KIND_ORDER, array_map(static fn(EntryPointKind $k): string => $k->id, $registry->entryPointKinds()));
-        foreach ($registry->entryPointKinds() as $kind) {
-            self::assertSame($kind->label, Labels::entryPoint('ep:' . $kind->id . ':a:b')[0], $kind->id);
-            self::assertSame($kind->twoPartName ? 'a b' : 'a:b', Labels::entryPoint('ep:' . $kind->id . ':a:b')[1], $kind->id);
-            foreach ($kind->specialNames as $name => $explanation) {
-                self::assertSame(\sprintf('frontend %s (%s)', $name, $explanation), Labels::entryPoint('ep:' . $kind->id . ':frontend:' . $name)[1]);
-            }
-        }
+        self::assertSame(
+            ['rest' => 'REST', 'soap' => 'SOAP', 'graphql' => 'GraphQL', 'http' => 'HTTP', 'layout' => 'page layout', 'consumer' => 'consumer', 'cron' => 'cron'],
+            array_column(array_map(static fn(EntryPointKind $k): array => [$k->id, $k->label], $registry->entryPointKinds()), 1, 0),
+        );
+        self::assertSame(['rest', 'http', 'layout'], array_keys(array_filter($this->descriptor->entryPointKinds, static fn(EntryPointKind $k): bool => $k->twoPartName)));
+        self::assertSame(['default' => 'every page'], $this->descriptor->entryPointKinds['layout']->specialNames);
     }
 
-    public function testEntryPointKindsAreTheSelectorsAndTheResultSchemaKinds(): void
+    public function testEntryPointKindsAreTheResultSchemaKinds(): void
     {
         $ids = array_keys($this->descriptor->entryPointKinds);
         sort($ids);
-
-        $selectors = array_values(array_diff(Selector::ENTRY_POINT_KINDS, ['entry_point']));
-        sort($selectors);
-        self::assertSame($selectors, $ids);
 
         $schema = json_decode((string) file_get_contents(self::RESULT_SCHEMA), true, flags: \JSON_THROW_ON_ERROR);
         \assert(\is_array($schema));

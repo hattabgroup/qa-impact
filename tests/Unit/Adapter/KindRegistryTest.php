@@ -52,6 +52,7 @@ final class KindRegistryTest extends TestCase
             'Edge kind "my-edge" must match' => static fn() => new EdgeKind('my-edge', EdgeRole::Call),
             'one declares the entry point kind "job" twice' => static fn() => self::descriptor('one', [self::kind('job', 1), self::kind('job', 2)]),
             'one lists "*" as an area' => static fn() => self::descriptor('one', [], [], ['*']),
+            'one declares the entry point kind "symbol", a name scenario catalogs keep' => static fn() => self::descriptor('one', [self::kind('symbol', 1)]),
         ] as $message => $make) {
             try {
                 $make();

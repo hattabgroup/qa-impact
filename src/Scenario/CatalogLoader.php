@@ -202,7 +202,7 @@ final class CatalogLoader
             return [];
         }
         if (!\is_array($value) || !array_is_list($value) || [] === $value) {
-            $this->error($file, $line, \sprintf('"entry_points" must be a non-empty list of selectors such as {rest: "GET /V1/carts/mine"}; selectors: %s', implode(', ', Selector::KINDS)), $label);
+            $this->error($file, $line, \sprintf('"entry_points" must be a non-empty list of selectors such as {rest: "GET /V1/carts/mine"}; selectors: %s', implode(', ', Selector::kinds())), $label);
 
             return [];
         }
@@ -211,7 +211,7 @@ final class CatalogLoader
         foreach ($value as $i => $entry) {
             $at = $itemLines[$i] ?? $line;
             if (!\is_array($entry) || 1 !== \count($entry) || !\is_string(array_key_first($entry))) {
-                $this->error($file, $at, \sprintf('each entry point selector is a map with one key (%s), e.g. {cron: sales_clean_quotes}', implode(', ', Selector::KINDS)), $label);
+                $this->error($file, $at, \sprintf('each entry point selector is a map with one key (%s), e.g. {cron: sales_clean_quotes}', implode(', ', Selector::kinds())), $label);
                 continue;
             }
             $kind = array_key_first($entry);

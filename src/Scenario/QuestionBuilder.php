@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Scenario;
 
+use QaImpact\Adapter\KindRegistry;
 use QaImpact\Impact\Seed;
 use QaImpact\Report\Labels;
 
@@ -15,6 +16,16 @@ use QaImpact\Report\Labels;
 final class QuestionBuilder
 {
     public const string ASK = 'No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?';
+
+    private readonly Labels $labels;
+
+    /**
+     * @param ?KindRegistry $kinds the entry point kinds to name; every built-in adapter's by default
+     */
+    public function __construct(?KindRegistry $kinds = null)
+    {
+        $this->labels = new Labels($kinds ?? KindRegistry::builtIn());
+    }
 
     /**
      * @param list<array<string, mixed>> $uncovered entry points as in the result
@@ -30,7 +41,7 @@ final class QuestionBuilder
             $paths = \is_array($ep['paths'] ?? null) ? array_values(array_filter($ep['paths'], 'is_array')) : [];
             $first = $paths[0] ?? [];
             $seed = $seeds[\is_string($first['seed'] ?? null) ? $first['seed'] : ''] ?? null;
-            [$kind, $name] = Labels::entryPoint($id);
+            [$kind, $name] = $this->labels->entryPoint($id);
             $label = $kind . ' `' . $name . '`';
             $hops = \is_int($first['hops'] ?? null) ? $first['hops'] : 0;
             $strength = \is_string($first['strength'] ?? null) ? $first['strength'] : 'inferred';
