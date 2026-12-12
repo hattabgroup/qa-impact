@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace QaImpact\Cli\Command;
 
-use QaImpact\Adapter\Magento\Derivation\ModuleMap;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Index\Derived\Component;
+use QaImpact\Index\Derived\ComponentMap;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -45,7 +45,7 @@ final class MagentoModulesCommand extends SnapshotCommand
 
         $owner = $this->stringOption($input, 'owner');
         if (null !== $owner) {
-            $component = (new ModuleMap($components))->ownerOf(ltrim($owner, '/'));
+            $component = (new ComponentMap($components))->ownerOf(ltrim($owner, '/'));
             if ('json' === $this->format($input)) {
                 $this->writeJson($output, ['rev' => $revision, 'path' => $owner, 'owner' => $component]);
             } else {

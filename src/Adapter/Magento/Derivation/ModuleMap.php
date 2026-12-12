@@ -6,15 +6,18 @@ namespace QaImpact\Adapter\Magento\Derivation;
 
 use QaImpact\Adapter\Magento\Area;
 use QaImpact\Index\Derived\Component;
+use QaImpact\Index\Derived\ComponentMap;
 
 /**
- * Discovered components and the directories they own. A file belongs to the component whose root
- * is its longest matching directory prefix.
+ * Magento's view of the discovered components: modules by name, whether a module is enabled, and
+ * where its configuration files apply. Which component owns a path is the generic ComponentMap.
  */
 final class ModuleMap
 {
-    /** @var array<string, Component> root → component */
-    private array $byRoot = [];
+    /** @var list<Component> */
+    public readonly array $components;
+
+    private readonly ComponentMap $map;
 
     /** @var array<string, Component> module name → module */
     private array $modules = [];
@@ -22,12 +25,11 @@ final class ModuleMap
     /**
      * @param list<Component> $components
      */
-    public function __construct(public readonly array $components)
+    public function __construct(array $components)
     {
+        $this->components = $components;
+        $this->map = new ComponentMap($components);
         foreach ($components as $component) {
-            if ('' !== $component->root) {
-                $this->byRoot[$component->root] ??= $component;
-            }
             if ('module' === $component->type) {
                 $this->modules[$component->name] ??= $component;
             }
@@ -36,13 +38,7 @@ final class ModuleMap
 
     public function ownerOf(string $path): ?Component
     {
-        for ($directory = \dirname($path); '.' !== $directory && '' !== $directory && '/' !== $directory; $directory = \dirname($directory)) {
-            if (isset($this->byRoot[$directory])) {
-                return $this->byRoot[$directory];
-            }
-        }
-
-        return null;
+        return $this->map->ownerOf($path);
     }
 
     public function module(string $name): ?Component

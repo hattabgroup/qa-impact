@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace QaImpact\Impact;
 
+use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\KindRegistry;
-use QaImpact\Adapter\Magento\Derivation\ModuleMap;
-use QaImpact\Adapter\Magento\Derivation\WidgetDerivation;
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\FileChange;
 use QaImpact\Cli\Application;
 use QaImpact\Git\BlobReader;
 use QaImpact\Index\Derived\Component;
-use QaImpact\Index\IndexedEdge;
+use QaImpact\Index\Derived\ComponentMap;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
@@ -43,14 +42,14 @@ use QaImpact\Vendor\VendorChanges;
  */
 final class ImpactAnalyzer
 {
-    /** Changed files under these directories must belong to a component; otherwise the result is partial. */
-    private const array CODE_DIRECTORIES = ['app/code/', 'app/design/', 'app/i18n/', 'lib/internal/'];
-
     public function __construct(
         private readonly IndexService $index,
         private readonly int $maxDepth = 8,
         private readonly int $maxFanout = 200,
     ) {}
+
+    /** @var list<AdapterFiles>|null */
+    private ?array $adapterFiles = null;
 
     public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null, ?Catalog $catalog = null): AnalysisResult
     {
@@ -70,7 +69,7 @@ final class ImpactAnalyzer
         $dispatched = array_merge([], ...array_map(static fn(FrameworkAdapter $a): array => $a->frameworkDispatchedMethods(), $this->index->settings()->adapters));
         $kinds = KindRegistry::of($this->index->settings()->adapters);
         $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched)];
-        $modules = ['base' => new ModuleMap($reader->components($base)), 'head' => new ModuleMap($reader->components($head))];
+        $components = ['base' => new ComponentMap($reader->components($base)), 'head' => new ComponentMap($reader->components($head))];
 
         $builder = new SeedBuilder($kinds);
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
@@ -127,13 +126,13 @@ final class ImpactAnalyzer
             $reached[] = new ReachedEntryPoint($ep, $seed, [ImpactGraph::entryHop($ep)], 0);
         }
 
-        [$files, $fileReasons, $fileNotes, $counts] = $this->classifyFiles($changes, $reader, $snapshots, $modules);
+        [$files, $fileReasons, $fileNotes, $counts] = $this->classifyFiles($changes, $reader, $snapshots, $components);
         foreach ($fileNotes as $note) {
             $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
         }
         ksort($notes, \SORT_STRING);
 
-        $partial = [...$fileReasons, ...self::untracedViewFiles($changes, $reader, $snapshots, $modules, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots)];
+        $partial = [...$fileReasons, ...$this->untracedViewFiles($changes, $reader, $snapshots, $components, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots)];
         foreach ($symbols->parseErrors as $error) {
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
@@ -144,7 +143,7 @@ final class ImpactAnalyzer
         usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
         usort($seeds, static fn(Seed $a, Seed $b): int => strcmp($a->id, $b->id));
 
-        $affected = $this->affectedModules($files, $followed, $reached, $seeds, $modules);
+        $affected = $this->affectedModules($files, $followed, $reached, $seeds, $components);
         $qa = (new ScenarioMapper($reader, $snapshots))->map($catalog, AnalysisResult::entryPointRows($reached), $symbolsReached, $affected, $seeds);
 
         return new AnalysisResult(
@@ -206,11 +205,11 @@ final class ImpactAnalyzer
 
     /**
      * @param array{base: Snapshot, head: Snapshot}   $snapshots
-     * @param array{base: ModuleMap, head: ModuleMap} $modules
+     * @param array{base: ComponentMap, head: ComponentMap} $components
      *
      * @return array{list<array{path: string, old_path: ?string, status: string, kind: string, module: ?string}>, list<PartialReason>, list<Note>, array<string, int>}
      */
-    private function classifyFiles(ChangeSet $changes, IndexReader $reader, array $snapshots, array $modules): array
+    private function classifyFiles(ChangeSet $changes, IndexReader $reader, array $snapshots, array $components): array
     {
         $files = [];
         $reasons = [];
@@ -220,14 +219,13 @@ final class ImpactAnalyzer
         foreach ($changes->files as $file) {
             $path = $file->path();
             $side = null === $file->newPath ? 'base' : 'head';
-            $owner = $modules[$side]->ownerOf($path);
+            $owner = $components[$side]->ownerOf($path);
             $kind = match (true) {
                 $file->binary => 'binary',
                 'composer.lock' === $path => 'dependencies',
                 ChangedSymbolMapper::isPhp($path) => 'php',
-                // Read for the blocks and scripts it loads, but a template or a script is not configuration:
-                // it stays module level. requirejs-config.js is configuration.
-                null !== $owner && (str_ends_with(strtolower($path), '.phtml') || (str_ends_with(strtolower($path), '.js') && 'requirejs-config.js' !== basename($path))) => 'module_level',
+                // Read by an extractor, but the adapter keeps it component-level code (a template, a script).
+                null !== $owner && $this->isComponentLevel($path, $owner) => 'module_level',
                 null !== $settings->extractorIdFor($path) => 'configuration',
                 null !== $owner => 'module_level',
                 default => 'project',
@@ -235,7 +233,7 @@ final class ImpactAnalyzer
             $counts[$kind] = ($counts[$kind] ?? 0) + 1;
             $files[] = ['path' => $path, 'old_path' => $file->oldPath !== $file->newPath ? $file->oldPath : null, 'status' => $file->status->value, 'kind' => $kind, 'module' => $owner?->name];
 
-            if (null === $owner && self::isCodePath($path)) {
+            if (null === $owner && $this->isCodePath($path)) {
                 $reasons[] = new PartialReason(PartialReason::UNOWNED_PATH, 'Changed file is under a code directory but no registered component owns it.', $path, $snapshots[$side]->commit);
             }
             if ('configuration' === $kind) {
@@ -250,17 +248,17 @@ final class ImpactAnalyzer
     }
 
     /**
-     * Changed view files (templates, layout, JavaScript, styles, UI components of a module's `view/`
-     * or of a theme's `web/` and `<Vendor_Module>/` folders) that reach no entry point. Such a file is shown by some page or admin screen;
-     * when the trace cannot say which, the report must not read as "nothing to test".
+     * Changed view files of a component that reach no entry point, with the adapter's explanation.
+     * Such a file is shown somewhere; when the trace cannot say where, the report must not read as
+     * "nothing to test".
      *
-     * @param array{base: Snapshot, head: Snapshot}   $snapshots
-     * @param array{base: ModuleMap, head: ModuleMap} $modules
-     * @param list<ReachedEntryPoint>                 $reached
+     * @param array{base: Snapshot, head: Snapshot}         $snapshots
+     * @param array{base: ComponentMap, head: ComponentMap} $components
+     * @param list<ReachedEntryPoint>                       $reached
      *
      * @return list<PartialReason>
      */
-    private static function untracedViewFiles(ChangeSet $changes, IndexReader $reader, array $snapshots, array $modules, array $reached): array
+    private function untracedViewFiles(ChangeSet $changes, IndexReader $reader, array $snapshots, array $components, array $reached): array
     {
         $traced = [];
         foreach ($reached as $r) {
@@ -273,62 +271,20 @@ final class ImpactAnalyzer
             if ($file->binary || isset($traced[$path]) || (null !== $file->oldPath && isset($traced[$file->oldPath]))) {
                 continue;
             }
-            $owner = $modules[$side]->ownerOf($path);
+            $owner = $components[$side]->ownerOf($path);
             if (null === $owner || '' === $owner->root || !str_starts_with($path, $owner->root . '/')) {
                 continue;
             }
-            $relative = substr($path, \strlen($owner->root) + 1);
-            // A theme's view files are its `web/` and `<Vendor_Module>/` folders (not i18n/, etc/, media/ …).
-            $view = 'theme' === $owner->type ? 1 === preg_match('#^(web/|[A-Za-z0-9]+_[A-Za-z0-9]+/)#', $relative) : 'module' === $owner->type && str_starts_with($relative, 'view/');
-            if (!$view) {
-                continue;
+            foreach ($this->adapterFiles() as $files) {
+                $why = $files->untracedViewFile($reader, $snapshots[$side], $path, $owner);
+                if (null !== $why) {
+                    $reasons[] = new PartialReason(PartialReason::UNTRACED_VIEW_FILE, $why, $path, $snapshots[$side]->commit);
+                    break;
+                }
             }
-            $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
-            $widget = $owner->isActive() ? self::widgetOf($reader, $snapshots[$side], SymbolId::file($path)->key) : null;
-            if (null !== $widget) {
-                $what = (SymbolId::file($path)->key === $widget->target->key ? 'it is the ' : 'it is loaded by the ') . $widget->via;
-                $reasons[] = new PartialReason(PartialReason::UNTRACED_VIEW_FILE, \sprintf('Changed view file reaches no entry point: %s. Editors place widgets in CMS pages, CMS blocks or widget instances, which are in the database. Test the pages that show this widget.', $what), $path, $snapshots[$side]->commit);
-                continue;
-            }
-            $what = match (true) {
-                !$owner->isActive() => \sprintf('it belongs to %s, which is not enabled or not in use', $owner->name),
-                'phtml' === $extension => 'no layout file, block class or other template the index knows renders this template',
-                str_contains($relative, '/layout/') && 'xml' === $extension => 'no page loads this layout file',
-                str_contains($relative, '/ui_component/') => 'UI components are not traced to pages',
-                \in_array($extension, ['less', 'css'], true) && 1 === preg_match('#(^|/)_?email[^/]*$#', $path) => 'e-mail styles are compiled into transactional e-mails, not pages. Send the e-mails that use them',
-                'js' === $extension => 'no template, layout file or RequireJS configuration the index knows loads this script',
-                'html' === $extension => 'no layout file or script the index knows uses this Knockout template',
-                \in_array($extension, ['less', 'css', 'scss'], true) => 'no theme style source and no <head> asset the index knows includes these styles',
-                default => 'this kind of view file is not traced to pages',
-            };
-            $reasons[] = new PartialReason(PartialReason::UNTRACED_VIEW_FILE, \sprintf('Changed view file reaches no entry point: %s. Find the pages or admin screens that show it and test them by hand.', $what), $path, $snapshots[$side]->commit);
         }
 
         return $reasons;
-    }
-
-    /**
-     * The widget whose template renders a file, directly or through the scripts and templates it
-     * loads (a few front-end edges back), or null.
-     */
-    private static function widgetOf(IndexReader $reader, Snapshot $snapshot, string $key): ?IndexedEdge
-    {
-        $kinds = [WidgetDerivation::KIND, 'template', 'js_component', 'js_dependency', 'requirejs_mixin', 'ko_template'];
-        $queue = [$key];
-        $seen = [$key => true];
-        for ($i = 0; $i < \count($queue) && $i < 50; ++$i) {
-            foreach ($reader->callersOf($snapshot, $queue[$i], $kinds) as $edge) {
-                if (WidgetDerivation::KIND === $edge->kind) {
-                    return $edge;
-                }
-                if (str_starts_with($edge->source->key, 'file:') && !isset($seen[$edge->source->key])) {
-                    $seen[$edge->source->key] = true;
-                    $queue[] = $edge->source->key;
-                }
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -480,11 +436,11 @@ final class ImpactAnalyzer
      * @param array<string, list<Hop>>                                                                    $followed
      * @param list<ReachedEntryPoint>                                                                     $reached
      * @param list<Seed>                                                                                  $seeds
-     * @param array{base: ModuleMap, head: ModuleMap}                                                     $modules
+     * @param array{base: ComponentMap, head: ComponentMap}                                                     $components
      *
      * @return list<array{name: string, type: string, status: string, reasons: list<string>}>
      */
-    private function affectedModules(array $files, array $followed, array $reached, array $seeds, array $modules): array
+    private function affectedModules(array $files, array $followed, array $reached, array $seeds, array $components): array
     {
         $affected = [];
         $add = static function (?Component $component, string $reason) use (&$affected): void {
@@ -495,18 +451,18 @@ final class ImpactAnalyzer
             $affected[$component->name]['reasons'][$reason] = true;
         };
         foreach ($files as $file) {
-            $add($modules['head']->ownerOf($file['path']) ?? (null === $file['old_path'] ? null : $modules['base']->ownerOf($file['old_path'])) ?? $modules['base']->ownerOf($file['path']), 'module_level' === $file['kind'] ? 'module_level_file' : 'changed');
+            $add($components['head']->ownerOf($file['path']) ?? (null === $file['old_path'] ? null : $components['base']->ownerOf($file['old_path'])) ?? $components['base']->ownerOf($file['path']), 'module_level' === $file['kind'] ? 'module_level_file' : 'changed');
         }
         foreach ($seeds as $seed) {
-            $add($modules[$seed->side]->ownerOf($seed->location->path), 'changed');
+            $add($components[$seed->side]->ownerOf($seed->location->path), 'changed');
         }
         foreach ($followed as $side => $hops) {
             foreach ($hops as $hop) {
-                $add($modules[$side]->ownerOf($hop->location->path), 'reached');
+                $add($components[$side]->ownerOf($hop->location->path), 'reached');
             }
         }
         foreach ($reached as $r) {
-            $add($modules[$r->seed->side]->module($r->entryPoint->module), 'entry_point');
+            $add($components[$r->seed->side]->named($r->entryPoint->module), 'entry_point');
         }
         ksort($affected, \SORT_STRING);
 
@@ -534,10 +490,32 @@ final class ImpactAnalyzer
         return $versions;
     }
 
-    private static function isCodePath(string $path): bool
+    /**
+     * @return list<AdapterFiles>
+     */
+    private function adapterFiles(): array
     {
-        foreach (self::CODE_DIRECTORIES as $directory) {
-            if (str_starts_with($path, $directory)) {
+        return $this->adapterFiles ??= array_map(static fn(FrameworkAdapter $adapter): AdapterFiles => $adapter->files(), $this->index->settings()->adapters);
+    }
+
+    /** Under a directory whose files must belong to a component (AdapterFiles::codeDirectories()). */
+    private function isCodePath(string $path): bool
+    {
+        foreach ($this->adapterFiles() as $files) {
+            foreach ($files->codeDirectories() as $directory) {
+                if (str_starts_with($path, $directory)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function isComponentLevel(string $path, Component $owner): bool
+    {
+        foreach ($this->adapterFiles() as $files) {
+            if ($files->isComponentLevel($path, $owner)) {
                 return true;
             }
         }

@@ -27,6 +27,9 @@ interface FrameworkAdapter
     /** The entry point kinds, edge kinds and areas this adapter adds (ADR 0002). */
     public function descriptor(): AdapterDescriptor;
 
+    /** The framework's file rules: code directories, component-level files, untraced view files. */
+    public function files(): AdapterFiles;
+
     /**
      * @return list<FileExtractor>
      */
