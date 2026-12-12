@@ -14,7 +14,7 @@ use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
 use QaImpact\Result\JsonWriter;
-use QaImpact\Tests\Support\AcmeGreetingFixture;
+use QaImpact\Tests\Support\LayoutFixture;
 use QaImpact\Tests\Support\SchemaAssert;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
@@ -28,13 +28,13 @@ use QaImpact\Tests\Support\TempGitRepo;
 #[RequiresPhpExtension('dom')]
 final class LayoutTracingTest extends TestCase
 {
-    private const string MENU = 'app/code/Acme/Menu';
-    private const string SHOP = 'app/code/Acme/ShopMenu';
-    private const string THEME = 'app/design/frontend/Acme/shop';
+    private const string MENU = LayoutFixture::MENU;
+    private const string SHOP = LayoutFixture::SHOP;
+    private const string THEME = LayoutFixture::THEME;
 
     public function testLayoutFilesDeclarePagesForTheClassesTheyCreate(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         $service = self::service($repo);
         $snapshot = $service->build($service->resolve('v1'))->snapshot;
 
@@ -73,7 +73,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testAChangedLayoutFileReachesItsPageAndThePagesIncludingIt(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         // No block class changes: only the layout instruction does.
         $repo->write(self::MENU . '/view/frontend/layout/customer_account.xml', str_replace('<body>', "<body>\n        <referenceBlock name=\"sidebar.compare\" remove=\"true\"/>", $repo->read(self::MENU . '/view/frontend/layout/customer_account.xml')))
             ->write('app/design/frontend/Acme/outlet/Acme_Menu/layout/catalog_product_view.xml', "<?xml version=\"1.0\"?>\n<page>\n    <referenceBlock name=\"product.price\" remove=\"true\"/>\n</page>\n");
@@ -108,7 +108,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testADeletedLayoutFileIsTracedInTheBaseRevision(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         $repo->delete(self::MENU . '/view/frontend/layout/cms_index_index.xml');
         $repo->commit('no home banner');
         $repo->tag('v2');
@@ -125,7 +125,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testAChangedTemplateReachesThePagesWhoseLayoutRendersIt(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         foreach ([
             self::THEME . '/Acme_Menu/templates/menu.phtml',          // theme override of Acme_Menu::menu.phtml (module default.xml)
             self::MENU . '/view/frontend/templates/account/nav.phtml', // template="account/nav.phtml" of an Acme\Menu block
@@ -180,7 +180,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testAThemeBlockOverrideReachesThePagesOfItsHandle(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         // The change: the theme's subclass overrides the cache key the parent computes in _construct().
         $repo->write(self::SHOP . '/Block/Menu.php', <<<'PHP'
             <?php
@@ -218,7 +218,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testIncludedHandlesViewModelsAndPreferencesAreReached(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         foreach ([self::MENU . '/Block/AccountNav.php', self::MENU . '/ViewModel/Price.php', self::SHOP . '/Block/Promo.php', self::MENU . '/Block/Shared.php'] as $file) {
             $repo->write($file, str_replace("return 'v1';", "return 'v2';", $repo->read($file)));
         }
@@ -239,7 +239,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testACatalogScenarioSelectsAPageByLayoutHandle(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         $repo->write(self::MENU . '/ViewModel/Price.php', str_replace("return 'v1';", "return 'v2';", $repo->read(self::MENU . '/ViewModel/Price.php')));
         $repo->commit('price');
         $repo->tag('v2');
@@ -267,7 +267,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testTemplatesSetInPhpAreLinkedToTheBlocksThatRenderThem(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         $service = self::service($repo);
         $snapshot = $service->build($service->resolve('v1'))->snapshot;
 
@@ -292,7 +292,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testAChangedTemplateSetInPhpReachesThePagesOfItsBlocks(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         foreach ([self::MENU . '/view/frontend/templates/widget.phtml', self::MENU . '/view/frontend/templates/nav-default.phtml', self::SHOP . '/view/frontend/templates/own.phtml'] as $template) {
             $repo->write($template, str_replace('v1', 'v2', $repo->read($template)));
         }
@@ -320,7 +320,7 @@ final class LayoutTracingTest extends TestCase
 
     public function testATemplateThatCreatesABlockReachesThePagesThatRenderIt(): void
     {
-        $repo = self::fixture();
+        $repo = LayoutFixture::create();
         $menu = self::MENU;
         $repo->write("{$menu}/Block/Widget/Dob.php", <<<'PHP'
             <?php
@@ -409,101 +409,6 @@ final class LayoutTracingTest extends TestCase
             static fn(array $s): string => 'entry_point' === $s['kind'] ? \sprintf('entry_point %s → %s', $s['from'], $s['to']) : \sprintf('%s %s → %s %s (%s)', $s['kind'], $s['from'], $s['to'], $s['strength'], $s['via']),
             $paths[0]['steps'],
         ));
-    }
-
-    private static function fixture(): TempGitRepo
-    {
-        $repo = TempGitRepo::create();
-        $menu = self::MENU;
-        $shop = self::SHOP;
-        $theme = self::THEME;
-        $layout = static fn(string $body): string => "<?xml version=\"1.0\"?>\n<page xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n{$body}</page>\n";
-        $class = static fn(string $ns, string $name, string $extends, string $body = ''): string => "<?php\n\nnamespace {$ns};\n\nclass {$name} extends {$extends}\n{\n{$body}}\n";
-        $returns = "    public function value()\n    {\n        return 'v1';\n    }\n";
-
-        $repo->write('app/etc/config.php', "<?php\nreturn ['modules' => ['Acme_Menu' => 1, 'Acme_ShopMenu' => 1, 'Acme_Off' => 0]];\n")
-            ->write('lib/internal/Magento/Framework/View/Element/Template.php', <<<'PHP'
-                <?php
-
-                namespace Magento\Framework\View\Element;
-
-                class Template
-                {
-                    public function __construct()
-                    {
-                        $this->_construct();
-                    }
-
-                    protected function _construct()
-                    {
-                    }
-                }
-
-                PHP)
-            ->write("{$menu}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_Menu'))
-            ->write("{$menu}/etc/module.xml", AcmeGreetingFixture::module('Acme_Menu'))
-            ->write("{$menu}/Block/Menu.php", <<<'PHP'
-                <?php
-
-                namespace Acme\Menu\Block;
-
-                class Menu extends \Magento\Framework\View\Element\Template
-                {
-                    protected function _construct()
-                    {
-                        parent::_construct();
-                        $this->cacheKey = $this->getMenuCacheKey();
-                    }
-
-                    public function getMenuCacheKey()
-                    {
-                        return 'menu_' . $_SERVER['REQUEST_URI'];
-                    }
-                }
-
-                PHP)
-            ->write("{$menu}/Block/Banner.php", $class('Acme\Menu\Block', 'Banner', '\Magento\Framework\View\Element\Template', "    protected \$_template = 'Acme_Menu::banner.phtml';\n\n    protected function _construct()\n    {\n        parent::_construct();\n    }\n"))
-            ->write("{$menu}/Block/AccountNav.php", $class('Acme\Menu\Block', 'AccountNav', '\Magento\Framework\View\Element\Template', "    protected \$_template = 'Acme_Menu::nav-default.phtml';\n\n" . $returns))
-            ->write("{$menu}/Block/Widget.php", $class('Acme\Menu\Block', 'Widget', '\Magento\Framework\View\Element\Template', "    protected function _prepareLayout()\n    {\n        \$this->setTemplate('widget.phtml');\n    }\n"))
-            ->write("{$menu}/Block/Promo.php", $class('Acme\Menu\Block', 'Promo', '\Magento\Framework\View\Element\Template'))
-            ->write("{$menu}/Block/Shared.php", $class('Acme\Menu\Block', 'Shared', '\Magento\Framework\View\Element\Template', $returns))
-            ->write("{$menu}/ViewModel/Price.php", "<?php\n\nnamespace Acme\\Menu\\ViewModel;\n\nclass Price\n{\n{$returns}}\n")
-            ->write("{$menu}/view/frontend/layout/default.xml", $layout("    <referenceContainer name=\"header\">\n        <block class=\"Acme\\Menu\\Block\\Menu\" name=\"acme.menu\" template=\"Acme_Menu::menu.phtml\"/>\n        <block class=\"Acme\\Menu\\Block\\Promo\" name=\"acme.promo\"/>\n        <block name=\"acme.plain\" template=\"Acme_Menu::plain.phtml\"/>\n    </referenceContainer>\n"))
-            ->write("{$menu}/view/frontend/layout/cms_index_index.xml", $layout("    <body>\n        <block class=\"Acme\\Menu\\Block\\Banner\" name=\"home.banner\"/>\n        <block class=\"Acme\\ShopMenu\\Block\\Banner\" name=\"shop.banner\"/>\n        <block class=\"Acme\\ShopMenu\\Block\\OwnBanner\" name=\"own.banner\"/>\n        <block class=\"Acme\\Menu\\Block\\Widget\" name=\"home.widget\"/>\n    </body>\n"))
-            ->write("{$menu}/view/frontend/layout/customer_account.xml", $layout("    <body>\n        <block class=\"Acme\\Menu\\Block\\AccountNav\" name=\"account.nav\" template=\"account/nav.phtml\"/>\n    </body>\n"))
-            ->write("{$menu}/view/frontend/layout/customer_account_index.xml", $layout("    <update handle=\"customer_account\"/>\n"))
-            ->write("{$menu}/view/frontend/layout/catalog_product_view.xml", $layout("    <body>\n        <block class=\"Magento\\Framework\\View\\Element\\Template\" name=\"product.price\">\n            <arguments>\n                <argument name=\"price\" xsi:type=\"object\">Acme\\Menu\\ViewModel\\Price</argument>\n                <argument name=\"label\" xsi:type=\"string\">Price</argument>\n                <argument name=\"template\" xsi:type=\"string\">Acme_Menu::price.phtml</argument>\n            </arguments>\n        </block>\n    </body>\n"))
-            ->write("{$menu}/view/base/layout/acme_shared.xml", $layout("    <body>\n        <block class=\"Acme\\Menu\\Block\\Shared\" name=\"acme.shared\"/>\n    </body>\n"))
-            ->write("{$menu}/view/frontend/templates/menu.phtml", "<nav>v1</nav>\n")
-            ->write("{$menu}/view/frontend/templates/account/nav.phtml", "<ul>v1</ul>\n")
-            ->write("{$menu}/view/base/templates/price.phtml", "<span>v1</span>\n")
-            ->write("{$menu}/view/frontend/templates/unused.phtml", "<p>v1</p>\n")
-            ->write("{$menu}/view/frontend/templates/banner.phtml", "<div>v1</div>\n")
-            ->write("{$menu}/view/frontend/templates/nav-default.phtml", "<ul>v1</ul>\n")
-            ->write("{$menu}/view/frontend/templates/widget.phtml", "<aside>v1</aside>\n")
-            ->write("{$theme}/Acme_Menu/templates/banner.phtml", "<div class=\"shop\">v1</div>\n")
-            ->write("{$shop}/view/frontend/templates/own.phtml", "<div>v1</div>\n")
-            ->write("{$theme}/Acme_Menu/templates/menu.phtml", "<nav class=\"shop\">v1</nav>\n")
-            ->write('app/code/Acme/Off/view/frontend/templates/menu.phtml', "<nav>v1</nav>\n")
-            ->write("{$shop}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_ShopMenu'))
-            ->write("{$shop}/etc/module.xml", AcmeGreetingFixture::module('Acme_ShopMenu', ['Acme_Menu']))
-            ->write("{$shop}/etc/frontend/di.xml", "<?xml version=\"1.0\"?>\n<config>\n    <preference for=\"Acme\\Menu\\Block\\Promo\" type=\"Acme\\ShopMenu\\Block\\Promo\"/>\n</config>\n")
-            ->write("{$shop}/Block/Menu.php", $class('Acme\ShopMenu\Block', 'Menu', '\Acme\Menu\Block\Menu'))
-            ->write("{$shop}/Block/Banner.php", $class('Acme\ShopMenu\Block', 'Banner', '\Acme\Menu\Block\Banner'))
-            ->write("{$shop}/Block/OwnBanner.php", $class('Acme\ShopMenu\Block', 'OwnBanner', '\Acme\Menu\Block\Banner', "    protected \$_template = 'Acme_ShopMenu::own.phtml';\n"))
-            ->write("{$shop}/Block/Promo.php", $class('Acme\ShopMenu\Block', 'Promo', '\Acme\Menu\Block\Promo', $returns))
-            ->write('app/code/Acme/Off/registration.php', AcmeGreetingFixture::registration('MODULE', 'Acme_Off'))
-            ->write('app/code/Acme/Off/etc/module.xml', AcmeGreetingFixture::module('Acme_Off'))
-            ->write('app/code/Acme/Off/view/frontend/layout/default.xml', $layout("    <body>\n        <block class=\"Acme\\Menu\\Block\\Banner\" name=\"off.banner\"/>\n    </body>\n"))
-            ->write("{$theme}/registration.php", AcmeGreetingFixture::registration('THEME', 'frontend/Acme/shop'))
-            ->write("{$theme}/Acme_Menu/layout/default.xml", $layout("    <referenceContainer name=\"header\">\n        <block class=\"Acme\\ShopMenu\\Block\\Menu\" name=\"acme.menu\" template=\"Acme_ShopMenu::menu.phtml\"/>\n    </referenceContainer>\n"))
-            ->write('app/design/frontend/Acme/outlet/registration.php', AcmeGreetingFixture::registration('THEME', 'frontend/Acme/outlet'))
-            ->write('app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml', $layout("    <referenceContainer name=\"header\">\n        <block class=\"Acme\\ShopMenu\\Block\\Menu\" name=\"acme.menu\"/>\n    </referenceContainer>\n"))
-            ->write("{$theme}/Acme_Off/layout/default.xml", $layout("    <body>\n        <block class=\"Acme\\Menu\\Block\\Banner\" name=\"off.theme\"/>\n    </body>\n"));
-        $repo->commit('v1');
-        $repo->tag('v1');
-
-        return $repo;
     }
 
     private static function service(TempGitRepo $repo): IndexService

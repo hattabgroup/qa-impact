@@ -14,6 +14,7 @@ use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
 use QaImpact\Result\JsonWriter;
 use QaImpact\Tests\Support\AcmeGreetingFixture;
+use QaImpact\Tests\Support\ShapesFixture;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
 
@@ -27,11 +28,11 @@ use QaImpact\Tests\Support\TempGitRepo;
 #[RequiresPhpExtension('dom')]
 final class ImpactPrecisionTest extends TestCase
 {
-    private const string MODULE = 'app/code/Acme/Shapes';
+    private const string MODULE = ShapesFixture::MODULE;
 
     public function testHierarchyLiftsReachOnlyCodeThatCanRunTheChange(): void
     {
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $square = self::MODULE . '/Model/Square.php';
         $repo->write($square, str_replace(['return 1.0;', '$this->sides = 4;'], ['return 2.0;', '$this->sides = 4 * 1;'], $repo->read($square)));
         $repo->commit('square: area and constructor');
@@ -55,7 +56,7 @@ final class ImpactPrecisionTest extends TestCase
 
     public function testPluginClassChangeFollowsOnlyTheInterceptedMethods(): void
     {
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $logger = self::MODULE . '/Plugin/ReportLogger.php';
         $repo->write($logger, str_replace("'report: '", "'Report: '", $repo->read($logger)));
         $repo->commit('plugin property');
@@ -71,7 +72,7 @@ final class ImpactPrecisionTest extends TestCase
 
     public function testConfigurationIsComparedWithoutVendorWhenOnlyOneSideHasIt(): void
     {
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $repo->write('composer.lock', "{\"packages\": [\"acme/module-vendored\"]}\n")
             ->write('.gitignore', "/vendor/\n");
         $repo->commit('composer.lock');
@@ -107,7 +108,7 @@ final class ImpactPrecisionTest extends TestCase
 
     public function testParentCallsInSiblingClassesDoNotReachAnOverride(): void
     {
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $m = self::MODULE;
         // Hexagon overrides area() and calls parent::area(): it runs Shape's code, never Square's.
         $repo->write("{$m}/Model/Hexagon.php", "<?php\n\nnamespace Acme\\Shapes\\Model;\n\nclass Hexagon extends Shape\n{\n    public function area(): float\n    {\n        return parent::area() + 6.0;\n    }\n}\n")
@@ -167,7 +168,7 @@ final class ImpactPrecisionTest extends TestCase
             ['name' => 'acme/module-vendored', 'version' => '1.0.0', 'dist' => ['reference' => 'aaa']],
             ['name' => 'acme/other', 'version' => $otherVersion, 'dist' => ['reference' => 'ref-' . $otherVersion]],
         ]], \JSON_PRETTY_PRINT) . "\n";
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $repo->write('composer.lock', $lock('1.0.0'))->write('.gitignore', "/vendor/\n");
         $repo->commit('composer.lock');
         $repo->tag('v2');
@@ -200,7 +201,7 @@ final class ImpactPrecisionTest extends TestCase
         $lock = static fn(string $hash): string => json_encode(['content-hash' => $hash, 'packages' => [
             ['name' => 'acme/module-vendored', 'version' => '1.0.0', 'dist' => ['reference' => 'aaa']],
         ]], \JSON_PRETTY_PRINT) . "\n";
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $repo->write('composer.lock', $lock('before'))->write('.gitignore', "/vendor/\n");
         $repo->commit('composer.lock');
         $repo->tag('v2');
@@ -219,7 +220,7 @@ final class ImpactPrecisionTest extends TestCase
     public function testANewlyInstalledPackageShowsItsEntryPointsAndItsHooksIntoExistingCode(): void
     {
         $lock = static fn(array $packages): string => json_encode(['packages' => $packages], \JSON_PRETTY_PRINT) . "\n";
-        $repo = self::shapes();
+        $repo = ShapesFixture::create();
         $repo->write('composer.lock', $lock([]))->write('.gitignore', "/vendor/\n");
         $repo->commit('composer.lock');
         $repo->tag('v2');
@@ -248,132 +249,6 @@ final class ImpactPrecisionTest extends TestCase
             ->write("{$vendored}/etc/module.xml", AcmeGreetingFixture::module('Acme_Vendored'))
             ->write("{$vendored}/etc/crontab.xml", "<?xml version=\"1.0\"?>\n<config>\n    <group id=\"default\">\n        <job name=\"vendored_title\" instance=\"Acme\\Vendored\\Cron\\Title\" method=\"execute\"><schedule>* * * * *</schedule></job>\n    </group>\n</config>\n")
             ->write("{$vendored}/Cron/Title.php", "<?php\n\nnamespace Acme\\Vendored\\Cron;\n\nclass Title\n{\n    public function __construct(private \\Acme\\Shapes\\Model\\Report \$report)\n    {\n    }\n\n    public function execute(): void\n    {\n        \$this->report->title();\n    }\n}\n");
-    }
-
-    /**
-     * Acme_Shapes: Shape (area(), describe() calling $this->area(), a constructor), Square
-     * overriding area() and the constructor, Circle overriding nothing; Report (build(), title())
-     * with a plugin on build(). Each cron job calls one of them.
-     */
-    private static function shapes(): TempGitRepo
-    {
-        $m = self::MODULE;
-        $jobs = [
-            'square_area' => ['Square', '$this->shape->area();'],
-            'shape_area' => ['Shape', '$this->shape->area();'],
-            'circle_area' => ['Circle', '$this->shape->area();'],
-            'square_describe' => ['Square', '$this->shape->describe();'],
-            'circle_describe' => ['Circle', '$this->shape->describe();'],
-            'new_square' => [null, 'new \Acme\Shapes\Model\Square();'],
-            'new_shape' => [null, 'new \Acme\Shapes\Model\Shape();'],
-            'report_build' => ['Report', '$this->shape->build();'],
-            'report_title' => ['Report', '$this->shape->title();'],
-        ];
-        $repo = TempGitRepo::create();
-        $repo->write('app/etc/config.php', "<?php\nreturn ['modules' => ['Acme_Shapes' => 1, 'Acme_Vendored' => 1]];\n")
-            ->write('composer.json', "{}\n")
-            ->write("{$m}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_Shapes'))
-            ->write("{$m}/etc/module.xml", AcmeGreetingFixture::module('Acme_Shapes'))
-            ->write("{$m}/etc/di.xml", <<<'XML'
-                <?xml version="1.0"?>
-                <config>
-                    <type name="Acme\Shapes\Model\Report"><plugin name="log" type="Acme\Shapes\Plugin\ReportLogger"/></type>
-                </config>
-
-                XML)
-            ->write("{$m}/Model/Shape.php", <<<'PHP'
-                <?php
-
-                namespace Acme\Shapes\Model;
-
-                class Shape
-                {
-                    protected int $sides = 0;
-
-                    public function __construct()
-                    {
-                        $this->sides = 0;
-                    }
-
-                    public function area(): float
-                    {
-                        return 0.0;
-                    }
-
-                    public function describe(): string
-                    {
-                        return 'area ' . $this->area();
-                    }
-                }
-
-                PHP)
-            ->write("{$m}/Model/Square.php", <<<'PHP'
-                <?php
-
-                namespace Acme\Shapes\Model;
-
-                class Square extends Shape
-                {
-                    public function __construct()
-                    {
-                        $this->sides = 4;
-                    }
-
-                    public function area(): float
-                    {
-                        return 1.0;
-                    }
-                }
-
-                PHP)
-            ->write("{$m}/Model/Circle.php", "<?php\n\nnamespace Acme\\Shapes\\Model;\n\nclass Circle extends Shape\n{\n}\n")
-            ->write("{$m}/Model/Report.php", <<<'PHP'
-                <?php
-
-                namespace Acme\Shapes\Model;
-
-                class Report
-                {
-                    public function build(): array
-                    {
-                        return [];
-                    }
-
-                    public function title(): string
-                    {
-                        return 'Report';
-                    }
-                }
-
-                PHP)
-            ->write("{$m}/Plugin/ReportLogger.php", <<<'PHP'
-                <?php
-
-                namespace Acme\Shapes\Plugin;
-
-                class ReportLogger
-                {
-                    private string $prefix = 'report: ';
-
-                    public function beforeBuild($subject): void
-                    {
-                    }
-                }
-
-                PHP);
-
-        $crontab = '';
-        foreach ($jobs as $job => [$type, $statement]) {
-            $class = str_replace(' ', '', ucwords(str_replace('_', ' ', $job)));
-            $property = null === $type ? '' : "    public function __construct(private \\Acme\\Shapes\\Model\\{$type} \$shape)\n    {\n    }\n\n";
-            $repo->write("{$m}/Cron/{$class}.php", "<?php\n\nnamespace Acme\\Shapes\\Cron;\n\nclass {$class}\n{\n{$property}    public function execute(): void\n    {\n        {$statement}\n    }\n}\n");
-            $crontab .= "        <job name=\"{$job}\" instance=\"Acme\\Shapes\\Cron\\{$class}\" method=\"execute\"><schedule>* * * * *</schedule></job>\n";
-        }
-        $repo->write("{$m}/etc/crontab.xml", "<?xml version=\"1.0\"?>\n<config>\n    <group id=\"default\">\n{$crontab}    </group>\n</config>\n");
-        $repo->commit('v1');
-        $repo->tag('v1');
-
-        return $repo;
     }
 
     /**

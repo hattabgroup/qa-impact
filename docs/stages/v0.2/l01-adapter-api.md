@@ -1,6 +1,6 @@
 # Stage L1: Adapter API v1, Magento unchanged
 
-**Status:** Not started  
+**Status:** In progress: L1.0 is done  
 [← L0](l00-decisions-baselines.md) · [Plan overview](README.md) · [L2 →](l02-php-layer.md)
 
 **Objective.** The core stops naming Magento. Entry point kinds, edge kinds, areas, file rules and labels come from the adapter, so a second adapter fits without core changes. Magento's output stays byte-identical. This is the biggest risk of v0.2, so it goes first.
@@ -16,7 +16,7 @@
 
 | ID | Task |
 |---|---|
-| L1.0 | **Parity goldens** from `v0.1.4`: the analyze JSON of every Magento fixture and of `examples/acme-shop`, and canonical index dumps, in `tests/Fixtures/parity/`. `tests/Integration/Parity/MagentoParityTest.php` compares the current output to them. |
+| L1.0 | **Parity goldens** from `v0.1.4` (done): `tests/Integration/Parity/MagentoParityTest.php` runs `qa-impact analyze` on 30 changes to the Magento fixtures (every entry point kind; plugins, observers, preferences, routes, cron, modules, themes, layouts, templates, front-end files, a parse error, a moved file, a lock file, scenario catalogs). It compares the JSON, the Markdown, the exit code, the index settings hash and the canonical index dump of both revisions with `tests/Fixtures/parity/`, generated in a `v0.1.4` worktree. `examples/acme-shop` keeps its own golden test. The fixtures of the layout, front-end and precision tests moved to `tests/Support/` so both tests share them. |
 | L1.1 | Value objects in `src/Adapter/`: `AdapterDescriptor` (entry point kinds, edge kinds with roles, areas, component pattern, default excludes, extra extensions, non-PHP patterns, PHP features, partial issue codes); `EntryPointKind` (label, rank, name split, special names, `targetsClass`, `compareDefinition`, selector syntax); `EdgeKind` with an `EdgeRole` (`call`, `binding`, `alias`, `interception`, `subscription`, `creates`); `KindRegistry`. `FrameworkAdapter` gains `descriptor()`, `detect()` and `files()`. `MagentoDescriptor` describes exactly today's behaviour. |
 | L1.2 | `Labels`, `MarkdownRenderer`, `Selector`, `QuestionBuilder`, the test cases (`Renderer`, `ReportDigest`) and the dashboard read the registry. |
 | L1.3 | `ImpactGraph`, `ImpactTracer` and `SeedBuilder` use edge roles instead of kind names; areas come from the descriptor. |

@@ -1,0 +1,163 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "9bed9ddc0b6a15ac5444bef3f61c09201aa76fe8"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 1,
+        "visited_states": 1,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_Greeting"
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()",
+            "base": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php",
+                "start_line": 7,
+                "end_line": 9
+            },
+            "head": {
+                "rev": "9bed9ddc0b6a15ac5444bef3f61c09201aa76fe8",
+                "path": "app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php",
+                "start_line": 7,
+                "end_line": 10
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "sym:Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "9bed9ddc0b6a15ac5444bef3f61c09201aa76fe8",
+                "path": "app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php",
+                "start_line": 7,
+                "end_line": 10
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:http:adminhtml:acme_greeting/message/index",
+            "kind": "http",
+            "area": "adminhtml",
+            "target": "Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "9bed9ddc0b6a15ac5444bef3f61c09201aa76fe8",
+                "path": "app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php",
+                "start_line": 5,
+                "end_line": 5
+            },
+            "strength": "inferred",
+            "hops": 1,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 1,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:http:adminhtml:acme_greeting/message/index",
+                            "to": "Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "adminhtml",
+                            "via": "route acme_greeting (app/code/Acme/Greeting/etc/adminhtml/routes.xml:4) + controller naming convention",
+                            "rev": "9bed9ddc0b6a15ac5444bef3f61c09201aa76fe8",
+                            "path": "app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php",
+                            "line": 5
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:http:adminhtml:acme_greeting/message/index"],
+    "questions": [
+        {
+            "id": "q:ep:http:adminhtml:acme_greeting/message/index",
+            "entry_point": "ep:http:adminhtml:acme_greeting/message/index",
+            "seed": "sym:Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()@head",
+            "text": "`Index::execute()` changed (body changed, `app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php:7`) and HTTP `adminhtml acme_greeting/message/index` reaches it in 1 hop(s), inferred evidence. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Greeting",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

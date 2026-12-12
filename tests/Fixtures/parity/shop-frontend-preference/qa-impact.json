@@ -1,0 +1,242 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 1,
+        "visited_states": 6,
+        "unresolved_on_paths": 1,
+        "possible_caller_sites": 1,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_GreetingFriendly"
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()",
+            "base": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php",
+                "start_line": 9,
+                "end_line": 12
+            },
+            "head": {
+                "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                "path": "app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php",
+                "start_line": 9,
+                "end_line": 13
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "sym:Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                "path": "app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php",
+                "start_line": 9,
+                "end_line": 13
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:http:frontend:acme_cart/index/add",
+            "kind": "http",
+            "area": "frontend",
+            "target": "Acme\\Cart\\Controller\\Index\\Add::execute()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                "path": "app/code/Acme/Cart/Controller/Index/Add.php",
+                "start_line": 7,
+                "end_line": 7
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:http:frontend:acme_cart/index/add",
+                            "to": "Acme\\Cart\\Controller\\Index\\Add::execute()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "route acme_cart (app/code/Acme/Cart/etc/frontend/routes.xml:4) + controller naming convention",
+                            "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                            "path": "app/code/Acme/Cart/Controller/Index/Add.php",
+                            "line": 7
+                        },
+                        {
+                            "from": "Acme\\Cart\\Controller\\Index\\Add::execute()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $adder",
+                            "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                            "path": "app/code/Acme/Cart/Controller/Index/Add.php",
+                            "line": 15
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "preference Acme\\Greeting\\Api\\GreeterInterface → Acme\\GreetingFriendly\\Model\\FriendlyGreeter",
+                            "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                            "path": "app/code/Acme/GreetingFriendly/etc/frontend/di.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:http:frontend:acme_cart/index/add"],
+    "questions": [
+        {
+            "id": "q:ep:http:frontend:acme_cart/index/add",
+            "entry_point": "ep:http:frontend:acme_cart/index/add",
+            "seed": "sym:Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()@head",
+            "text": "`FriendlyGreeter::greet()` changed (body changed, `app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php:9`) and HTTP `frontend acme_cart/index/add` reaches it in 4 hop(s), inferred evidence, through its handler `Add::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "Acme_Checkout",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached"]
+        },
+        {
+            "name": "Acme_GreetingFriendly",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached"]
+        }
+    ],
+    "unresolved": [
+        {
+            "id": "unr:head:app/code/Acme/Cart/Model/Adder.php:17:dynamic_method_name",
+            "symbol": "Acme\\Cart\\Model\\Adder::add()",
+            "reason": "dynamic_method_name",
+            "detail": "$this->$handler()",
+            "side": "head",
+            "location": {
+                "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                "path": "app/code/Acme/Cart/Model/Adder.php",
+                "start_line": 17,
+                "end_line": 17
+            }
+        }
+    ],
+    "possible_callers": [
+        {
+            "member": "greet",
+            "side": "head",
+            "traced_methods": ["Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()","Acme\\Greeting\\Api\\GreeterInterface::greet()"],
+            "sites": 1,
+            "sample": [
+                {
+                    "symbol": "Acme\\Cart\\Model\\Notifier::notify()",
+                    "expression": "$greeter->greet($name)",
+                    "reason": "unknown_receiver_type",
+                    "location": {
+                        "rev": "749c88c515e9e84a60e9385f0c31fa40ef2f9a48",
+                        "path": "app/code/Acme/Cart/Model/Notifier.php",
+                        "start_line": 9,
+                        "end_line": 9
+                    }
+                }
+            ]
+        }
+    ],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

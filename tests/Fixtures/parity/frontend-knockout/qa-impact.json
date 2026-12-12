@@ -1,0 +1,241 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "ac0a18df27dfb67d9df12e1d395c2ca7c3a7ed8c"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "0162168312535e847a92ae80e8275558b4d81c0d"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 2,
+        "files_by_kind": {
+            "module_level": 2
+        },
+        "seeds": 2,
+        "visited_states": 7,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Menu/view/frontend/web/js/model/totals.js",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "Acme_Menu"
+        },
+        {
+            "path": "app/code/Acme/Menu/view/frontend/web/template/summary.html",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "Acme_Menu"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "file:app/code/Acme/Menu/view/frontend/web/js/model/totals.js@head",
+            "origin": "file",
+            "symbol": "app/code/Acme/Menu/view/frontend/web/js/model/totals.js",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                "path": "app/code/Acme/Menu/view/frontend/web/js/model/totals.js",
+                "start_line": 2,
+                "end_line": 2
+            }
+        },
+        {
+            "id": "file:app/code/Acme/Menu/view/frontend/web/template/summary.html@head",
+            "origin": "file",
+            "symbol": "app/code/Acme/Menu/view/frontend/web/template/summary.html",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                "path": "app/code/Acme/Menu/view/frontend/web/template/summary.html",
+                "start_line": 1,
+                "end_line": 1
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:layout:frontend:checkout_index_index",
+            "kind": "layout",
+            "area": "frontend",
+            "target": "layout handle checkout_index_index",
+            "module": "Acme_Menu",
+            "declared_at": {
+                "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                "start_line": 1,
+                "end_line": 1
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:app/code/Acme/Menu/view/frontend/web/template/summary.html@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:checkout_index_index",
+                            "to": "layout handle checkout_index_index",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle checkout_index_index",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle checkout_index_index",
+                            "to": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "kind": "layout_file",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "module Acme_Menu layout file of handle checkout_index_index",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "to": "app/code/Acme/Menu/view/frontend/web/template/summary.html",
+                            "kind": "ko_template",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "layout Knockout template Acme_Menu/summary",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "line": 11
+                        }
+                    ]
+                },
+                {
+                    "seed": "file:app/code/Acme/Menu/view/frontend/web/js/model/totals.js@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:checkout_index_index",
+                            "to": "layout handle checkout_index_index",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle checkout_index_index",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle checkout_index_index",
+                            "to": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "kind": "layout_file",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "module Acme_Menu layout file of handle checkout_index_index",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "to": "app/code/Acme/Menu/view/frontend/web/js/view/summary.js",
+                            "kind": "js_component",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "jsLayout component Acme_Menu/js/view/summary",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml",
+                            "line": 9
+                        },
+                        {
+                            "from": "app/code/Acme/Menu/view/frontend/web/js/view/summary.js",
+                            "to": "app/code/Acme/Menu/view/frontend/web/js/model/totals.js",
+                            "kind": "js_dependency",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "script requires ../model/totals",
+                            "rev": "0162168312535e847a92ae80e8275558b4d81c0d",
+                            "path": "app/code/Acme/Menu/view/frontend/web/js/view/summary.js",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:layout:frontend:checkout_index_index"],
+    "questions": [
+        {
+            "id": "q:ep:layout:frontend:checkout_index_index",
+            "entry_point": "ep:layout:frontend:checkout_index_index",
+            "seed": "file:app/code/Acme/Menu/view/frontend/web/template/summary.html@head",
+            "text": "`app/code/Acme/Menu/view/frontend/web/template/summary.html` changed (file changed, `app/code/Acme/Menu/view/frontend/web/template/summary.html:1`) and page layout `frontend checkout_index_index` reaches it in 3 hop(s), inferred evidence. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Menu",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","module_level_file","reached","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

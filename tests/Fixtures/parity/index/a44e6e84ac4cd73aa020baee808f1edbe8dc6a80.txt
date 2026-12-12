@@ -1,0 +1,200 @@
+snapshot a44e6e84ac4cd73aa020baee808f1edbe8dc6a80 vendor=none files=43
+file	app/code/Acme/Menu/Block/AccountNav.php	95c2b7b2d59bbaa9e78ed8a14096eb1d27ae5fba	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/Block/Banner.php	c68f74ead32f28c40b82d865ef68eddeaa20a151	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/Block/Menu.php	3f93a7971965f1bae9805e5735581240cd10bc8b	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/Block/Promo.php	389d1a08a068d1a987fb56af521064cd5dd768b3	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/Block/Shared.php	a58f780df51ec3e19d902c9b50f8a8d17574c9f4	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/Block/Widget.php	8ff6692593d1adf16934a5cd0d9105b41da8b91e	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/ViewModel/Price.php	95b0cfca47afef61aad4df63ebf15471da21128d	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Menu/etc/module.xml	0adc24571535d221f6e96079d4693e9ee5179c15	git	magento-module@1	ok
+file	app/code/Acme/Menu/registration.php	bff90cb855cb2fb587ed19624dcb203555748674	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Menu/view/base/layout/acme_shared.xml	609eca292ab29ce9c5479b32f620c1e0df840073	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/base/templates/price.phtml	a5590fae06407bf5c1c81a3fea9dcc0071c729fc	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	aa25d9204ba8c50e8ca6e06bdbb0a444877f712a	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	deed479edd254ce3c274cfa9dd9c3d5745bc0afd	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	870875319d883f3bd4744358431b336e7764ea47	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml	71ab97be08f2934befcac5d2860f8352e2f6074d	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/layout/default.xml	9f790ea35dadcfefbbfee88b29befb52c5b9c18e	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/templates/account/nav.phtml	a8035c5bcd23d05dc4c1773d3783215f1b7b907b	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/banner.phtml	0122fcab8e35f79c5e0eec8b220cb6ed236a48ad	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/menu.phtml	1cfa7de5d414634bdb9a53de1a27229aa9bdcd3d	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/nav-default.phtml	a611312016a29baccfa0b938a52de3f299267585	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/unused.phtml	c9efcced6560f7113a20b0f9927297b160f6e457	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/widget.phtml	b2e7dab67dd680c3bfe062ff0edd4c9f204e9d0e	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Off/etc/module.xml	edae8d0fdfe902a09a2e0818bef53b780d7d84c8	git	magento-module@1	ok
+file	app/code/Acme/Off/registration.php	eba3afc08ba1e840a49d2bbe16d4977dbf2a817a	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Off/view/frontend/layout/default.xml	496703de5f41c0828392bd79550e2d3670d1ac85	git	magento-layout@3	ok
+file	app/code/Acme/Off/view/frontend/templates/menu.phtml	1cfa7de5d414634bdb9a53de1a27229aa9bdcd3d	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/ShopMenu/Block/Banner.php	73b4615f40215eda5c9d1f9bb2717833bd846354	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/ShopMenu/Block/Menu.php	cb199aa98bf55892de8aed74ea78c7d92d063c0d	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/ShopMenu/Block/OwnBanner.php	4610d7c627fa91db436cb3c8f988dec4fa171389	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/ShopMenu/Block/Promo.php	178ffb447ef356f7089334b15a7c821f6f61deb6	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/ShopMenu/etc/frontend/di.xml	a6ac7e3aa702226148552ebeec004986847722a7	git	magento-di@1	ok
+file	app/code/Acme/ShopMenu/etc/module.xml	85bb06b3a3ade2a10a26ce612bc47e48b350cffd	git	magento-module@1	ok
+file	app/code/Acme/ShopMenu/registration.php	ade0f9a55bb8924714fedc68681c2cf0a78baf46	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/ShopMenu/view/frontend/templates/own.phtml	0122fcab8e35f79c5e0eec8b220cb6ed236a48ad	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml	e31ca4af54267e5ea506844718e3c871a750ada7	git	magento-layout@3	ok
+file	app/design/frontend/Acme/outlet/registration.php	e22d7b150fe4986bec33e737e3d9aa73106bc260	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/design/frontend/Acme/shop/Acme_Menu/layout/default.xml	758b73dfe0db7eab40bec4822ea06f024f5b66a8	git	magento-layout@3	ok
+file	app/design/frontend/Acme/shop/Acme_Menu/templates/banner.phtml	6dac265e30edd33eb1ba41c41c65a9e2f958f92c	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml	5621fa17f0dba806ac85d9bf6cc767f2eee7ce31	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/shop/Acme_Off/layout/default.xml	e2f881d898b91f9e4bcaa8b26d75eaf7ec4f366e	git	magento-layout@3	ok
+file	app/design/frontend/Acme/shop/registration.php	628c75c3da571bae410b008e4174936d30534644	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/etc/config.php	49166c1915c4d43539f0c8bc6da649a62333972c	git	php@3+magento-config@1+magento-php-template@1	ok
+file	lib/internal/Magento/Framework/View/Element/Template.php	9f8ed8a37f85eba35ce27c1c3c02a64268623444	git	php@3+magento-php-template@1	ok
+symbol	app/code/Acme/Menu/Block/AccountNav.php	file:app/code/Acme/Menu/Block/AccountNav.php	app/code/Acme/Menu/Block/AccountNav.php	file	-	1-13		47fdf46294e17bab5c512e8a1c22995562d65858	
+symbol	app/code/Acme/Menu/Block/AccountNav.php	acme\\menu\\block\\accountnav	Acme\\Menu\\Block\\AccountNav	class	-	5-13	dbb8e3ed3f4adaa1b6142d3b909811c53eb16961	299cc26c774c925f46c6b98246782e0c413f8429	
+symbol	app/code/Acme/Menu/Block/AccountNav.php	acme\\menu\\block\\accountnav::$_template	Acme\\Menu\\Block\\AccountNav::$_template	property	acme\\menu\\block\\accountnav	7-7		9e46b6f0ddcb08b9f4436e0275a40859f1d038d3	
+symbol	app/code/Acme/Menu/Block/AccountNav.php	acme\\menu\\block\\accountnav::value()	Acme\\Menu\\Block\\AccountNav::value()	method	acme\\menu\\block\\accountnav	9-12	18a444a104a3eea9e122979e8c53066f7c289244	28381bd04c43b493f17cfdd2f231dcd339609bd0	public
+symbol	app/code/Acme/Menu/Block/Banner.php	file:app/code/Acme/Menu/Block/Banner.php	app/code/Acme/Menu/Block/Banner.php	file	-	1-13		47fdf46294e17bab5c512e8a1c22995562d65858	
+symbol	app/code/Acme/Menu/Block/Banner.php	acme\\menu\\block\\banner	Acme\\Menu\\Block\\Banner	class	-	5-13	b1a2d28a0178b1a6b9fd4f13c2b412a0cbdbaa54	be154827b39de3c329dd999a346f99bd9a2fe3dc	
+symbol	app/code/Acme/Menu/Block/Banner.php	acme\\menu\\block\\banner::$_template	Acme\\Menu\\Block\\Banner::$_template	property	acme\\menu\\block\\banner	7-7		1fe90228bca4d07f5ee45eaac7be73bc2abc4ed5	
+symbol	app/code/Acme/Menu/Block/Banner.php	acme\\menu\\block\\banner::_construct()	Acme\\Menu\\Block\\Banner::_construct()	method	acme\\menu\\block\\banner	9-12	0550a1b51576874286446b95629899ecab2d6e27	8750584b8ed3c3321471626c1dfde791e7ec8482	protected
+symbol	app/code/Acme/Menu/Block/Menu.php	file:app/code/Acme/Menu/Block/Menu.php	app/code/Acme/Menu/Block/Menu.php	file	-	1-17		47fdf46294e17bab5c512e8a1c22995562d65858	
+symbol	app/code/Acme/Menu/Block/Menu.php	acme\\menu\\block\\menu	Acme\\Menu\\Block\\Menu	class	-	5-17	359377be4d5c535bb1fb1b61b066a9fa87ff92b3	8d1aa63e3be770f7c7f9a74bf554d52b4cd8bc38	
+symbol	app/code/Acme/Menu/Block/Menu.php	acme\\menu\\block\\menu::_construct()	Acme\\Menu\\Block\\Menu::_construct()	method	acme\\menu\\block\\menu	7-11	0550a1b51576874286446b95629899ecab2d6e27	ac504bac8fb08dbd685db591cd74d6cb43ff3578	protected
+symbol	app/code/Acme/Menu/Block/Menu.php	acme\\menu\\block\\menu::getmenucachekey()	Acme\\Menu\\Block\\Menu::getMenuCacheKey()	method	acme\\menu\\block\\menu	13-16	20ae4a72272fec359d2dd25014e7ac81f56dc65f	f8f931b5cd55f778d4bef0737ad3f3fc37d783cf	public
+symbol	app/code/Acme/Menu/Block/Promo.php	file:app/code/Acme/Menu/Block/Promo.php	app/code/Acme/Menu/Block/Promo.php	file	-	1-7		47fdf46294e17bab5c512e8a1c22995562d65858	
+symbol	app/code/Acme/Menu/Block/Promo.php	acme\\menu\\block\\promo	Acme\\Menu\\Block\\Promo	class	-	5-7	90b80df06a533e7042cede5da92f326544e2a7be	f03b08d7dce40b9fac6050419590c9350cb610fd	
+symbol	app/code/Acme/Menu/Block/Shared.php	file:app/code/Acme/Menu/Block/Shared.php	app/code/Acme/Menu/Block/Shared.php	file	-	1-11		47fdf46294e17bab5c512e8a1c22995562d65858	
+symbol	app/code/Acme/Menu/Block/Shared.php	acme\\menu\\block\\shared	Acme\\Menu\\Block\\Shared	class	-	5-11	fd89549b8c50025ac6a8c605a498372ea5bc2cc2	d1bd261de7649bde21364859f864ae0918de0e40	
+symbol	app/code/Acme/Menu/Block/Shared.php	acme\\menu\\block\\shared::value()	Acme\\Menu\\Block\\Shared::value()	method	acme\\menu\\block\\shared	7-10	18a444a104a3eea9e122979e8c53066f7c289244	28381bd04c43b493f17cfdd2f231dcd339609bd0	public
+symbol	app/code/Acme/Menu/Block/Widget.php	file:app/code/Acme/Menu/Block/Widget.php	app/code/Acme/Menu/Block/Widget.php	file	-	1-11		47fdf46294e17bab5c512e8a1c22995562d65858	
+symbol	app/code/Acme/Menu/Block/Widget.php	acme\\menu\\block\\widget	Acme\\Menu\\Block\\Widget	class	-	5-11	6a5cc1ef82343a9833792ad8e7df0a6fdec1bb9c	e1f38a5a3ff3a54690fee6431aaa6b543808a8e2	
+symbol	app/code/Acme/Menu/Block/Widget.php	acme\\menu\\block\\widget::_preparelayout()	Acme\\Menu\\Block\\Widget::_prepareLayout()	method	acme\\menu\\block\\widget	7-10	c08a0a543bd279fa5d2bf9920f2a64350b4faf6c	5cb1c5c3fb9db0bd13eb6fd8b12fcff6f8554104	protected
+symbol	app/code/Acme/Menu/ViewModel/Price.php	file:app/code/Acme/Menu/ViewModel/Price.php	app/code/Acme/Menu/ViewModel/Price.php	file	-	1-11		4219be372ed96ed10b54a7735261f49140a5e308	
+symbol	app/code/Acme/Menu/ViewModel/Price.php	acme\\menu\\viewmodel\\price	Acme\\Menu\\ViewModel\\Price	class	-	5-11	4238aebdfaad21b774225e1dda18c665e33bae69	61354ea82938a11c0ff182b4daad37b1fe179b5b	
+symbol	app/code/Acme/Menu/ViewModel/Price.php	acme\\menu\\viewmodel\\price::value()	Acme\\Menu\\ViewModel\\Price::value()	method	acme\\menu\\viewmodel\\price	7-10	18a444a104a3eea9e122979e8c53066f7c289244	28381bd04c43b493f17cfdd2f231dcd339609bd0	public
+symbol	app/code/Acme/Menu/registration.php	file:app/code/Acme/Menu/registration.php	app/code/Acme/Menu/registration.php	file	-	1-5		eff60f0623322970b6beb56e3333cae702dc4f8f	
+symbol	app/code/Acme/Off/registration.php	file:app/code/Acme/Off/registration.php	app/code/Acme/Off/registration.php	file	-	1-5		b6680946662e69c39567df20adf3c2e252585164	
+symbol	app/code/Acme/ShopMenu/Block/Banner.php	file:app/code/Acme/ShopMenu/Block/Banner.php	app/code/Acme/ShopMenu/Block/Banner.php	file	-	1-7		867ccbdad29e6874de1b39947fdedc2b82b3f9b6	
+symbol	app/code/Acme/ShopMenu/Block/Banner.php	acme\\shopmenu\\block\\banner	Acme\\ShopMenu\\Block\\Banner	class	-	5-7	2bdaeb47a1d08653976ff0aa7fab52c895297c2c	12e7c8339312e284c133ad77c5ae97887e3d39e7	
+symbol	app/code/Acme/ShopMenu/Block/Menu.php	file:app/code/Acme/ShopMenu/Block/Menu.php	app/code/Acme/ShopMenu/Block/Menu.php	file	-	1-7		867ccbdad29e6874de1b39947fdedc2b82b3f9b6	
+symbol	app/code/Acme/ShopMenu/Block/Menu.php	acme\\shopmenu\\block\\menu	Acme\\ShopMenu\\Block\\Menu	class	-	5-7	6cdd15e31cd32f54023a858b888c41c9e1f97bfc	e6053cd77f5bdb73df94e5dae918ee6457649706	
+symbol	app/code/Acme/ShopMenu/Block/OwnBanner.php	file:app/code/Acme/ShopMenu/Block/OwnBanner.php	app/code/Acme/ShopMenu/Block/OwnBanner.php	file	-	1-8		867ccbdad29e6874de1b39947fdedc2b82b3f9b6	
+symbol	app/code/Acme/ShopMenu/Block/OwnBanner.php	acme\\shopmenu\\block\\ownbanner	Acme\\ShopMenu\\Block\\OwnBanner	class	-	5-8	71fa7f680e27fbbc171fa2769e5e302bd072f97c	244a121f25032db8e6865130d779b424ed91e072	
+symbol	app/code/Acme/ShopMenu/Block/OwnBanner.php	acme\\shopmenu\\block\\ownbanner::$_template	Acme\\ShopMenu\\Block\\OwnBanner::$_template	property	acme\\shopmenu\\block\\ownbanner	7-7		361609145e722fe3e59526203af80294156ff232	
+symbol	app/code/Acme/ShopMenu/Block/Promo.php	file:app/code/Acme/ShopMenu/Block/Promo.php	app/code/Acme/ShopMenu/Block/Promo.php	file	-	1-11		867ccbdad29e6874de1b39947fdedc2b82b3f9b6	
+symbol	app/code/Acme/ShopMenu/Block/Promo.php	acme\\shopmenu\\block\\promo	Acme\\ShopMenu\\Block\\Promo	class	-	5-11	3f67eab8e12c2aa8ea4dddd15b1e27e0ddd0a99a	82bec8ae478b5b68dd66991c92f2de0c21bc8a0b	
+symbol	app/code/Acme/ShopMenu/Block/Promo.php	acme\\shopmenu\\block\\promo::value()	Acme\\ShopMenu\\Block\\Promo::value()	method	acme\\shopmenu\\block\\promo	7-10	18a444a104a3eea9e122979e8c53066f7c289244	28381bd04c43b493f17cfdd2f231dcd339609bd0	public
+symbol	app/code/Acme/ShopMenu/registration.php	file:app/code/Acme/ShopMenu/registration.php	app/code/Acme/ShopMenu/registration.php	file	-	1-5		2641dcec93fefa9018fd71fb89dd69f2e37b0441	
+symbol	app/design/frontend/Acme/outlet/registration.php	file:app/design/frontend/Acme/outlet/registration.php	app/design/frontend/Acme/outlet/registration.php	file	-	1-5		1e1cf70c9093adeff654c7aa744966a890266bb3	
+symbol	app/design/frontend/Acme/shop/registration.php	file:app/design/frontend/Acme/shop/registration.php	app/design/frontend/Acme/shop/registration.php	file	-	1-5		3c7035b76f6a52f3cf1f2028b419324e8baefeb1	
+symbol	app/etc/config.php	file:app/etc/config.php	app/etc/config.php	file	-	1-2		d2a518ad762c82228a3e99af8d42b67350b73f28	
+symbol	lib/internal/Magento/Framework/View/Element/Template.php	file:lib/internal/Magento/Framework/View/Element/Template.php	lib/internal/Magento/Framework/View/Element/Template.php	file	-	1-15		95ac8d878ee5bdd406c3120c321bab7337add064	
+symbol	lib/internal/Magento/Framework/View/Element/Template.php	magento\\framework\\view\\element\\template	Magento\\Framework\\View\\Element\\Template	class	-	5-15	d862ed122f8c3058dad132c4cde95709672e3d4d	0aa603fed0475f9064e44c0da5900c6a8d970778	
+symbol	lib/internal/Magento/Framework/View/Element/Template.php	magento\\framework\\view\\element\\template::__construct()	Magento\\Framework\\View\\Element\\Template::__construct()	method	magento\\framework\\view\\element\\template	7-10	c480c6666a7c837ef1bccb61c1691d7901be29f1	26062245ac91f9be050c2becc866c42f79aa57bb	public
+symbol	lib/internal/Magento/Framework/View/Element/Template.php	magento\\framework\\view\\element\\template::_construct()	Magento\\Framework\\View\\Element\\Template::_construct()	method	magento\\framework\\view\\element\\template	12-14	0550a1b51576874286446b95629899ecab2d6e27	3c1e4234322af9bc8b0c6d35e5d34915453561ab	protected
+edge	app/code/Acme/Menu/Block/AccountNav.php	5	acme\\menu\\block\\accountnav	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Menu/Block/Banner.php	5	acme\\menu\\block\\banner	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Menu/Block/Banner.php	11	acme\\menu\\block\\banner::_construct()	static_call	proven	*	magento\\framework\\view\\element\\template::_construct()	-
+edge	app/code/Acme/Menu/Block/Menu.php	5	acme\\menu\\block\\menu	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Menu/Block/Menu.php	9	acme\\menu\\block\\menu::_construct()	static_call	proven	*	magento\\framework\\view\\element\\template::_construct()	-
+edge	app/code/Acme/Menu/Block/Menu.php	10	acme\\menu\\block\\menu::_construct()	call	proven	*	acme\\menu\\block\\menu::getmenucachekey()	-
+edge	app/code/Acme/Menu/Block/Promo.php	5	acme\\menu\\block\\promo	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Menu/Block/Shared.php	5	acme\\menu\\block\\shared	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Menu/Block/Widget.php	5	acme\\menu\\block\\widget	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Menu/Block/Widget.php	9	acme\\menu\\block\\widget::_preparelayout()	call	proven	*	acme\\menu\\block\\widget::settemplate()	-
+edge	app/code/Acme/Menu/registration.php	5	file:app/code/Acme/Menu/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Menu/registration.php	5	file:app/code/Acme/Menu/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/Off/registration.php	5	file:app/code/Acme/Off/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Off/registration.php	5	file:app/code/Acme/Off/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/ShopMenu/Block/Banner.php	5	acme\\shopmenu\\block\\banner	extends	proven	*	acme\\menu\\block\\banner	-
+edge	app/code/Acme/ShopMenu/Block/Menu.php	5	acme\\shopmenu\\block\\menu	extends	proven	*	acme\\menu\\block\\menu	-
+edge	app/code/Acme/ShopMenu/Block/OwnBanner.php	5	acme\\shopmenu\\block\\ownbanner	extends	proven	*	acme\\menu\\block\\banner	-
+edge	app/code/Acme/ShopMenu/Block/Promo.php	5	acme\\shopmenu\\block\\promo	extends	proven	*	acme\\menu\\block\\promo	-
+edge	app/code/Acme/ShopMenu/registration.php	5	file:app/code/Acme/ShopMenu/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/ShopMenu/registration.php	5	file:app/code/Acme/ShopMenu/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/design/frontend/Acme/outlet/registration.php	5	file:app/design/frontend/Acme/outlet/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::THEME	-
+edge	app/design/frontend/Acme/outlet/registration.php	5	file:app/design/frontend/Acme/outlet/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/design/frontend/Acme/shop/registration.php	5	file:app/design/frontend/Acme/shop/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::THEME	-
+edge	app/design/frontend/Acme/shop/registration.php	5	file:app/design/frontend/Acme/shop/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	lib/internal/Magento/Framework/View/Element/Template.php	9	magento\\framework\\view\\element\\template::__construct()	call	proven	*	magento\\framework\\view\\element\\template::_construct()	-
+config	app/code/Acme/Menu/Block/AccountNav.php	7	php_template	global	Acme\\Menu\\Block\\AccountNav		Acme_Menu::nav-default.phtml	{"kind":"property"}
+config	app/code/Acme/Menu/Block/Banner.php	7	php_template	global	Acme\\Menu\\Block\\Banner		Acme_Menu::banner.phtml	{"kind":"property"}
+config	app/code/Acme/Menu/Block/Widget.php	9	php_template	global	Acme\\Menu\\Block\\Widget	_prepareLayout	widget.phtml	{"kind":"method","this":true}
+config	app/code/Acme/Menu/etc/module.xml	3	module_declaration	global	Acme_Menu			{"sequence":[]}
+config	app/code/Acme/Menu/registration.php	5	registration	global	Acme_Menu		module	{"root":"app/code/Acme/Menu"}
+config	app/code/Acme/Menu/view/base/layout/acme_shared.xml	4	layout_block	base		acme.shared	Acme\\Menu\\Block\\Shared	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	4	layout_block	frontend		product.price	Magento\\Framework\\View\\Element\\Template	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	6	layout_block	frontend		product.price	Acme\\Menu\\ViewModel\\Price	{"element":"argument","argument":"price"}
+config	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	8	layout_template	frontend		product.price	Acme_Menu::price.phtml	{"element":"argument","class":"Magento\\\\Framework\\\\View\\\\Element\\\\Template"}
+config	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	4	layout_block	frontend		home.banner	Acme\\Menu\\Block\\Banner	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	5	layout_block	frontend		shop.banner	Acme\\ShopMenu\\Block\\Banner	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	6	layout_block	frontend		own.banner	Acme\\ShopMenu\\Block\\OwnBanner	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	7	layout_block	frontend		home.widget	Acme\\Menu\\Block\\Widget	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	4	layout_block	frontend		account.nav	Acme\\Menu\\Block\\AccountNav	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	4	layout_template	frontend		account.nav	account/nav.phtml	{"element":"block","class":"Acme\\\\Menu\\\\Block\\\\AccountNav"}
+config	app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml	3	layout_update	frontend			customer_account	{}
+config	app/code/Acme/Menu/view/frontend/layout/default.xml	4	layout_block	frontend		acme.menu	Acme\\Menu\\Block\\Menu	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/default.xml	4	layout_template	frontend		acme.menu	Acme_Menu::menu.phtml	{"element":"block","class":"Acme\\\\Menu\\\\Block\\\\Menu"}
+config	app/code/Acme/Menu/view/frontend/layout/default.xml	5	layout_block	frontend		acme.promo	Acme\\Menu\\Block\\Promo	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/default.xml	6	layout_template	frontend		acme.plain	Acme_Menu::plain.phtml	{"element":"block","class":""}
+config	app/code/Acme/Off/etc/module.xml	3	module_declaration	global	Acme_Off			{"sequence":[]}
+config	app/code/Acme/Off/registration.php	5	registration	global	Acme_Off		module	{"root":"app/code/Acme/Off"}
+config	app/code/Acme/Off/view/frontend/layout/default.xml	4	layout_block	frontend		off.banner	Acme\\Menu\\Block\\Banner	{"element":"block"}
+config	app/code/Acme/ShopMenu/Block/OwnBanner.php	7	php_template	global	Acme\\ShopMenu\\Block\\OwnBanner		Acme_ShopMenu::own.phtml	{"kind":"property"}
+config	app/code/Acme/ShopMenu/etc/frontend/di.xml	3	preference	frontend	Acme\\Menu\\Block\\Promo		Acme\\ShopMenu\\Block\\Promo	{}
+config	app/code/Acme/ShopMenu/etc/module.xml	3	module_declaration	global	Acme_ShopMenu			{"sequence":["Acme_Menu"]}
+config	app/code/Acme/ShopMenu/registration.php	5	registration	global	Acme_ShopMenu		module	{"root":"app/code/Acme/ShopMenu"}
+config	app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml	4	layout_block	theme		acme.menu	Acme\\ShopMenu\\Block\\Menu	{"element":"block"}
+config	app/design/frontend/Acme/outlet/registration.php	5	registration	global	frontend/Acme/outlet		theme	{"root":"app/design/frontend/Acme/outlet"}
+config	app/design/frontend/Acme/shop/Acme_Menu/layout/default.xml	4	layout_block	theme		acme.menu	Acme\\ShopMenu\\Block\\Menu	{"element":"block"}
+config	app/design/frontend/Acme/shop/Acme_Menu/layout/default.xml	4	layout_template	theme		acme.menu	Acme_ShopMenu::menu.phtml	{"element":"block","class":"Acme\\\\ShopMenu\\\\Block\\\\Menu"}
+config	app/design/frontend/Acme/shop/Acme_Off/layout/default.xml	4	layout_block	theme		off.theme	Acme\\Menu\\Block\\Banner	{"element":"block"}
+config	app/design/frontend/Acme/shop/registration.php	5	registration	global	frontend/Acme/shop		theme	{"root":"app/design/frontend/Acme/shop"}
+config	app/etc/config.php	1	module_config	global	app/etc/config.php		ok	{}
+config	app/etc/config.php	2	module_status	global	Acme_Menu		1	{"position":0}
+config	app/etc/config.php	2	module_status	global	Acme_Off		0	{"position":2}
+config	app/etc/config.php	2	module_status	global	Acme_ShopMenu		1	{"position":1}
+derived	magento	magento-derived@5
+derived_edge	magento	block_template	file:app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	frontend	acme\\menu\\block\\banner::$_template	inferred	block "home.banner" of class Acme\\Menu\\Block\\Banner sets no template: its class's $_template applies	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	4	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	Acme\\Menu\\Block\\Banner::$_template
+derived_edge	magento	block_template	file:app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	frontend	acme\\shopmenu\\block\\banner::$_template	inferred	block "shop.banner" of class Acme\\ShopMenu\\Block\\Banner sets no template: its class's $_template applies	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	5	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	Acme\\ShopMenu\\Block\\Banner::$_template
+derived_edge	magento	block_template	file:app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	frontend	acme\\shopmenu\\block\\ownbanner::$_template	inferred	block "own.banner" of class Acme\\ShopMenu\\Block\\OwnBanner sets no template: its class's $_template applies	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	6	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	Acme\\ShopMenu\\Block\\OwnBanner::$_template
+derived_edge	magento	di_preference	acme\\menu\\block\\promo	frontend	acme\\shopmenu\\block\\promo	proven	-	app/code/Acme/ShopMenu/etc/frontend/di.xml	3	Acme\\Menu\\Block\\Promo	Acme\\ShopMenu\\Block\\Promo
+derived_edge	magento	layout_file	layout:adminhtml:acme_shared	adminhtml	file:app/code/Acme/Menu/view/base/layout/acme_shared.xml	proven	module Acme_Menu layout file of handle acme_shared	app/code/Acme/Menu/view/base/layout/acme_shared.xml	1	layout handle acme_shared	app/code/Acme/Menu/view/base/layout/acme_shared.xml
+derived_edge	magento	layout_file	layout:frontend:acme_shared	frontend	file:app/code/Acme/Menu/view/base/layout/acme_shared.xml	proven	module Acme_Menu layout file of handle acme_shared	app/code/Acme/Menu/view/base/layout/acme_shared.xml	1	layout handle acme_shared	app/code/Acme/Menu/view/base/layout/acme_shared.xml
+derived_edge	magento	layout_file	layout:frontend:catalog_product_view	frontend	file:app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	proven	module Acme_Menu layout file of handle catalog_product_view	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	1	layout handle catalog_product_view	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml
+derived_edge	magento	layout_file	layout:frontend:cms_index_index	frontend	file:app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	proven	module Acme_Menu layout file of handle cms_index_index	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	1	layout handle cms_index_index	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml
+derived_edge	magento	layout_file	layout:frontend:customer_account	frontend	file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml	proven	module Acme_Menu layout file of handle customer_account	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	1	layout handle customer_account	app/code/Acme/Menu/view/frontend/layout/customer_account.xml
+derived_edge	magento	layout_file	layout:frontend:customer_account_index	frontend	file:app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml	proven	module Acme_Menu layout file of handle customer_account_index	app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml	1	layout handle customer_account_index	app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml
+derived_edge	magento	layout_file	layout:frontend:default	frontend	file:app/code/Acme/Menu/view/frontend/layout/default.xml	proven	module Acme_Menu layout file of handle default	app/code/Acme/Menu/view/frontend/layout/default.xml	1	layout handle default	app/code/Acme/Menu/view/frontend/layout/default.xml
+derived_edge	magento	layout_file	layout:frontend:default	frontend	file:app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml	inferred	theme frontend/Acme/outlet layout file of handle default	app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml	1	layout handle default	app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml
+derived_edge	magento	layout_file	layout:frontend:default	frontend	file:app/design/frontend/Acme/shop/Acme_Menu/layout/default.xml	inferred	theme frontend/Acme/shop layout file of handle default	app/design/frontend/Acme/shop/Acme_Menu/layout/default.xml	1	layout handle default	app/design/frontend/Acme/shop/Acme_Menu/layout/default.xml
+derived_edge	magento	layout_update	layout:frontend:customer_account_index	frontend	layout:frontend:customer_account	proven	handle customer_account_index includes customer_account	app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml	3	layout handle customer_account_index	layout handle customer_account
+derived_edge	magento	template	acme\\menu\\block\\accountnav::$_template	frontend	file:app/code/Acme/Menu/view/frontend/templates/nav-default.phtml	proven	$_template = 'Acme_Menu::nav-default.phtml' in Acme\\Menu\\Block\\AccountNav	app/code/Acme/Menu/Block/AccountNav.php	7	Acme\\Menu\\Block\\AccountNav::$_template	app/code/Acme/Menu/view/frontend/templates/nav-default.phtml
+derived_edge	magento	template	acme\\menu\\block\\banner::$_template	frontend	file:app/code/Acme/Menu/view/frontend/templates/banner.phtml	proven	$_template = 'Acme_Menu::banner.phtml' in Acme\\Menu\\Block\\Banner	app/code/Acme/Menu/Block/Banner.php	7	Acme\\Menu\\Block\\Banner::$_template	app/code/Acme/Menu/view/frontend/templates/banner.phtml
+derived_edge	magento	template	acme\\menu\\block\\banner::$_template	frontend	file:app/design/frontend/Acme/shop/Acme_Menu/templates/banner.phtml	inferred	$_template = 'Acme_Menu::banner.phtml' in Acme\\Menu\\Block\\Banner; theme frontend/Acme/shop overrides it	app/code/Acme/Menu/Block/Banner.php	7	Acme\\Menu\\Block\\Banner::$_template	app/design/frontend/Acme/shop/Acme_Menu/templates/banner.phtml
+derived_edge	magento	template	acme\\menu\\block\\widget::_preparelayout()	frontend	file:app/code/Acme/Menu/view/frontend/templates/widget.phtml	proven	$this->setTemplate('widget.phtml') in Acme\\Menu\\Block\\Widget::_prepareLayout()	app/code/Acme/Menu/Block/Widget.php	9	Acme\\Menu\\Block\\Widget::_prepareLayout()	app/code/Acme/Menu/view/frontend/templates/widget.phtml
+derived_edge	magento	template	acme\\shopmenu\\block\\banner::$_template	frontend	file:app/code/Acme/Menu/view/frontend/templates/banner.phtml	proven	$_template = 'Acme_Menu::banner.phtml' in Acme\\Menu\\Block\\Banner; Acme\\ShopMenu\\Block\\Banner inherits it	app/code/Acme/Menu/Block/Banner.php	7	Acme\\ShopMenu\\Block\\Banner::$_template	app/code/Acme/Menu/view/frontend/templates/banner.phtml
+derived_edge	magento	template	acme\\shopmenu\\block\\banner::$_template	frontend	file:app/design/frontend/Acme/shop/Acme_Menu/templates/banner.phtml	inferred	$_template = 'Acme_Menu::banner.phtml' in Acme\\Menu\\Block\\Banner; Acme\\ShopMenu\\Block\\Banner inherits it; theme frontend/Acme/shop overrides it	app/code/Acme/Menu/Block/Banner.php	7	Acme\\ShopMenu\\Block\\Banner::$_template	app/design/frontend/Acme/shop/Acme_Menu/templates/banner.phtml
+derived_edge	magento	template	acme\\shopmenu\\block\\ownbanner::$_template	frontend	file:app/code/Acme/ShopMenu/view/frontend/templates/own.phtml	proven	$_template = 'Acme_ShopMenu::own.phtml' in Acme\\ShopMenu\\Block\\OwnBanner	app/code/Acme/ShopMenu/Block/OwnBanner.php	7	Acme\\ShopMenu\\Block\\OwnBanner::$_template	app/code/Acme/ShopMenu/view/frontend/templates/own.phtml
+derived_edge	magento	template	file:app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	frontend	file:app/code/Acme/Menu/view/base/templates/price.phtml	proven	template argument of block "product.price" Acme_Menu::price.phtml	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	8	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	app/code/Acme/Menu/view/base/templates/price.phtml
+derived_edge	magento	template	file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml	frontend	file:app/code/Acme/Menu/view/frontend/templates/account/nav.phtml	proven	block "account.nav" template Acme_Menu::account/nav.phtml	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	4	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	app/code/Acme/Menu/view/frontend/templates/account/nav.phtml
+derived_edge	magento	template	file:app/code/Acme/Menu/view/frontend/layout/default.xml	frontend	file:app/code/Acme/Menu/view/frontend/templates/menu.phtml	proven	block "acme.menu" template Acme_Menu::menu.phtml	app/code/Acme/Menu/view/frontend/layout/default.xml	4	app/code/Acme/Menu/view/frontend/layout/default.xml	app/code/Acme/Menu/view/frontend/templates/menu.phtml
+derived_edge	magento	template	file:app/code/Acme/Menu/view/frontend/layout/default.xml	frontend	file:app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml	inferred	block "acme.menu" template Acme_Menu::menu.phtml; theme frontend/Acme/shop overrides it	app/code/Acme/Menu/view/frontend/layout/default.xml	4	app/code/Acme/Menu/view/frontend/layout/default.xml	app/design/frontend/Acme/shop/Acme_Menu/templates/menu.phtml
+entry_point	magento	ep:layout:adminhtml:acme_shared	acme\\menu\\block\\shared	layout	adminhtml	Acme\\Menu\\Block\\Shared	inferred	module Acme_Menu block "acme.shared" in acme_shared	Acme_Menu	app/code/Acme/Menu/view/base/layout/acme_shared.xml	4
+entry_point	magento	ep:layout:adminhtml:acme_shared	layout:adminhtml:acme_shared	layout	adminhtml	layout handle acme_shared	inferred	pages with layout handle acme_shared	Acme_Menu	app/code/Acme/Menu/view/base/layout/acme_shared.xml	1
+entry_point	magento	ep:layout:frontend:acme_shared	acme\\menu\\block\\shared	layout	frontend	Acme\\Menu\\Block\\Shared	inferred	module Acme_Menu block "acme.shared" in acme_shared	Acme_Menu	app/code/Acme/Menu/view/base/layout/acme_shared.xml	4
+entry_point	magento	ep:layout:frontend:acme_shared	layout:frontend:acme_shared	layout	frontend	layout handle acme_shared	inferred	pages with layout handle acme_shared	Acme_Menu	app/code/Acme/Menu/view/base/layout/acme_shared.xml	1
+entry_point	magento	ep:layout:frontend:catalog_product_view	acme\\menu\\viewmodel\\price	layout	frontend	Acme\\Menu\\ViewModel\\Price	inferred	module Acme_Menu object argument "price" of block "product.price" in catalog_product_view	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	6
+entry_point	magento	ep:layout:frontend:catalog_product_view	layout:frontend:catalog_product_view	layout	frontend	layout handle catalog_product_view	inferred	pages with layout handle catalog_product_view	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	1
+entry_point	magento	ep:layout:frontend:catalog_product_view	magento\\framework\\view\\element\\template	layout	frontend	Magento\\Framework\\View\\Element\\Template	inferred	module Acme_Menu block "product.price" in catalog_product_view	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/catalog_product_view.xml	4
+entry_point	magento	ep:layout:frontend:cms_index_index	acme\\menu\\block\\banner	layout	frontend	Acme\\Menu\\Block\\Banner	inferred	module Acme_Menu block "home.banner" in cms_index_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	4
+entry_point	magento	ep:layout:frontend:cms_index_index	acme\\menu\\block\\widget	layout	frontend	Acme\\Menu\\Block\\Widget	inferred	module Acme_Menu block "home.widget" in cms_index_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	7
+entry_point	magento	ep:layout:frontend:cms_index_index	acme\\shopmenu\\block\\banner	layout	frontend	Acme\\ShopMenu\\Block\\Banner	inferred	module Acme_Menu block "shop.banner" in cms_index_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	5
+entry_point	magento	ep:layout:frontend:cms_index_index	acme\\shopmenu\\block\\ownbanner	layout	frontend	Acme\\ShopMenu\\Block\\OwnBanner	inferred	module Acme_Menu block "own.banner" in cms_index_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	6
+entry_point	magento	ep:layout:frontend:cms_index_index	layout:frontend:cms_index_index	layout	frontend	layout handle cms_index_index	inferred	pages with layout handle cms_index_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/cms_index_index.xml	1
+entry_point	magento	ep:layout:frontend:customer_account	acme\\menu\\block\\accountnav	layout	frontend	Acme\\Menu\\Block\\AccountNav	inferred	module Acme_Menu block "account.nav" in customer_account	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	4
+entry_point	magento	ep:layout:frontend:customer_account	layout:frontend:customer_account	layout	frontend	layout handle customer_account	inferred	pages with layout handle customer_account	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	1
+entry_point	magento	ep:layout:frontend:customer_account_index	acme\\menu\\block\\accountnav	layout	frontend	Acme\\Menu\\Block\\AccountNav	inferred	module Acme_Menu block "account.nav" in customer_account (handle customer_account_index includes customer_account)	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/customer_account.xml	4
+entry_point	magento	ep:layout:frontend:customer_account_index	layout:frontend:customer_account_index	layout	frontend	layout handle customer_account_index	inferred	pages with layout handle customer_account_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml	1
+entry_point	magento	ep:layout:frontend:default	acme\\menu\\block\\menu	layout	frontend	Acme\\Menu\\Block\\Menu	inferred	module Acme_Menu block "acme.menu" in default	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/default.xml	4
+entry_point	magento	ep:layout:frontend:default	acme\\shopmenu\\block\\menu	layout	frontend	Acme\\ShopMenu\\Block\\Menu	inferred	theme frontend/Acme/outlet block "acme.menu" in default; also declared by theme frontend/Acme/shop	Acme_Menu	app/design/frontend/Acme/outlet/Acme_Menu/layout/default.xml	4
+entry_point	magento	ep:layout:frontend:default	acme\\shopmenu\\block\\promo	layout	frontend	Acme\\ShopMenu\\Block\\Promo	inferred	module Acme_Menu block "acme.promo" in default; di.xml preference Acme\\Menu\\Block\\Promo → Acme\\ShopMenu\\Block\\Promo (app/code/Acme/ShopMenu/etc/frontend/di.xml:3)	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/default.xml	5
+entry_point	magento	ep:layout:frontend:default	layout:frontend:default	layout	frontend	layout handle default	inferred	pages with layout handle default	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/default.xml	1
+module	magento	module	Acme_Menu	enabled	0	app/code/Acme/Menu	app/code/Acme/Menu/registration.php	5
+module	magento	module	Acme_Off	disabled	2	app/code/Acme/Off	app/code/Acme/Off/registration.php	5
+module	magento	module	Acme_ShopMenu	enabled	1	app/code/Acme/ShopMenu	app/code/Acme/ShopMenu/registration.php	5
+module	magento	theme	frontend/Acme/outlet	registered	-1	app/design/frontend/Acme/outlet	app/design/frontend/Acme/outlet/registration.php	5
+module	magento	theme	frontend/Acme/shop	registered	-1	app/design/frontend/Acme/shop	app/design/frontend/Acme/shop/registration.php	5

@@ -24,8 +24,8 @@ v0.1 ships one framework adapter, Magento 2. v0.2 adds **Laravel**, and makes th
 
 | Stage | Title | Document | Status |
 |---|---|---|---|
-| L0 | Decisions and baselines | [l00-decisions-baselines.md](l00-decisions-baselines.md) | In progress |
-| L1 | Adapter API v1, Magento unchanged | [l01-adapter-api.md](l01-adapter-api.md) | Not started |
+| L0 | Decisions and baselines | [l00-decisions-baselines.md](l00-decisions-baselines.md) | Done |
+| L1 | Adapter API v1, Magento unchanged | [l01-adapter-api.md](l01-adapter-api.md) | In progress (L1.0 done) |
 | L2 | PHP-layer features: named closures, container resolution | [l02-php-layer.md](l02-php-layer.md) | Not started |
 | L3 | Laravel core, detection and routes | [l03-laravel-routes.md](l03-laravel-routes.md) | Not started |
 | L4 | Console: commands and the schedule | [l04-console.md](l04-console.md) | Not started |

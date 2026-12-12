@@ -1,0 +1,90 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "d41485152443d7580ca0210cced9ee8ed11ddb38"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "partial",
+    "partial_reasons": [
+        {
+            "code": "parse_error",
+            "message": "Syntax error, unexpected '}'",
+            "path": "app/code/Acme/Cart/Model/Notifier.php",
+            "rev": "d41485152443d7580ca0210cced9ee8ed11ddb38",
+            "line": 10
+        }
+    ],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 0,
+        "visited_states": 0,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 0,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Cart/Model/Notifier.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_Cart"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [],
+    "entry_points": [],
+    "scenarios": [],
+    "uncovered_entry_points": [],
+    "questions": [],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

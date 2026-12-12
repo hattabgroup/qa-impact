@@ -1,0 +1,407 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "eef86c01d4f641ca1bc1ea86e60ca211d4b5b7b8"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "3baa39e66b23acbf343d5ced2eab1b506e666a0e"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 2,
+        "visited_states": 9,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 4,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Shapes/Model/Square.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_Shapes"
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:Acme\\Shapes\\Model\\Square::__construct()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\Shapes\\Model\\Square::__construct()",
+            "base": {
+                "rev": "eef86c01d4f641ca1bc1ea86e60ca211d4b5b7b8",
+                "path": "app/code/Acme/Shapes/Model/Square.php",
+                "start_line": 7,
+                "end_line": 10
+            },
+            "head": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/Model/Square.php",
+                "start_line": 7,
+                "end_line": 10
+            }
+        },
+        {
+            "id": "sym:Acme\\Shapes\\Model\\Square::area()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\Shapes\\Model\\Square::area()",
+            "base": {
+                "rev": "eef86c01d4f641ca1bc1ea86e60ca211d4b5b7b8",
+                "path": "app/code/Acme/Shapes/Model/Square.php",
+                "start_line": 12,
+                "end_line": 15
+            },
+            "head": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/Model/Square.php",
+                "start_line": 12,
+                "end_line": 15
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "sym:Acme\\Shapes\\Model\\Square::__construct()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\Shapes\\Model\\Square::__construct()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/Model/Square.php",
+                "start_line": 7,
+                "end_line": 10
+            }
+        },
+        {
+            "id": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\Shapes\\Model\\Square::area()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/Model/Square.php",
+                "start_line": 12,
+                "end_line": 15
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:cron:new_square",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Shapes\\Cron\\NewSquare::execute()",
+            "module": "Acme_Shapes",
+            "declared_at": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                "start_line": 9,
+                "end_line": 9
+            },
+            "strength": "proven",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Shapes\\Model\\Square::__construct()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:new_square",
+                            "to": "Acme\\Shapes\\Cron\\NewSquare::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                            "line": 9
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Cron\\NewSquare::execute()",
+                            "to": "Acme\\Shapes\\Model\\Square::__construct()",
+                            "kind": "new",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": null,
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Cron/NewSquare.php",
+                            "line": 9
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:cron:shape_area",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Shapes\\Cron\\ShapeArea::execute()",
+            "module": "Acme_Shapes",
+            "declared_at": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                "start_line": 5,
+                "end_line": 5
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:shape_area",
+                            "to": "Acme\\Shapes\\Cron\\ShapeArea::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                            "line": 5
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Cron\\ShapeArea::execute()",
+                            "to": "Acme\\Shapes\\Model\\Shape::area()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $shape",
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Cron/ShapeArea.php",
+                            "line": 13
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Model\\Shape::area()",
+                            "to": "Acme\\Shapes\\Model\\Square::area()",
+                            "kind": "extends",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "Acme\\Shapes\\Model\\Square extends Acme\\Shapes\\Model\\Shape",
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Model/Square.php",
+                            "line": 5
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:cron:square_area",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Shapes\\Cron\\SquareArea::execute()",
+            "module": "Acme_Shapes",
+            "declared_at": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:square_area",
+                            "to": "Acme\\Shapes\\Cron\\SquareArea::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Cron\\SquareArea::execute()",
+                            "to": "Acme\\Shapes\\Model\\Square::area()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $shape",
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Cron/SquareArea.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:cron:square_describe",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Shapes\\Cron\\SquareDescribe::execute()",
+            "module": "Acme_Shapes",
+            "declared_at": {
+                "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                "start_line": 7,
+                "end_line": 7
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:square_describe",
+                            "to": "Acme\\Shapes\\Cron\\SquareDescribe::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/etc/crontab.xml",
+                            "line": 7
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Cron\\SquareDescribe::execute()",
+                            "to": "Acme\\Shapes\\Model\\Square::describe()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $shape",
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Cron/SquareDescribe.php",
+                            "line": 13
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Model\\Square::describe()",
+                            "to": "Acme\\Shapes\\Model\\Shape::area()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "$this is a Acme\\Shapes\\Model\\Square, which inherits describe() from Acme\\Shapes\\Model\\Shape",
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Model/Shape.php",
+                            "line": 21
+                        },
+                        {
+                            "from": "Acme\\Shapes\\Model\\Shape::area()",
+                            "to": "Acme\\Shapes\\Model\\Square::area()",
+                            "kind": "extends",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "Acme\\Shapes\\Model\\Square extends Acme\\Shapes\\Model\\Shape",
+                            "rev": "3baa39e66b23acbf343d5ced2eab1b506e666a0e",
+                            "path": "app/code/Acme/Shapes/Model/Square.php",
+                            "line": 5
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:cron:new_square","ep:cron:shape_area","ep:cron:square_area","ep:cron:square_describe"],
+    "questions": [
+        {
+            "id": "q:ep:cron:new_square",
+            "entry_point": "ep:cron:new_square",
+            "seed": "sym:Acme\\Shapes\\Model\\Square::__construct()@head",
+            "text": "`Square::__construct()` changed (body changed, `app/code/Acme/Shapes/Model/Square.php:7`) and cron `new_square` reaches it in 2 hop(s), proven evidence, through its handler `NewSquare::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:cron:shape_area",
+            "entry_point": "ep:cron:shape_area",
+            "seed": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+            "text": "`Square::area()` changed (body changed, `app/code/Acme/Shapes/Model/Square.php:12`) and cron `shape_area` reaches it in 3 hop(s), inferred evidence, through its handler `ShapeArea::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:cron:square_area",
+            "entry_point": "ep:cron:square_area",
+            "seed": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+            "text": "`Square::area()` changed (body changed, `app/code/Acme/Shapes/Model/Square.php:12`) and cron `square_area` reaches it in 2 hop(s), inferred evidence, through its handler `SquareArea::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:cron:square_describe",
+            "entry_point": "ep:cron:square_describe",
+            "seed": "sym:Acme\\Shapes\\Model\\Square::area()@head",
+            "text": "`Square::area()` changed (body changed, `app/code/Acme/Shapes/Model/Square.php:12`) and cron `square_describe` reaches it in 4 hop(s), inferred evidence, through its handler `SquareDescribe::execute()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Shapes",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

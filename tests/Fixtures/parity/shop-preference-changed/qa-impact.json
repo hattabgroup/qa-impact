@@ -1,0 +1,324 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "configuration": 1
+        },
+        "seeds": 2,
+        "visited_states": 4,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 2,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Cart/etc/di.xml",
+            "old_path": null,
+            "status": "M",
+            "kind": "configuration",
+            "module": "Acme_Cart"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [
+        {
+            "id": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Adder@*:removed",
+            "change": "removed",
+            "kind": "di_preference",
+            "source": "Acme\\Cart\\Api\\CartItemManagementInterface",
+            "target": "Acme\\Cart\\Model\\Adder",
+            "areas": ["*"],
+            "via": null,
+            "via_before": null,
+            "side": "base",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/di.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Notifier@*:added",
+            "change": "added",
+            "kind": "di_preference",
+            "source": "Acme\\Cart\\Api\\CartItemManagementInterface",
+            "target": "Acme\\Cart\\Model\\Notifier",
+            "areas": ["*"],
+            "via": null,
+            "via_before": null,
+            "side": "head",
+            "location": {
+                "rev": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d",
+                "path": "app/code/Acme/Cart/etc/di.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        }
+    ],
+    "seeds": [
+        {
+            "id": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Adder@*:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Cart\\Api\\CartItemManagementInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "*",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/di.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Notifier@*:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Cart\\Api\\CartItemManagementInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d",
+                "path": "app/code/Acme/Cart/etc/di.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:rest:POST:/V1/acme/cart/items",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Adder@*:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/Api/CartItemManagementInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Notifier@*:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "rev": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d",
+                            "path": "app/code/Acme/Cart/Api/CartItemManagementInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "kind": "soap",
+            "area": "webapi_soap",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Adder@*:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/Api/CartItemManagementInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Notifier@*:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Cart\\Api\\CartItemManagementInterface",
+                            "rev": "1ef6a0fb76af1e70048cb31fb6efbe254ddb533d",
+                            "path": "app/code/Acme/Cart/Api/CartItemManagementInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:rest:POST:/V1/acme/cart/items","ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add"],
+    "questions": [
+        {
+            "id": "q:ep:rest:POST:/V1/acme/cart/items",
+            "entry_point": "ep:rest:POST:/V1/acme/cart/items",
+            "seed": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Adder@*:removed",
+            "text": "`CartItemManagementInterface` changed (di preference removed, `app/code/Acme/Cart/etc/di.xml:3`) and REST `POST /V1/acme/cart/items` reaches it in 2 hop(s), inferred evidence, through its handler `CartItemManagementInterface::add()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "entry_point": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "seed": "cfg:di_preference:Acme\\Cart\\Api\\CartItemManagementInterface→Acme\\Cart\\Model\\Adder@*:removed",
+            "text": "`CartItemManagementInterface` changed (di preference removed, `app/code/Acme/Cart/etc/di.xml:3`) and SOAP `Acme\\Cart\\Api\\CartItemManagementInterface::add` reaches it in 2 hop(s), inferred evidence, through its handler `CartItemManagementInterface::add()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

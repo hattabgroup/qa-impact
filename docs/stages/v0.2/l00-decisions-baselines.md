@@ -1,6 +1,6 @@
 # Stage L0: Decisions and baselines
 
-**Status:** In progress  
+**Status:** Done (2026-12-12)  
 [Plan overview](README.md) · [L1 →](l01-adapter-api.md)
 
 **Objective.** Record the decisions v0.2 rests on, pin the public Laravel apps used for validation, and capture their route lists, before any code changes.

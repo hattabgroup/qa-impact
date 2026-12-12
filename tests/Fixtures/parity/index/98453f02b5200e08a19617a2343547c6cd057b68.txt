@@ -1,0 +1,288 @@
+snapshot 98453f02b5200e08a19617a2343547c6cd057b68 vendor=tracked files=59
+file	app/code/Acme/Cart/Api/CartItemManagementInterface.php	7cb154b552304d1f666547257ceb952d30f0cdd9	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Cart/Controller/Index/Add.php	9d93a6cc0914eb043392077b732582d80b6e5421	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Cart/Model/Adder.php	53feb3a9f555595340554b77e1e1b3e5abb2313e	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Cart/Model/Loop.php	f082e36ea41e1bed189e7359a2c9dc9c11bd92e1	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Cart/Model/Notifier.php	c863de08d0362a25dc59826783a145d87b2a9f78	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Cart/etc/di.xml	77ea088b4e19af0eb0d07feebd2be6d41c904907	git	magento-di@1	ok
+file	app/code/Acme/Cart/etc/frontend/routes.xml	b059ea959c7e5a2358cfc9c79a4a9085eb7bb100	git	magento-routes@1	ok
+file	app/code/Acme/Cart/etc/module.xml	7e0a9896393d5f13bbf6e763abe8f3dab0b80c8f	git	magento-module@1	ok
+file	app/code/Acme/Cart/etc/webapi.xml	75551c1adfe3705c607fbc743c2b198382749df8	git	magento-webapi@1	ok
+file	app/code/Acme/Cart/registration.php	ade9fad09f65214048430019bdcc47fb280cffa2	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Checkout/Cron/Reminder.php	9d11187bb431df5d90b1d68be12a3fc8023984af	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Checkout/etc/crontab.xml	7637700fe9a2b56c161c26bf75dfb4898509d436	git	magento-crontab@1	ok
+file	app/code/Acme/Checkout/etc/module.xml	b76a10b06ab8bb8d860b7c080f515fb64b809cd9	git	magento-module@1	ok
+file	app/code/Acme/Checkout/registration.php	aabdfb018581250907c9c1c9c7d2fd8f94e29f14	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Api/GreeterInterface.php	da2a1bdacbb94ad79245d6e46e4ba39c7c46f0d8	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	c1b393d1ec7e5506aa6037ceec0657b9fcbb876d	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Controller/Greeting/AbstractAction.php	ad89741dbd29a187ce22ac9cf42c660f72ff8717	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Controller/Index/Index.php	abdb9d5e8d780fecda343d9232d2b755b4e461bc	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	83997f3b2afe8f4af77e5ff977d951325d4928e4	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Cron/Cleanup.php	2a589e32a814d7875c65525206cc5c8bbf6d9689	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Model/DefaultGreeter.php	b2da3395cdec277737bcd1bd4fd1f0663e4e96de	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Model/Resolver/Greeting.php	8211ce79dc96f3ad1e585dc8da462d6eb0d73b1e	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Model/SendConsumer.php	3953595b57ae5ed890e3e5326e7450cff9d55b11	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Model/Sender.php	696f5d705fdaaa47e36b70b9ccfdbab53ddbed8f	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Plugin/AbstractAuditPlugin.php	a7a532e99080eca1ee774a10f91c223b81bf8156	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	6a1473c01a8b7ef04bb7c8d587f9bbf5f47423a3	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/Plugin/SenderAuditPlugin.php	dd304468f11408645d112583aaa753674a9d7b14	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Greeting/etc/adminhtml/di.xml	7c1311ad00cbad9269edaa439d10d16ebb3418b4	git	magento-di@1	ok
+file	app/code/Acme/Greeting/etc/adminhtml/routes.xml	32f615ab70267adb1a21a6d95bf3a6c1e5f8037a	git	magento-routes@1	ok
+file	app/code/Acme/Greeting/etc/crontab.xml	011c027b4d5b1bc56b0b5164cf2c9f450dd3b698	git	magento-crontab@1	ok
+file	app/code/Acme/Greeting/etc/di.xml	d57c0ebc0146a28f97fcd1b2dee8c2e6b09e26f6	git	magento-di@1	ok
+file	app/code/Acme/Greeting/etc/frontend/routes.xml	5e3c0cca1f1334d04a9fafefb38249b9840cc2cf	git	magento-routes@1	ok
+file	app/code/Acme/Greeting/etc/module.xml	3ab7bfcda21b81777db2104b9133b0d1e6b3fd2e	git	magento-module@1	ok
+file	app/code/Acme/Greeting/etc/queue_consumer.xml	8ca0211aca103a7f5a6d48ce18417bb7afb7bd9b	git	magento-queue-consumer@1	ok
+file	app/code/Acme/Greeting/etc/schema.graphqls	f1d89e840e0c8f9818439c2c9eb4fa31e98c1107	git	magento-graphqls@1	ok
+file	app/code/Acme/Greeting/etc/webapi.xml	a3f44c7236aaa3c31bd7ccb5d21b832bd9882755	git	magento-webapi@1	ok
+file	app/code/Acme/Greeting/registration.php	3fec18393ffa997a5de5ebf045caa0cb931f3176	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	badcf7a907e5510f87b1fc8b0b6240b282e77fc9	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/GreetingFriendly/etc/frontend/di.xml	abd4e0aed082270c84ea52557edd235a88c1995e	git	magento-di@1	ok
+file	app/code/Acme/GreetingFriendly/etc/module.xml	bdd5abef733fb768e5c3b25e32368200d8f3bdf6	git	magento-module@1	ok
+file	app/code/Acme/GreetingFriendly/registration.php	5e75efd243da72cbc40bc65f8129b56a77b3f893	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Legacy/etc/di.xml	8295b1708ffe33d1b7b96e460cb4c43b5ff33935	git	magento-di@1	ok
+file	app/code/Acme/Legacy/etc/module.xml	e6b9444df9286157e5ace42f905d57e25969d5db	git	magento-module@1	ok
+file	app/code/Acme/Legacy/etc/webapi.xml	8fd1a0401fefdab4560061a1ac664c0eac58dedc	git	magento-webapi@1	ok
+file	app/code/Acme/Legacy/registration.php	bd5de173bcdff9269a69d4ce4b972f76f6bec0ee	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Reports/Cron/Daily.php	ba603922c6dc57cc07c01022499f65df78456375	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Reports/Model/Report.php	a630a56950f75a252d829487fe8f1be2f3f02cc0	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Reports/etc/crontab.xml	1e20e2511c51efafa104c3a1dfb238ac603fb558	git	magento-crontab@1	ok
+file	app/code/Acme/Reports/etc/module.xml	15ecfd99f0a37ef568403f75d09d2d3c76039b78	git	magento-module@1	ok
+file	app/code/Acme/Reports/registration.php	f0870c4caf13854476906b79c81da6c328630870	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/design/frontend/Acme/default/Magento_Theme/templates/html/header.phtml	f3a8152de7cfb0705fab22783a4440216ee020d8	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/default/registration.php	b0acd875b759137f316679c4371387608544b9f2	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/etc/config.php	97a2095f3feb5b9df0ac55b20a33665a7ed3a087	git	php@3+magento-config@1+magento-php-template@1	ok
+file	composer.json	843d31c151e8eff5c35c4280634dc2a832273592	git	-	-
+file	vendor/acme/module-audit/Observer/LogGreeting.php	a93c28b61c732336ffe84b312b5061367c53223e	git	php@3+magento-php-template@1	ok
+file	vendor/acme/module-audit/etc/events.xml	3af1329621494362d5d4aadf2397ce372dfbf24e	git	magento-events@1	ok
+file	vendor/acme/module-audit/etc/module.xml	91b89ddebba6a657dcc2670d8e62bdc8b23a438c	git	magento-module@1	ok
+file	vendor/acme/module-audit/registration.php	584cc0a5ed6554b7fc9c48b6437fb4b58c8a6426	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	vendor/autoload.php	b3d9bbc7f3711e882119cd6b3af051245d859d04	git	php@3+magento-php-template@1	ok
+symbol	app/code/Acme/Cart/Api/CartItemManagementInterface.php	file:app/code/Acme/Cart/Api/CartItemManagementInterface.php	app/code/Acme/Cart/Api/CartItemManagementInterface.php	file	-	1-8		3a904999fde76af3d74c1e54644206ad31292c63	
+symbol	app/code/Acme/Cart/Api/CartItemManagementInterface.php	acme\\cart\\api\\cartitemmanagementinterface	Acme\\Cart\\Api\\CartItemManagementInterface	interface	-	5-8	e963afdb17df3735b7d95e95ab53a60e54d83c2f	c197d640ffcd3e2cf6364c1c5db391ba4cf1ad5a	
+symbol	app/code/Acme/Cart/Api/CartItemManagementInterface.php	acme\\cart\\api\\cartitemmanagementinterface::add()	Acme\\Cart\\Api\\CartItemManagementInterface::add()	method	acme\\cart\\api\\cartitemmanagementinterface	7-7	ccd65c3d2d7005f4ced24e42d58469568236f3fb	0ac2a15e5c58269f3b50913a14df77e5992afef2	public
+symbol	app/code/Acme/Cart/Controller/Index/Add.php	file:app/code/Acme/Cart/Controller/Index/Add.php	app/code/Acme/Cart/Controller/Index/Add.php	file	-	1-17		a4e20fe0bccb490627992bb7b2e68d6b828a36cf	
+symbol	app/code/Acme/Cart/Controller/Index/Add.php	acme\\cart\\controller\\index\\add	Acme\\Cart\\Controller\\Index\\Add	class	-	7-17	ecda13bdcd3dfbd1cfabe39b695bb5f9cf77f213	4c2829f1e1debbafa9b4205a86d4ab886adcb4ba	
+symbol	app/code/Acme/Cart/Controller/Index/Add.php	acme\\cart\\controller\\index\\add::__construct()	Acme\\Cart\\Controller\\Index\\Add::__construct()	method	acme\\cart\\controller\\index\\add	9-11	4af1d31c391e74b6a47c9cf0c993bda3251ed55f	7561778ed4c99b531cdd240d013e0ca59acc4123	public
+symbol	app/code/Acme/Cart/Controller/Index/Add.php	acme\\cart\\controller\\index\\add::execute()	Acme\\Cart\\Controller\\Index\\Add::execute()	method	acme\\cart\\controller\\index\\add	13-16	697158aacc808601f037675e6437781aebae6d30	585ac808bfccfd455288f5ecddb0f54b9dbf7d10	public
+symbol	app/code/Acme/Cart/Model/Adder.php	file:app/code/Acme/Cart/Model/Adder.php	app/code/Acme/Cart/Model/Adder.php	file	-	1-21		06cd946ffc8e3ec3b9afff2133bfad29c093eadd	
+symbol	app/code/Acme/Cart/Model/Adder.php	acme\\cart\\model\\adder	Acme\\Cart\\Model\\Adder	class	-	8-21	246c35eee63e5b9a0075400b135e9b3741c71ed6	d0ba22261c62a81cb819cb06eb3e978b1aae29d2	
+symbol	app/code/Acme/Cart/Model/Adder.php	acme\\cart\\model\\adder::__construct()	Acme\\Cart\\Model\\Adder::__construct()	method	acme\\cart\\model\\adder	10-12	d67cb3ab6c2b55252803d270ce1b1531e91120ed	3c56398c049e6872764520609c8ff80913cb4adc	public
+symbol	app/code/Acme/Cart/Model/Adder.php	acme\\cart\\model\\adder::add()	Acme\\Cart\\Model\\Adder::add()	method	acme\\cart\\model\\adder	14-20	ccd65c3d2d7005f4ced24e42d58469568236f3fb	291cdb2a4e47982555327a82298ce72d2c1c0c33	public
+symbol	app/code/Acme/Cart/Model/Loop.php	file:app/code/Acme/Cart/Model/Loop.php	app/code/Acme/Cart/Model/Loop.php	file	-	1-16		9e93f31ffb47422a531f9a8290f404700d788f2a	
+symbol	app/code/Acme/Cart/Model/Loop.php	acme\\cart\\model\\loop	Acme\\Cart\\Model\\Loop	class	-	5-16	2d88af030ff18e203678bcb0c4491c910d3cedb2	50094a1f37e4c3d14cbd6dba03bb53e32c3049d6	
+symbol	app/code/Acme/Cart/Model/Loop.php	acme\\cart\\model\\loop::ping()	Acme\\Cart\\Model\\Loop::ping()	method	acme\\cart\\model\\loop	7-10	6eea4f13bef0953f1a95701de2724947b9367f0e	0ef09f312733590d4b80b9cb8659683d21ac7f4c	public
+symbol	app/code/Acme/Cart/Model/Loop.php	acme\\cart\\model\\loop::pong()	Acme\\Cart\\Model\\Loop::pong()	method	acme\\cart\\model\\loop	12-15	8f0b84070fb389ba20c9439ff700dc898b220275	6b0f06b07789816251a9da70e25959d41f6daccd	public
+symbol	app/code/Acme/Cart/Model/Notifier.php	file:app/code/Acme/Cart/Model/Notifier.php	app/code/Acme/Cart/Model/Notifier.php	file	-	1-11		9e93f31ffb47422a531f9a8290f404700d788f2a	
+symbol	app/code/Acme/Cart/Model/Notifier.php	acme\\cart\\model\\notifier	Acme\\Cart\\Model\\Notifier	class	-	5-11	c1837def947609b4dd9f578b7f95b4793f19d2e4	993854157663e6af3b493d0e49c58ae4b87e9e86	
+symbol	app/code/Acme/Cart/Model/Notifier.php	acme\\cart\\model\\notifier::notify()	Acme\\Cart\\Model\\Notifier::notify()	method	acme\\cart\\model\\notifier	7-10	806d6f6a6f6e0ae467877b481d8ed6188908c852	2f0bb90bd2743f6ce5217f13895f36c4e82389d6	public
+symbol	app/code/Acme/Cart/registration.php	file:app/code/Acme/Cart/registration.php	app/code/Acme/Cart/registration.php	file	-	1-5		bfeb6a3a09f1a2e3867e633fcbbfe1ce8477020c	
+symbol	app/code/Acme/Checkout/Cron/Reminder.php	file:app/code/Acme/Checkout/Cron/Reminder.php	app/code/Acme/Checkout/Cron/Reminder.php	file	-	1-17		a05e72c917f8168329087e5c1b59b9ab48183f1b	
+symbol	app/code/Acme/Checkout/Cron/Reminder.php	acme\\checkout\\cron\\reminder	Acme\\Checkout\\Cron\\Reminder	class	-	7-17	be7c58e0144dd1bf1a52f3262cb9f87190661a78	3f98008ef0d848d8855f6cd1d24ee6a7f95ad2a8	
+symbol	app/code/Acme/Checkout/Cron/Reminder.php	acme\\checkout\\cron\\reminder::__construct()	Acme\\Checkout\\Cron\\Reminder::__construct()	method	acme\\checkout\\cron\\reminder	9-11	4af1d31c391e74b6a47c9cf0c993bda3251ed55f	7561778ed4c99b531cdd240d013e0ca59acc4123	public
+symbol	app/code/Acme/Checkout/Cron/Reminder.php	acme\\checkout\\cron\\reminder::execute()	Acme\\Checkout\\Cron\\Reminder::execute()	method	acme\\checkout\\cron\\reminder	13-16	1ee4a345d9824cce44436dc6b9f17cce321afe61	f35f78da5328c50822a794861f0d5b64d869c74e	public
+symbol	app/code/Acme/Checkout/registration.php	file:app/code/Acme/Checkout/registration.php	app/code/Acme/Checkout/registration.php	file	-	1-5		df49159f48314e5ba9e898d2ef187de504cdf66b	
+symbol	app/code/Acme/Greeting/Api/GreeterInterface.php	file:app/code/Acme/Greeting/Api/GreeterInterface.php	app/code/Acme/Greeting/Api/GreeterInterface.php	file	-	1-8		91b9198e16cf02a4d8930ac5f27ef93a1e0cf1d6	
+symbol	app/code/Acme/Greeting/Api/GreeterInterface.php	acme\\greeting\\api\\greeterinterface	Acme\\Greeting\\Api\\GreeterInterface	interface	-	5-8	8b936d4e083864f23c9bb75850aaebc02f481c56	3630dfc712acc7f047e1075c80df2b7bb8b080ae	
+symbol	app/code/Acme/Greeting/Api/GreeterInterface.php	acme\\greeting\\api\\greeterinterface::greet()	Acme\\Greeting\\Api\\GreeterInterface::greet()	method	acme\\greeting\\api\\greeterinterface	7-7	0dc02c1fb6c7b1d6a970724d3345ca2535553b42	8c3d0ab6a28873fce05c5d6754287932d5bd5ae3	public
+symbol	app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	file:app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	file	-	1-10		eaaebd406ce3ca3ff1b7e0d422e129cf09418f1c	
+symbol	app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	acme\\greeting\\controller\\adminhtml\\message\\index	Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index	class	-	5-10	67c84cb947bfb5c99ea27daf9c31ab9076883218	46d907fb7dcfe880dfbe29cecc7ca8b83568c433	
+symbol	app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	acme\\greeting\\controller\\adminhtml\\message\\index::execute()	Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()	method	acme\\greeting\\controller\\adminhtml\\message\\index	7-9	697158aacc808601f037675e6437781aebae6d30	118d8a0f6f66ed8a820224272f6882e82544b787	public
+symbol	app/code/Acme/Greeting/Controller/Greeting/AbstractAction.php	file:app/code/Acme/Greeting/Controller/Greeting/AbstractAction.php	app/code/Acme/Greeting/Controller/Greeting/AbstractAction.php	file	-	1-8		01d19e71d293f7aa257f05762a9153af6d74e56e	
+symbol	app/code/Acme/Greeting/Controller/Greeting/AbstractAction.php	acme\\greeting\\controller\\greeting\\abstractaction	Acme\\Greeting\\Controller\\Greeting\\AbstractAction	class	-	5-8	ca70c078e1488ae64ad903042b7dc719a171db65	2167a92d92f60b7c4f4515ce47906cedebfc72ff	abstract
+symbol	app/code/Acme/Greeting/Controller/Greeting/AbstractAction.php	acme\\greeting\\controller\\greeting\\abstractaction::execute()	Acme\\Greeting\\Controller\\Greeting\\AbstractAction::execute()	method	acme\\greeting\\controller\\greeting\\abstractaction	7-7	b8f66e2eb91ad73e1cff511e925ceb993bb2143a	ecef46e22d94c2374ff071bf9c09dda2eefe7530	abstract public
+symbol	app/code/Acme/Greeting/Controller/Index/Index.php	file:app/code/Acme/Greeting/Controller/Index/Index.php	app/code/Acme/Greeting/Controller/Index/Index.php	file	-	1-10		61fde59fa490b12484226e3b189d47bad2e322ba	
+symbol	app/code/Acme/Greeting/Controller/Index/Index.php	acme\\greeting\\controller\\index\\index	Acme\\Greeting\\Controller\\Index\\Index	class	-	5-10	67c84cb947bfb5c99ea27daf9c31ab9076883218	46d907fb7dcfe880dfbe29cecc7ca8b83568c433	
+symbol	app/code/Acme/Greeting/Controller/Index/Index.php	acme\\greeting\\controller\\index\\index::execute()	Acme\\Greeting\\Controller\\Index\\Index::execute()	method	acme\\greeting\\controller\\index\\index	7-9	697158aacc808601f037675e6437781aebae6d30	118d8a0f6f66ed8a820224272f6882e82544b787	public
+symbol	app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	file:app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	file	-	1-10		1920919a336604b36ef9817ec05097ea525d3e98	
+symbol	app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	acme\\greeting\\controller\\message\\bulk\\send	Acme\\Greeting\\Controller\\Message\\Bulk\\Send	class	-	5-10	957776d8cec604d557a47dc4cb79485002cc79a3	9f0fe33629e1cca897757039b44b31bdaca9708a	
+symbol	app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	acme\\greeting\\controller\\message\\bulk\\send::execute()	Acme\\Greeting\\Controller\\Message\\Bulk\\Send::execute()	method	acme\\greeting\\controller\\message\\bulk\\send	7-9	697158aacc808601f037675e6437781aebae6d30	118d8a0f6f66ed8a820224272f6882e82544b787	public
+symbol	app/code/Acme/Greeting/Cron/Cleanup.php	file:app/code/Acme/Greeting/Cron/Cleanup.php	app/code/Acme/Greeting/Cron/Cleanup.php	file	-	1-10		3375c248c405741372929c6cd78a6bf6faec1d40	
+symbol	app/code/Acme/Greeting/Cron/Cleanup.php	acme\\greeting\\cron\\cleanup	Acme\\Greeting\\Cron\\Cleanup	class	-	5-10	a88f4e48074006a7d472492aeb8f6e9b7f21dce2	a30ff9a2ee145f01c54ef399b0a7e1f30a084cda	
+symbol	app/code/Acme/Greeting/Cron/Cleanup.php	acme\\greeting\\cron\\cleanup::execute()	Acme\\Greeting\\Cron\\Cleanup::execute()	method	acme\\greeting\\cron\\cleanup	7-9	1ee4a345d9824cce44436dc6b9f17cce321afe61	af4155079f6dc0b273662ef4d533c90a7ed7a12f	public
+symbol	app/code/Acme/Greeting/Model/DefaultGreeter.php	file:app/code/Acme/Greeting/Model/DefaultGreeter.php	app/code/Acme/Greeting/Model/DefaultGreeter.php	file	-	1-23		7ecd23719489843a14d21d2c70fdf8d006e75403	
+symbol	app/code/Acme/Greeting/Model/DefaultGreeter.php	acme\\greeting\\model\\defaultgreeter	Acme\\Greeting\\Model\\DefaultGreeter	class	-	8-23	e38cef0ef818c4d84eb64b8d02cec7786a9dc71e	5a7c6be7b4dce0932746dd0b76e16dfea5bb05a8	
+symbol	app/code/Acme/Greeting/Model/DefaultGreeter.php	acme\\greeting\\model\\defaultgreeter::$eventPrefix	Acme\\Greeting\\Model\\DefaultGreeter::$eventPrefix	property	acme\\greeting\\model\\defaultgreeter	10-10		5a753415b95d08454aeee5368d1ea33ab7475f32	
+symbol	app/code/Acme/Greeting/Model/DefaultGreeter.php	acme\\greeting\\model\\defaultgreeter::__construct()	Acme\\Greeting\\Model\\DefaultGreeter::__construct()	method	acme\\greeting\\model\\defaultgreeter	12-14	4ceb6965d8db0547ec4b8f6fc858960b5662389b	3f0e7eb01f9736a4bbcdd771b21571a442c73daf	public
+symbol	app/code/Acme/Greeting/Model/DefaultGreeter.php	acme\\greeting\\model\\defaultgreeter::greet()	Acme\\Greeting\\Model\\DefaultGreeter::greet()	method	acme\\greeting\\model\\defaultgreeter	16-22	0dc02c1fb6c7b1d6a970724d3345ca2535553b42	9694a8d923c875ae6a369adfc1f101f1aaf38d0b	public
+symbol	app/code/Acme/Greeting/Model/Resolver/Greeting.php	file:app/code/Acme/Greeting/Model/Resolver/Greeting.php	app/code/Acme/Greeting/Model/Resolver/Greeting.php	file	-	1-11		e68ca71034f394e3e168ffe9af5fdb5e47b5332f	
+symbol	app/code/Acme/Greeting/Model/Resolver/Greeting.php	acme\\greeting\\model\\resolver\\greeting	Acme\\Greeting\\Model\\Resolver\\Greeting	class	-	5-11	be98f15e78915e365b7c41fa1ac5e48901bb3dec	051a869e505d02950de447085161c4a7e2038f35	
+symbol	app/code/Acme/Greeting/Model/Resolver/Greeting.php	acme\\greeting\\model\\resolver\\greeting::resolve()	Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()	method	acme\\greeting\\model\\resolver\\greeting	7-10	f05d6d22d4bfd55f0996137e9b95a3cbb0578805	1670f181d8e97632bf2b9596127d16041dc00f5a	public
+symbol	app/code/Acme/Greeting/Model/SendConsumer.php	file:app/code/Acme/Greeting/Model/SendConsumer.php	app/code/Acme/Greeting/Model/SendConsumer.php	file	-	1-15		7742150324c298e571bf28cdeb4c5638df5f84c9	
+symbol	app/code/Acme/Greeting/Model/SendConsumer.php	acme\\greeting\\model\\sendconsumer	Acme\\Greeting\\Model\\SendConsumer	class	-	5-15	5086c732ee542a9a6dc6d55457c621d62ef8008c	32e5773d74dbef9eacd1fdea68144841fccb21d7	
+symbol	app/code/Acme/Greeting/Model/SendConsumer.php	acme\\greeting\\model\\sendconsumer::__construct()	Acme\\Greeting\\Model\\SendConsumer::__construct()	method	acme\\greeting\\model\\sendconsumer	7-9	0996c637f179405977dab292e294a9b5df732514	d79fe52183fd3505afce1c40b87c26f90db494c5	public
+symbol	app/code/Acme/Greeting/Model/SendConsumer.php	acme\\greeting\\model\\sendconsumer::process()	Acme\\Greeting\\Model\\SendConsumer::process()	method	acme\\greeting\\model\\sendconsumer	11-14	65301fcddca2efd5039f81026d544092c6ccca4f	a2721f670fafeb84eddbd6057940594ef548c301	public
+symbol	app/code/Acme/Greeting/Model/Sender.php	file:app/code/Acme/Greeting/Model/Sender.php	app/code/Acme/Greeting/Model/Sender.php	file	-	1-15		7742150324c298e571bf28cdeb4c5638df5f84c9	
+symbol	app/code/Acme/Greeting/Model/Sender.php	acme\\greeting\\model\\sender	Acme\\Greeting\\Model\\Sender	class	-	5-15	eb30fbb4058566541b29b83ceb82f330b846c23f	854f57f8d01f0fa50e9b8b1c99d1a7c173550e17	
+symbol	app/code/Acme/Greeting/Model/Sender.php	acme\\greeting\\model\\sender::__construct()	Acme\\Greeting\\Model\\Sender::__construct()	method	acme\\greeting\\model\\sender	7-9	54f1aee443954c1721eebc5de2d1c249a0e06423	1b040f9418d621141853c5343a5d0c92b328d54d	public
+symbol	app/code/Acme/Greeting/Model/Sender.php	acme\\greeting\\model\\sender::send()	Acme\\Greeting\\Model\\Sender::send()	method	acme\\greeting\\model\\sender	11-14	1a27485d952fd658519ebffce77ee4860b9b6d08	14cab6715b7dde38fa2c91c1feeef7665023209f	public
+symbol	app/code/Acme/Greeting/Plugin/AbstractAuditPlugin.php	file:app/code/Acme/Greeting/Plugin/AbstractAuditPlugin.php	app/code/Acme/Greeting/Plugin/AbstractAuditPlugin.php	file	-	1-11		6726a1dfa453c0cc83854e58b4e3886882e5e808	
+symbol	app/code/Acme/Greeting/Plugin/AbstractAuditPlugin.php	acme\\greeting\\plugin\\abstractauditplugin	Acme\\Greeting\\Plugin\\AbstractAuditPlugin	class	-	5-11	6bd58303c56e42524676b4010b0fb604890d7b85	0d8115e71d469856932f0a45fd121e3c2cbcdeec	abstract
+symbol	app/code/Acme/Greeting/Plugin/AbstractAuditPlugin.php	acme\\greeting\\plugin\\abstractauditplugin::aftersend()	Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()	method	acme\\greeting\\plugin\\abstractauditplugin	7-10	dca029804285bec22f756e30c83d0461507dd8b4	825a7501c7bd0f42626652fbb4c5f123ce4c0e3b	public
+symbol	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	file:app/code/Acme/Greeting/Plugin/LoggingPlugin.php	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	file	-	1-18		dcc7a669722adde6a8aa53d920a9aaf896f95dc5	
+symbol	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	acme\\greeting\\plugin\\loggingplugin	Acme\\Greeting\\Plugin\\LoggingPlugin	class	-	7-18	ccb7b7b8933c635bff640cf57eefad5142b5d332	3e3ae28ef50167ddf8ec224d0f53518c0c34c8f5	
+symbol	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()	method	acme\\greeting\\plugin\\loggingplugin	9-12	acec11e1932fc7a80ea5a4190d07a44873995cf9	9ca40df9303eeb6bad3884a0086d26cf18e9ade0	public
+symbol	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	acme\\greeting\\plugin\\loggingplugin::log()	Acme\\Greeting\\Plugin\\LoggingPlugin::log()	method	acme\\greeting\\plugin\\loggingplugin	14-17	bec2dd7249d2af8f4bba9460308aeed030eaa702	31b46b67cbdc6e149726c52707dfc3305dc19d9f	private
+symbol	app/code/Acme/Greeting/Plugin/SenderAuditPlugin.php	file:app/code/Acme/Greeting/Plugin/SenderAuditPlugin.php	app/code/Acme/Greeting/Plugin/SenderAuditPlugin.php	file	-	1-7		6726a1dfa453c0cc83854e58b4e3886882e5e808	
+symbol	app/code/Acme/Greeting/Plugin/SenderAuditPlugin.php	acme\\greeting\\plugin\\senderauditplugin	Acme\\Greeting\\Plugin\\SenderAuditPlugin	class	-	5-7	093966678e9c56dbb0e8728db5e29be057f64bbb	898967e88c8b6b466f1644e8d5f002cc4972fff0	
+symbol	app/code/Acme/Greeting/registration.php	file:app/code/Acme/Greeting/registration.php	app/code/Acme/Greeting/registration.php	file	-	1-5		b8c026eeda1c30a696d69b4093a229a7eb3951b2	
+symbol	app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	file:app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	file	-	1-13		f52dbde1c2f08926f423b04deb657c00112702ab	
+symbol	app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	acme\\greetingfriendly\\model\\friendlygreeter	Acme\\GreetingFriendly\\Model\\FriendlyGreeter	class	-	7-13	273f2e52a46f95d9a49e129eeefaa20c1db7d50f	7cc83e48569cd9cd8a1425bfdf2079619830f13a	
+symbol	app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	acme\\greetingfriendly\\model\\friendlygreeter::greet()	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	method	acme\\greetingfriendly\\model\\friendlygreeter	9-12	0dc02c1fb6c7b1d6a970724d3345ca2535553b42	3ae64c10c5d967333a5a2948e82aff95a937c6c6	public
+symbol	app/code/Acme/GreetingFriendly/registration.php	file:app/code/Acme/GreetingFriendly/registration.php	app/code/Acme/GreetingFriendly/registration.php	file	-	1-5		31899f8bc2a6b9360692bcc9f24964a286ee9370	
+symbol	app/code/Acme/Legacy/registration.php	file:app/code/Acme/Legacy/registration.php	app/code/Acme/Legacy/registration.php	file	-	1-5		9581dd05cc4a5d4dd67a6dca1aad7c58c49cc517	
+symbol	app/code/Acme/Reports/Cron/Daily.php	file:app/code/Acme/Reports/Cron/Daily.php	app/code/Acme/Reports/Cron/Daily.php	file	-	1-17		096aca6c36d84177356896eb480908399f941bdf	
+symbol	app/code/Acme/Reports/Cron/Daily.php	acme\\reports\\cron\\daily	Acme\\Reports\\Cron\\Daily	class	-	7-17	39d1ca5fe70caec3a79e2e29f571c40dfd6ebcde	f5ab2ee2997c5a4116511a6381c74eac86671f34	
+symbol	app/code/Acme/Reports/Cron/Daily.php	acme\\reports\\cron\\daily::__construct()	Acme\\Reports\\Cron\\Daily::__construct()	method	acme\\reports\\cron\\daily	9-11	9eea332f6ba618e7a5c45e8d0b8cdae327c8fb1a	87c0f243028e1bdedc3cb8ae7205f6e51299d42e	public
+symbol	app/code/Acme/Reports/Cron/Daily.php	acme\\reports\\cron\\daily::execute()	Acme\\Reports\\Cron\\Daily::execute()	method	acme\\reports\\cron\\daily	13-16	1ee4a345d9824cce44436dc6b9f17cce321afe61	15d120b458b1d6f7e4d69a3fca653cce4c79ccc8	public
+symbol	app/code/Acme/Reports/Model/Report.php	file:app/code/Acme/Reports/Model/Report.php	app/code/Acme/Reports/Model/Report.php	file	-	1-11		5a91413003e6d7207062d7364a71c2dd642c0d57	
+symbol	app/code/Acme/Reports/Model/Report.php	acme\\reports\\model\\report	Acme\\Reports\\Model\\Report	class	-	5-11	12ee8038e5e77328ff21433a0cbfdbd3be4ee062	a45e10678368aab833525432bae27b9f2e9f3f81	
+symbol	app/code/Acme/Reports/Model/Report.php	acme\\reports\\model\\report::build()	Acme\\Reports\\Model\\Report::build()	method	acme\\reports\\model\\report	7-10	74010c0a5cec4ac98d1c1d15ed84a8bbf0a76eab	ddfdca0c1226a18f2b401f40deabf4caea434295	public
+symbol	app/code/Acme/Reports/registration.php	file:app/code/Acme/Reports/registration.php	app/code/Acme/Reports/registration.php	file	-	1-5		e6c45a3f76118dad8685370dd0f87dee66878115	
+symbol	app/design/frontend/Acme/default/registration.php	file:app/design/frontend/Acme/default/registration.php	app/design/frontend/Acme/default/registration.php	file	-	1-5		ed6c160e6e4c4199484572bf533b3698a0e42fdd	
+symbol	app/etc/config.php	file:app/etc/config.php	app/etc/config.php	file	-	1-12		4c39434d724a921763239fc7d6438b54fb6dbb86	
+symbol	vendor/acme/module-audit/Observer/LogGreeting.php	file:vendor/acme/module-audit/Observer/LogGreeting.php	vendor/acme/module-audit/Observer/LogGreeting.php	file	-	1-10		c50d3f2d378199814bd6af99a2cab1ee57f32344	
+symbol	vendor/acme/module-audit/Observer/LogGreeting.php	acme\\audit\\observer\\loggreeting	Acme\\Audit\\Observer\\LogGreeting	class	-	5-10	17cfa7be6ff17ad34e91cc7ae12d863a4165c37b	875be06f652fd4c8b161af6803d3d0e4f6edbf0e	
+symbol	vendor/acme/module-audit/Observer/LogGreeting.php	acme\\audit\\observer\\loggreeting::execute()	Acme\\Audit\\Observer\\LogGreeting::execute()	method	acme\\audit\\observer\\loggreeting	7-9	cc3db3ae2acd40024c282e454e7bc9c6558fd2ac	589f7f6b9d3442de4456e5383b3f7c772f5be029	public
+symbol	vendor/acme/module-audit/registration.php	file:vendor/acme/module-audit/registration.php	vendor/acme/module-audit/registration.php	file	-	1-6		e098982d2740ba286b25a20f480dc3602c3dcb7d	
+symbol	vendor/autoload.php	file:vendor/autoload.php	vendor/autoload.php	file	-	1-1		da39a3ee5e6b4b0d3255bfef95601890afd80709	
+edge	app/code/Acme/Cart/Controller/Index/Add.php	15	acme\\cart\\controller\\index\\add::execute()	call	inferred	*	acme\\cart\\model\\adder::add()	property $adder
+edge	app/code/Acme/Cart/Model/Adder.php	8	acme\\cart\\model\\adder	implements	proven	*	acme\\cart\\api\\cartitemmanagementinterface	-
+edge	app/code/Acme/Cart/Model/Adder.php	19	acme\\cart\\model\\adder::add()	call	inferred	*	acme\\greeting\\api\\greeterinterface::greet()	property $greeter
+edge	app/code/Acme/Cart/Model/Loop.php	9	acme\\cart\\model\\loop::ping()	call	proven	*	acme\\cart\\model\\loop::pong()	-
+edge	app/code/Acme/Cart/Model/Loop.php	14	acme\\cart\\model\\loop::pong()	call	proven	*	acme\\cart\\model\\loop::ping()	-
+edge	app/code/Acme/Cart/registration.php	5	file:app/code/Acme/Cart/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Cart/registration.php	5	file:app/code/Acme/Cart/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/Checkout/Cron/Reminder.php	15	acme\\checkout\\cron\\reminder::execute()	call	inferred	*	acme\\cart\\model\\adder::add()	property $adder
+edge	app/code/Acme/Checkout/registration.php	5	file:app/code/Acme/Checkout/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Checkout/registration.php	5	file:app/code/Acme/Checkout/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/Greeting/Model/DefaultGreeter.php	8	acme\\greeting\\model\\defaultgreeter	implements	proven	*	acme\\greeting\\api\\greeterinterface	-
+edge	app/code/Acme/Greeting/Model/DefaultGreeter.php	18	acme\\greeting\\model\\defaultgreeter::greet()	call	inferred	*	magento\\framework\\event\\managerinterface::dispatch()	property $eventManager
+edge	app/code/Acme/Greeting/Model/DefaultGreeter.php	18	acme\\greeting\\model\\defaultgreeter::greet()	dispatch	inferred	*	event:acme_greeting_sent	event name literal
+edge	app/code/Acme/Greeting/Model/DefaultGreeter.php	19	acme\\greeting\\model\\defaultgreeter::greet()	call	inferred	*	magento\\framework\\event\\managerinterface::dispatch()	property $eventManager
+edge	app/code/Acme/Greeting/Model/SendConsumer.php	13	acme\\greeting\\model\\sendconsumer::process()	call	inferred	*	acme\\greeting\\model\\sender::send()	property $sender
+edge	app/code/Acme/Greeting/Model/Sender.php	13	acme\\greeting\\model\\sender::send()	call	inferred	*	acme\\greeting\\model\\defaultgreeter::greet()	factory create() on property $greeterFactory
+edge	app/code/Acme/Greeting/Model/Sender.php	13	acme\\greeting\\model\\sender::send()	call	inferred	*	acme\\greeting\\model\\defaultgreeterfactory::create()	property $greeterFactory
+edge	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	11	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	call	proven	*	acme\\greeting\\plugin\\loggingplugin::log()	-
+edge	app/code/Acme/Greeting/Plugin/SenderAuditPlugin.php	5	acme\\greeting\\plugin\\senderauditplugin	extends	proven	*	acme\\greeting\\plugin\\abstractauditplugin	-
+edge	app/code/Acme/Greeting/registration.php	5	file:app/code/Acme/Greeting/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Greeting/registration.php	5	file:app/code/Acme/Greeting/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/GreetingFriendly/Model/FriendlyGreeter.php	7	acme\\greetingfriendly\\model\\friendlygreeter	implements	proven	*	acme\\greeting\\api\\greeterinterface	-
+edge	app/code/Acme/GreetingFriendly/registration.php	5	file:app/code/Acme/GreetingFriendly/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/GreetingFriendly/registration.php	5	file:app/code/Acme/GreetingFriendly/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/Legacy/registration.php	5	file:app/code/Acme/Legacy/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Legacy/registration.php	5	file:app/code/Acme/Legacy/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/Reports/Cron/Daily.php	15	acme\\reports\\cron\\daily::execute()	call	inferred	*	acme\\reports\\model\\report::build()	property $report
+edge	app/code/Acme/Reports/registration.php	5	file:app/code/Acme/Reports/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Reports/registration.php	5	file:app/code/Acme/Reports/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/design/frontend/Acme/default/registration.php	5	file:app/design/frontend/Acme/default/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::THEME	-
+edge	app/design/frontend/Acme/default/registration.php	5	file:app/design/frontend/Acme/default/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	vendor/acme/module-audit/registration.php	2	file:vendor/acme/module-audit/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	vendor/acme/module-audit/registration.php	3	file:vendor/acme/module-audit/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+unresolved	app/code/Acme/Cart/Model/Adder.php	17	acme\\cart\\model\\adder::add()	dynamic_method_name	-	[]	$this->$handler()
+unresolved	app/code/Acme/Cart/Model/Notifier.php	9	acme\\cart\\model\\notifier::notify()	unknown_receiver_type	greet	[]	$greeter->greet($name)
+unresolved	app/code/Acme/Greeting/Model/DefaultGreeter.php	19	acme\\greeting\\model\\defaultgreeter::greet()	dynamic_event_name	dispatch	[]	$this->eventManager->dispatch($this->eventPrefix . '_after', ['name' => $name])
+unresolved	app/code/Acme/Greeting/Plugin/LoggingPlugin.php	11	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	dynamic_function	-	[]	$proceed($name)
+config	app/code/Acme/Cart/etc/di.xml	3	preference	global	Acme\\Cart\\Api\\CartItemManagementInterface		Acme\\Cart\\Model\\Adder	{}
+config	app/code/Acme/Cart/etc/frontend/routes.xml	4	route	frontend	standard	acme_cart	acme_cart	{"modules":[{"name":"Acme_Cart"}]}
+config	app/code/Acme/Cart/etc/module.xml	3	module_declaration	global	Acme_Cart			{"sequence":["Acme_Greeting"]}
+config	app/code/Acme/Cart/etc/webapi.xml	3	webapi_route	global	POST /V1/acme/cart/items		Acme\\Cart\\Api\\CartItemManagementInterface::add	{"resources":[]}
+config	app/code/Acme/Cart/registration.php	5	registration	global	Acme_Cart		module	{"root":"app/code/Acme/Cart"}
+config	app/code/Acme/Checkout/etc/crontab.xml	4	cron_job	global	acme_checkout_reminder		Acme\\Checkout\\Cron\\Reminder::execute	{"group":"default","schedule":"0 * * * *"}
+config	app/code/Acme/Checkout/etc/module.xml	3	module_declaration	global	Acme_Checkout			{"sequence":["Acme_Cart"]}
+config	app/code/Acme/Checkout/registration.php	5	registration	global	Acme_Checkout		module	{"root":"app/code/Acme/Checkout"}
+config	app/code/Acme/Greeting/etc/adminhtml/di.xml	5	plugin	adminhtml	Acme\\Greeting\\Api\\GreeterInterface	acme_logging		{"disabled":true}
+config	app/code/Acme/Greeting/etc/adminhtml/routes.xml	4	route	adminhtml	admin	acme_greeting	acme_greeting	{"modules":[{"name":"Acme_Greeting"},{"name":"Acme_Legacy"}]}
+config	app/code/Acme/Greeting/etc/crontab.xml	5	cron_job	global	acme_greeting_cleanup		Acme\\Greeting\\Cron\\Cleanup::execute	{"group":"default","schedule":"0 3 * * *"}
+config	app/code/Acme/Greeting/etc/di.xml	4	preference	global	Acme\\Greeting\\Api\\GreeterInterface		Acme\\Greeting\\Model\\DefaultGreeter	{}
+config	app/code/Acme/Greeting/etc/di.xml	6	plugin	global	Acme\\Greeting\\Api\\GreeterInterface	acme_logging	Acme\\Greeting\\Plugin\\LoggingPlugin	{"sortOrder":10}
+config	app/code/Acme/Greeting/etc/di.xml	8	virtual_type	global	Acme\\Greeting\\Model\\FormalGreeter		Acme\\Greeting\\Model\\DefaultGreeter	{}
+config	app/code/Acme/Greeting/etc/di.xml	10	plugin	global	Acme\\Greeting\\Model\\Sender	acme_sender_audit	Acme\\Greeting\\Plugin\\SenderAuditPlugin	{}
+config	app/code/Acme/Greeting/etc/di.xml	12	argument	global	Acme\\Greeting\\Model\\Sender	greeter	Acme\\Greeting\\Model\\FormalGreeter	{}
+config	app/code/Acme/Greeting/etc/frontend/routes.xml	4	route	frontend	standard	greeting	greeting	{"modules":[{"name":"Acme_Greeting"},{"name":"Acme_Legacy"}]}
+config	app/code/Acme/Greeting/etc/module.xml	3	module_declaration	global	Acme_Greeting			{"sequence":[]}
+config	app/code/Acme/Greeting/etc/queue_consumer.xml	4	consumer	global	acme.greeting.send		Acme\\Greeting\\Model\\SendConsumer::process	{"queue":"acme.greeting.send"}
+config	app/code/Acme/Greeting/etc/schema.graphqls	5	graphql_resolver	graphql	Query.acmeGreeting		Acme\\Greeting\\Model\\Resolver\\Greeting	{}
+config	app/code/Acme/Greeting/etc/webapi.xml	4	webapi_route	global	GET /V1/acme/greeting		Acme\\Greeting\\Api\\GreeterInterface::greet	{"resources":["anonymous"]}
+config	app/code/Acme/Greeting/registration.php	5	registration	global	Acme_Greeting		module	{"root":"app/code/Acme/Greeting"}
+config	app/code/Acme/GreetingFriendly/etc/frontend/di.xml	4	preference	frontend	Acme\\Greeting\\Api\\GreeterInterface		Acme\\GreetingFriendly\\Model\\FriendlyGreeter	{}
+config	app/code/Acme/GreetingFriendly/etc/module.xml	3	module_declaration	global	Acme_GreetingFriendly			{"sequence":["Acme_Greeting"]}
+config	app/code/Acme/GreetingFriendly/registration.php	5	registration	global	Acme_GreetingFriendly		module	{"root":"app/code/Acme/GreetingFriendly"}
+config	app/code/Acme/Legacy/etc/di.xml	4	preference	global	Acme\\Greeting\\Api\\GreeterInterface		Acme\\Legacy\\Model\\LegacyGreeter	{}
+config	app/code/Acme/Legacy/etc/module.xml	3	module_declaration	global	Acme_Legacy			{"sequence":[]}
+config	app/code/Acme/Legacy/etc/webapi.xml	3	webapi_route	global	GET /V1/acme/legacy		Acme\\Greeting\\Api\\GreeterInterface::greet	{"resources":[]}
+config	app/code/Acme/Legacy/registration.php	5	registration	global	Acme_Legacy		module	{"root":"app/code/Acme/Legacy"}
+config	app/code/Acme/Reports/etc/crontab.xml	4	cron_job	global	acme_reports_daily		Acme\\Reports\\Cron\\Daily::execute	{"group":"default","schedule":"0 * * * *"}
+config	app/code/Acme/Reports/etc/module.xml	3	module_declaration	global	Acme_Reports			{"sequence":[]}
+config	app/code/Acme/Reports/registration.php	5	registration	global	Acme_Reports		module	{"root":"app/code/Acme/Reports"}
+config	app/design/frontend/Acme/default/registration.php	5	registration	global	frontend/Acme/default		theme	{"root":"app/design/frontend/Acme/default"}
+config	app/etc/config.php	1	module_config	global	app/etc/config.php		ok	{}
+config	app/etc/config.php	4	module_status	global	Acme_Greeting		1	{"position":0}
+config	app/etc/config.php	5	module_status	global	Acme_GreetingFriendly		1	{"position":1}
+config	app/etc/config.php	6	module_status	global	Acme_Legacy		0	{"position":2}
+config	app/etc/config.php	7	module_status	global	Acme_Audit		1	{"position":3}
+config	app/etc/config.php	8	module_status	global	Acme_Cart		1	{"position":4}
+config	app/etc/config.php	9	module_status	global	Acme_Checkout		1	{"position":5}
+config	app/etc/config.php	10	module_status	global	Acme_Reports		1	{"position":6}
+config	vendor/acme/module-audit/etc/events.xml	5	observer	global	acme_greeting_sent	acme_audit_greeting	Acme\\Audit\\Observer\\LogGreeting	{}
+config	vendor/acme/module-audit/etc/module.xml	3	module_declaration	global	Acme_Audit			{"sequence":[]}
+config	vendor/acme/module-audit/registration.php	2	registration	global	Acme_Audit		module	{"root":"vendor/acme/module-audit"}
+derived	magento	magento-derived@5
+derived_edge	magento	di_preference	acme\\cart\\api\\cartitemmanagementinterface	*	acme\\cart\\model\\adder	proven	-	app/code/Acme/Cart/etc/di.xml	3	Acme\\Cart\\Api\\CartItemManagementInterface	Acme\\Cart\\Model\\Adder
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	adminhtml	acme\\greeting\\model\\defaultgreeter	proven	inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Model\\DefaultGreeter
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	crontab	acme\\greeting\\model\\defaultgreeter	proven	inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Model\\DefaultGreeter
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	frontend	acme\\greetingfriendly\\model\\friendlygreeter	proven	-	app/code/Acme/GreetingFriendly/etc/frontend/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\GreetingFriendly\\Model\\FriendlyGreeter
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	global	acme\\greeting\\model\\defaultgreeter	proven	-	app/code/Acme/Greeting/etc/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Model\\DefaultGreeter
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	graphql	acme\\greeting\\model\\defaultgreeter	proven	inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Model\\DefaultGreeter
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	webapi_rest	acme\\greeting\\model\\defaultgreeter	proven	inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Model\\DefaultGreeter
+derived_edge	magento	di_preference	acme\\greeting\\api\\greeterinterface	webapi_soap	acme\\greeting\\model\\defaultgreeter	proven	inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	4	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Model\\DefaultGreeter
+derived_edge	magento	generated	acme\\greeting\\model\\defaultgreeterfactory::create()	*	acme\\greeting\\model\\defaultgreeter::__construct()	inferred	generated factory (Magento code generation)	app/code/Acme/Greeting/Model/Sender.php	13	Acme\\Greeting\\Model\\DefaultGreeterFactory::create()	Acme\\Greeting\\Model\\DefaultGreeter::__construct()
+derived_edge	magento	observer	event:acme_greeting_sent	*	acme\\audit\\observer\\loggreeting::execute()	proven	observer acme_audit_greeting	vendor/acme/module-audit/etc/events.xml	5	event:acme_greeting_sent	Acme\\Audit\\Observer\\LogGreeting::execute()
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface	crontab	acme\\greeting\\plugin\\loggingplugin	proven	plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Plugin\\LoggingPlugin
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface	frontend	acme\\greeting\\plugin\\loggingplugin	proven	plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Plugin\\LoggingPlugin
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface	global	acme\\greeting\\plugin\\loggingplugin	proven	plugin acme_logging, sortOrder 10	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Plugin\\LoggingPlugin
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface	graphql	acme\\greeting\\plugin\\loggingplugin	proven	plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Plugin\\LoggingPlugin
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface	webapi_rest	acme\\greeting\\plugin\\loggingplugin	proven	plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Plugin\\LoggingPlugin
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface	webapi_soap	acme\\greeting\\plugin\\loggingplugin	proven	plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface	Acme\\Greeting\\Plugin\\LoggingPlugin
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface::greet()	crontab	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	proven	around plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface::greet()	frontend	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	proven	around plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface::greet()	global	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	proven	around plugin acme_logging, sortOrder 10	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface::greet()	graphql	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	proven	around plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface::greet()	webapi_rest	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	proven	around plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\api\\greeterinterface::greet()	webapi_soap	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	proven	around plugin acme_logging, sortOrder 10; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Api\\GreeterInterface::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\defaultgreeter::greet()	crontab	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Model\\DefaultGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\defaultgreeter::greet()	frontend	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Model\\DefaultGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\defaultgreeter::greet()	global	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Model\\DefaultGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\defaultgreeter::greet()	graphql	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Model\\DefaultGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\defaultgreeter::greet()	webapi_rest	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Model\\DefaultGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\defaultgreeter::greet()	webapi_soap	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\Greeting\\Model\\DefaultGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greeting\\model\\sender	*	acme\\greeting\\plugin\\senderauditplugin	proven	plugin acme_sender_audit	app/code/Acme/Greeting/etc/di.xml	10	Acme\\Greeting\\Model\\Sender	Acme\\Greeting\\Plugin\\SenderAuditPlugin
+derived_edge	magento	plugin	acme\\greeting\\model\\sender::send()	*	acme\\greeting\\plugin\\abstractauditplugin::aftersend()	proven	after plugin acme_sender_audit, method inherited by Acme\\Greeting\\Plugin\\SenderAuditPlugin	app/code/Acme/Greeting/etc/di.xml	10	Acme\\Greeting\\Model\\Sender::send()	Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()
+derived_edge	magento	plugin	acme\\greetingfriendly\\model\\friendlygreeter::greet()	crontab	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greetingfriendly\\model\\friendlygreeter::greet()	frontend	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greetingfriendly\\model\\friendlygreeter::greet()	global	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface	app/code/Acme/Greeting/etc/di.xml	6	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greetingfriendly\\model\\friendlygreeter::greet()	graphql	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greetingfriendly\\model\\friendlygreeter::greet()	webapi_rest	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	plugin	acme\\greetingfriendly\\model\\friendlygreeter::greet()	webapi_soap	acme\\greeting\\plugin\\loggingplugin::aroundgreet()	inferred	around plugin acme_logging, sortOrder 10 declared on Acme\\Greeting\\Api\\GreeterInterface; inherited from global configuration	app/code/Acme/Greeting/etc/di.xml	6	Acme\\GreetingFriendly\\Model\\FriendlyGreeter::greet()	Acme\\Greeting\\Plugin\\LoggingPlugin::aroundGreet()
+derived_edge	magento	virtual_type	acme\\greeting\\model\\formalgreeter	*	acme\\greeting\\model\\defaultgreeter	proven	-	app/code/Acme/Greeting/etc/di.xml	8	Acme\\Greeting\\Model\\FormalGreeter	Acme\\Greeting\\Model\\DefaultGreeter
+entry_point	magento	ep:consumer:acme.greeting.send	acme\\greeting\\model\\sendconsumer::process()	consumer	global	Acme\\Greeting\\Model\\SendConsumer::process()	proven	-	Acme_Greeting	app/code/Acme/Greeting/etc/queue_consumer.xml	4
+entry_point	magento	ep:cron:acme_checkout_reminder	acme\\checkout\\cron\\reminder::execute()	cron	crontab	Acme\\Checkout\\Cron\\Reminder::execute()	proven	-	Acme_Checkout	app/code/Acme/Checkout/etc/crontab.xml	4
+entry_point	magento	ep:cron:acme_greeting_cleanup	acme\\greeting\\cron\\cleanup::execute()	cron	crontab	Acme\\Greeting\\Cron\\Cleanup::execute()	proven	-	Acme_Greeting	app/code/Acme/Greeting/etc/crontab.xml	5
+entry_point	magento	ep:cron:acme_reports_daily	acme\\reports\\cron\\daily::execute()	cron	crontab	Acme\\Reports\\Cron\\Daily::execute()	proven	-	Acme_Reports	app/code/Acme/Reports/etc/crontab.xml	4
+entry_point	magento	ep:graphql:Query.acmeGreeting	acme\\greeting\\model\\resolver\\greeting::resolve()	graphql	graphql	Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()	inferred	@resolver directive	Acme_Greeting	app/code/Acme/Greeting/etc/schema.graphqls	5
+entry_point	magento	ep:http:adminhtml:acme_greeting/message/index	acme\\greeting\\controller\\adminhtml\\message\\index::execute()	http	adminhtml	Acme\\Greeting\\Controller\\Adminhtml\\Message\\Index::execute()	inferred	route acme_greeting (app/code/Acme/Greeting/etc/adminhtml/routes.xml:4) + controller naming convention	Acme_Greeting	app/code/Acme/Greeting/Controller/Adminhtml/Message/Index.php	5
+entry_point	magento	ep:http:frontend:acme_cart/index/add	acme\\cart\\controller\\index\\add::execute()	http	frontend	Acme\\Cart\\Controller\\Index\\Add::execute()	inferred	route acme_cart (app/code/Acme/Cart/etc/frontend/routes.xml:4) + controller naming convention	Acme_Cart	app/code/Acme/Cart/Controller/Index/Add.php	7
+entry_point	magento	ep:http:frontend:greeting/index/index	acme\\greeting\\controller\\index\\index::execute()	http	frontend	Acme\\Greeting\\Controller\\Index\\Index::execute()	inferred	route greeting (app/code/Acme/Greeting/etc/frontend/routes.xml:4) + controller naming convention	Acme_Greeting	app/code/Acme/Greeting/Controller/Index/Index.php	5
+entry_point	magento	ep:http:frontend:greeting/message_bulk/send	acme\\greeting\\controller\\message\\bulk\\send::execute()	http	frontend	Acme\\Greeting\\Controller\\Message\\Bulk\\Send::execute()	inferred	route greeting (app/code/Acme/Greeting/etc/frontend/routes.xml:4) + controller naming convention	Acme_Greeting	app/code/Acme/Greeting/Controller/Message/Bulk/Send.php	5
+entry_point	magento	ep:rest:GET:/V1/acme/greeting	acme\\greeting\\api\\greeterinterface::greet()	rest	webapi_rest	Acme\\Greeting\\Api\\GreeterInterface::greet()	proven	-	Acme_Greeting	app/code/Acme/Greeting/etc/webapi.xml	4
+entry_point	magento	ep:rest:POST:/V1/acme/cart/items	acme\\cart\\api\\cartitemmanagementinterface::add()	rest	webapi_rest	Acme\\Cart\\Api\\CartItemManagementInterface::add()	proven	-	Acme_Cart	app/code/Acme/Cart/etc/webapi.xml	3
+entry_point	magento	ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add	acme\\cart\\api\\cartitemmanagementinterface::add()	soap	webapi_soap	Acme\\Cart\\Api\\CartItemManagementInterface::add()	inferred	SOAP exposes the webapi.xml service	Acme_Cart	app/code/Acme/Cart/etc/webapi.xml	3
+entry_point	magento	ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet	acme\\greeting\\api\\greeterinterface::greet()	soap	webapi_soap	Acme\\Greeting\\Api\\GreeterInterface::greet()	inferred	SOAP exposes the webapi.xml service	Acme_Greeting	app/code/Acme/Greeting/etc/webapi.xml	4
+module	magento	module	Acme_Audit	enabled	3	vendor/acme/module-audit	vendor/acme/module-audit/registration.php	2
+module	magento	module	Acme_Cart	enabled	4	app/code/Acme/Cart	app/code/Acme/Cart/registration.php	5
+module	magento	module	Acme_Checkout	enabled	5	app/code/Acme/Checkout	app/code/Acme/Checkout/registration.php	5
+module	magento	module	Acme_Greeting	enabled	0	app/code/Acme/Greeting	app/code/Acme/Greeting/registration.php	5
+module	magento	module	Acme_GreetingFriendly	enabled	1	app/code/Acme/GreetingFriendly	app/code/Acme/GreetingFriendly/registration.php	5
+module	magento	module	Acme_Legacy	disabled	2	app/code/Acme/Legacy	app/code/Acme/Legacy/registration.php	5
+module	magento	module	Acme_Reports	enabled	6	app/code/Acme/Reports	app/code/Acme/Reports/registration.php	5
+module	magento	theme	frontend/Acme/default	registered	-1	app/design/frontend/Acme/default	app/design/frontend/Acme/default/registration.php	5

@@ -1,0 +1,121 @@
+snapshot 3baa39e66b23acbf343d5ced2eab1b506e666a0e vendor=none files=20
+file	app/code/Acme/Shapes/Cron/CircleArea.php	e0e69eb4c501b458413b013be78597a1cf830907	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/CircleDescribe.php	3bccde5e37bf57954c28637e04ad88261fc8185d	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/NewShape.php	d1dfaf35931ccf03c0e65cb1487aace41228edfd	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/NewSquare.php	3c1b072bace7692624eb404a4e358ec8ba508c56	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/ReportBuild.php	65e5eb13e17a852019b2051079853e7bce4477c6	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/ReportTitle.php	a6d2371ad5d6f87a256848b5553b5edf3fd4d631	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/ShapeArea.php	0e4fbedbc79b3a20e6a9f14a09d22c59ff17f6ce	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/SquareArea.php	11772636d6159bf0990d762763b80e64892acad0	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/SquareDescribe.php	db974d8d0193f4cb03bf7ef25824d1c3570ece0d	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Model/Circle.php	f860b88aef3d3355e9a1b7b94cce751b55e99175	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Model/Report.php	2bf5e9dbec6bda6ff09555e8a7fa22cfb9a9cd8e	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Model/Shape.php	e29288c2ba290529c4952ddc15d2565cb94408ec	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Model/Square.php	fe98e045755727b5e4f96e2c8821342c5d77c90a	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Plugin/ReportLogger.php	4b5e4b3333f46f329b32b1b30db2ad52f17381a4	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/etc/crontab.xml	667dce77386b39032eb773de150efbe171d248d2	git	magento-crontab@1	ok
+file	app/code/Acme/Shapes/etc/di.xml	d6aad2db44c31a29c67d8e18aee3de3db865b8c0	git	magento-di@1	ok
+file	app/code/Acme/Shapes/etc/module.xml	44f231939c27773ba7cef92b004e998fdffc3f74	git	magento-module@1	ok
+file	app/code/Acme/Shapes/registration.php	838d237d7f856f70f471b413416a031a2b3ba7d4	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/etc/config.php	70f86ce8c0a1f37d8b5a60411d419b751fa96886	git	php@3+magento-config@1+magento-php-template@1	ok
+file	composer.json	0967ef424bce6791893e9a57bb952f80fd536e93	git	-	-
+symbol	app/code/Acme/Shapes/Cron/CircleArea.php	file:app/code/Acme/Shapes/Cron/CircleArea.php	app/code/Acme/Shapes/Cron/CircleArea.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/CircleArea.php	acme\\shapes\\cron\\circlearea	Acme\\Shapes\\Cron\\CircleArea	class	-	5-15	81f56cc67a44563485bef297b23669fccdc26c25	4ffdd84ce2a1acb8e2e5ba5a3576dbfc34959675	
+symbol	app/code/Acme/Shapes/Cron/CircleArea.php	acme\\shapes\\cron\\circlearea::__construct()	Acme\\Shapes\\Cron\\CircleArea::__construct()	method	acme\\shapes\\cron\\circlearea	7-9	360976b78be9b89445041fc102a90de4f7ec4f9a	113b900ccacb9a408379d732b88f00310a9d50bb	public
+symbol	app/code/Acme/Shapes/Cron/CircleArea.php	acme\\shapes\\cron\\circlearea::execute()	Acme\\Shapes\\Cron\\CircleArea::execute()	method	acme\\shapes\\cron\\circlearea	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	d8ee127eacb05bb08341711f415532f1ec604aa0	public
+symbol	app/code/Acme/Shapes/Cron/CircleDescribe.php	file:app/code/Acme/Shapes/Cron/CircleDescribe.php	app/code/Acme/Shapes/Cron/CircleDescribe.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/CircleDescribe.php	acme\\shapes\\cron\\circledescribe	Acme\\Shapes\\Cron\\CircleDescribe	class	-	5-15	5a0d1f509f54814921ba541584d1e620d21ff503	97bda403d40d7bf985e5b46e45a9c8a909cfc05f	
+symbol	app/code/Acme/Shapes/Cron/CircleDescribe.php	acme\\shapes\\cron\\circledescribe::__construct()	Acme\\Shapes\\Cron\\CircleDescribe::__construct()	method	acme\\shapes\\cron\\circledescribe	7-9	360976b78be9b89445041fc102a90de4f7ec4f9a	113b900ccacb9a408379d732b88f00310a9d50bb	public
+symbol	app/code/Acme/Shapes/Cron/CircleDescribe.php	acme\\shapes\\cron\\circledescribe::execute()	Acme\\Shapes\\Cron\\CircleDescribe::execute()	method	acme\\shapes\\cron\\circledescribe	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	3645cd6b5d4de68c42fbe7a9b4b9fd8ed2fe8e21	public
+symbol	app/code/Acme/Shapes/Cron/NewShape.php	file:app/code/Acme/Shapes/Cron/NewShape.php	app/code/Acme/Shapes/Cron/NewShape.php	file	-	1-11		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/NewShape.php	acme\\shapes\\cron\\newshape	Acme\\Shapes\\Cron\\NewShape	class	-	5-11	03a70458752326748e554a430d1a5c5b8787981d	fcb340620a392847dca69f9a0b9b5ff3542d6796	
+symbol	app/code/Acme/Shapes/Cron/NewShape.php	acme\\shapes\\cron\\newshape::execute()	Acme\\Shapes\\Cron\\NewShape::execute()	method	acme\\shapes\\cron\\newshape	7-10	1ee4a345d9824cce44436dc6b9f17cce321afe61	be8b2427c97cd6593343a8f653c70a28438ffabc	public
+symbol	app/code/Acme/Shapes/Cron/NewSquare.php	file:app/code/Acme/Shapes/Cron/NewSquare.php	app/code/Acme/Shapes/Cron/NewSquare.php	file	-	1-11		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/NewSquare.php	acme\\shapes\\cron\\newsquare	Acme\\Shapes\\Cron\\NewSquare	class	-	5-11	b440d52b250b5c98cec59f3f063928267dcd75a4	6440a0379eb086659a7bf5ef6409f10c1894dab0	
+symbol	app/code/Acme/Shapes/Cron/NewSquare.php	acme\\shapes\\cron\\newsquare::execute()	Acme\\Shapes\\Cron\\NewSquare::execute()	method	acme\\shapes\\cron\\newsquare	7-10	1ee4a345d9824cce44436dc6b9f17cce321afe61	82969331dbbacaca9c0a0b0f2595dee97eb06f29	public
+symbol	app/code/Acme/Shapes/Cron/ReportBuild.php	file:app/code/Acme/Shapes/Cron/ReportBuild.php	app/code/Acme/Shapes/Cron/ReportBuild.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/ReportBuild.php	acme\\shapes\\cron\\reportbuild	Acme\\Shapes\\Cron\\ReportBuild	class	-	5-15	dc027889cb755a223f46d5adfa4632cee92873e6	469f3e25387aeb6ce2bbd57f4ae20339e0c71a29	
+symbol	app/code/Acme/Shapes/Cron/ReportBuild.php	acme\\shapes\\cron\\reportbuild::__construct()	Acme\\Shapes\\Cron\\ReportBuild::__construct()	method	acme\\shapes\\cron\\reportbuild	7-9	020df79b660b6bae6832b9be7770dddf90303b7c	4fe311793da78a8340886ae63b44ef48c634d8b4	public
+symbol	app/code/Acme/Shapes/Cron/ReportBuild.php	acme\\shapes\\cron\\reportbuild::execute()	Acme\\Shapes\\Cron\\ReportBuild::execute()	method	acme\\shapes\\cron\\reportbuild	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	49a68db0ec23b2585b396e854fd5a49471af3193	public
+symbol	app/code/Acme/Shapes/Cron/ReportTitle.php	file:app/code/Acme/Shapes/Cron/ReportTitle.php	app/code/Acme/Shapes/Cron/ReportTitle.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/ReportTitle.php	acme\\shapes\\cron\\reporttitle	Acme\\Shapes\\Cron\\ReportTitle	class	-	5-15	f91b713ebd723ae7c088bb21d30bcc4c89ac9eef	3b0031066b6942229efeb33f330d6afd3246092b	
+symbol	app/code/Acme/Shapes/Cron/ReportTitle.php	acme\\shapes\\cron\\reporttitle::__construct()	Acme\\Shapes\\Cron\\ReportTitle::__construct()	method	acme\\shapes\\cron\\reporttitle	7-9	020df79b660b6bae6832b9be7770dddf90303b7c	4fe311793da78a8340886ae63b44ef48c634d8b4	public
+symbol	app/code/Acme/Shapes/Cron/ReportTitle.php	acme\\shapes\\cron\\reporttitle::execute()	Acme\\Shapes\\Cron\\ReportTitle::execute()	method	acme\\shapes\\cron\\reporttitle	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	a73da5f3a183bb7450242c650f13c9e16d9656fb	public
+symbol	app/code/Acme/Shapes/Cron/ShapeArea.php	file:app/code/Acme/Shapes/Cron/ShapeArea.php	app/code/Acme/Shapes/Cron/ShapeArea.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/ShapeArea.php	acme\\shapes\\cron\\shapearea	Acme\\Shapes\\Cron\\ShapeArea	class	-	5-15	745bbb234db83daa71ca90f17ab32aef554bb116	87bd68ef1c7afe0c0e7c89332775501ec61b8a0d	
+symbol	app/code/Acme/Shapes/Cron/ShapeArea.php	acme\\shapes\\cron\\shapearea::__construct()	Acme\\Shapes\\Cron\\ShapeArea::__construct()	method	acme\\shapes\\cron\\shapearea	7-9	a559d95ce1c67dfa06d6450bcab1f384f359d61b	cd59ee643e099a4946d3edebf2cb91365d922fbd	public
+symbol	app/code/Acme/Shapes/Cron/ShapeArea.php	acme\\shapes\\cron\\shapearea::execute()	Acme\\Shapes\\Cron\\ShapeArea::execute()	method	acme\\shapes\\cron\\shapearea	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	d8ee127eacb05bb08341711f415532f1ec604aa0	public
+symbol	app/code/Acme/Shapes/Cron/SquareArea.php	file:app/code/Acme/Shapes/Cron/SquareArea.php	app/code/Acme/Shapes/Cron/SquareArea.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/SquareArea.php	acme\\shapes\\cron\\squarearea	Acme\\Shapes\\Cron\\SquareArea	class	-	5-15	a981e6075f2f6841a475ecf54dd2cdf68067c153	2610083f2d3416e4d7d0e5ba9928656e7cdc5e6d	
+symbol	app/code/Acme/Shapes/Cron/SquareArea.php	acme\\shapes\\cron\\squarearea::__construct()	Acme\\Shapes\\Cron\\SquareArea::__construct()	method	acme\\shapes\\cron\\squarearea	7-9	5834f0911e309324d0607b8dce4d033f62aa34b3	e6550ac3b1635faf396635270396fa7c402650ef	public
+symbol	app/code/Acme/Shapes/Cron/SquareArea.php	acme\\shapes\\cron\\squarearea::execute()	Acme\\Shapes\\Cron\\SquareArea::execute()	method	acme\\shapes\\cron\\squarearea	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	d8ee127eacb05bb08341711f415532f1ec604aa0	public
+symbol	app/code/Acme/Shapes/Cron/SquareDescribe.php	file:app/code/Acme/Shapes/Cron/SquareDescribe.php	app/code/Acme/Shapes/Cron/SquareDescribe.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
+symbol	app/code/Acme/Shapes/Cron/SquareDescribe.php	acme\\shapes\\cron\\squaredescribe	Acme\\Shapes\\Cron\\SquareDescribe	class	-	5-15	22c848f33c8965548a8b710bdd6df8ff92b1aef6	b280a2f308f3009c265643b1d1b013ffb335386d	
+symbol	app/code/Acme/Shapes/Cron/SquareDescribe.php	acme\\shapes\\cron\\squaredescribe::__construct()	Acme\\Shapes\\Cron\\SquareDescribe::__construct()	method	acme\\shapes\\cron\\squaredescribe	7-9	5834f0911e309324d0607b8dce4d033f62aa34b3	e6550ac3b1635faf396635270396fa7c402650ef	public
+symbol	app/code/Acme/Shapes/Cron/SquareDescribe.php	acme\\shapes\\cron\\squaredescribe::execute()	Acme\\Shapes\\Cron\\SquareDescribe::execute()	method	acme\\shapes\\cron\\squaredescribe	11-14	1ee4a345d9824cce44436dc6b9f17cce321afe61	3645cd6b5d4de68c42fbe7a9b4b9fd8ed2fe8e21	public
+symbol	app/code/Acme/Shapes/Model/Circle.php	file:app/code/Acme/Shapes/Model/Circle.php	app/code/Acme/Shapes/Model/Circle.php	file	-	1-7		66d080d74b67e5ae218cab45bb54abc2c360af73	
+symbol	app/code/Acme/Shapes/Model/Circle.php	acme\\shapes\\model\\circle	Acme\\Shapes\\Model\\Circle	class	-	5-7	c8d9ba9bf40010e9261f22ea4cd21fadfa930a90	9fecbbf04f8259f1a7b8dac3d69ad4fa4effb461	
+symbol	app/code/Acme/Shapes/Model/Report.php	file:app/code/Acme/Shapes/Model/Report.php	app/code/Acme/Shapes/Model/Report.php	file	-	1-16		66d080d74b67e5ae218cab45bb54abc2c360af73	
+symbol	app/code/Acme/Shapes/Model/Report.php	acme\\shapes\\model\\report	Acme\\Shapes\\Model\\Report	class	-	5-16	12ee8038e5e77328ff21433a0cbfdbd3be4ee062	a45e10678368aab833525432bae27b9f2e9f3f81	
+symbol	app/code/Acme/Shapes/Model/Report.php	acme\\shapes\\model\\report::build()	Acme\\Shapes\\Model\\Report::build()	method	acme\\shapes\\model\\report	7-10	74010c0a5cec4ac98d1c1d15ed84a8bbf0a76eab	53512ef5c7bdf9e0f4dfc954e75f14fe17a0cfad	public
+symbol	app/code/Acme/Shapes/Model/Report.php	acme\\shapes\\model\\report::title()	Acme\\Shapes\\Model\\Report::title()	method	acme\\shapes\\model\\report	12-15	563d7f9e5b797615e2580b6ad8fb70f589f886c8	47180db6bccb6a00bc8406227491519959ef16ca	public
+symbol	app/code/Acme/Shapes/Model/Shape.php	file:app/code/Acme/Shapes/Model/Shape.php	app/code/Acme/Shapes/Model/Shape.php	file	-	1-23		66d080d74b67e5ae218cab45bb54abc2c360af73	
+symbol	app/code/Acme/Shapes/Model/Shape.php	acme\\shapes\\model\\shape	Acme\\Shapes\\Model\\Shape	class	-	5-23	60324a1f890b393d22ae1c1b659991bec0968ae9	026aa018c2f0902f4784bb693396a2f52d37d66f	
+symbol	app/code/Acme/Shapes/Model/Shape.php	acme\\shapes\\model\\shape::$sides	Acme\\Shapes\\Model\\Shape::$sides	property	acme\\shapes\\model\\shape	7-7		916c259d0c83472d1e88c83d2c054b6a2b4ba8db	
+symbol	app/code/Acme/Shapes/Model/Shape.php	acme\\shapes\\model\\shape::__construct()	Acme\\Shapes\\Model\\Shape::__construct()	method	acme\\shapes\\model\\shape	9-12	c480c6666a7c837ef1bccb61c1691d7901be29f1	0495fcd312ecedcda88023ac7aa8500546b3b85b	public
+symbol	app/code/Acme/Shapes/Model/Shape.php	acme\\shapes\\model\\shape::area()	Acme\\Shapes\\Model\\Shape::area()	method	acme\\shapes\\model\\shape	14-17	3e9b9a6c74bcbab4dbf58ad5c1d433c5b9af0d73	1c6862d22ef7db6911539880661f05d9818caca2	public
+symbol	app/code/Acme/Shapes/Model/Shape.php	acme\\shapes\\model\\shape::describe()	Acme\\Shapes\\Model\\Shape::describe()	method	acme\\shapes\\model\\shape	19-22	4d8a7ca1c535cca8787bddd3ddd2899a0ade178c	620a8c9fb102a69e7b77fd8f91507769c6dea7ec	public
+symbol	app/code/Acme/Shapes/Model/Square.php	file:app/code/Acme/Shapes/Model/Square.php	app/code/Acme/Shapes/Model/Square.php	file	-	1-16		66d080d74b67e5ae218cab45bb54abc2c360af73	
+symbol	app/code/Acme/Shapes/Model/Square.php	acme\\shapes\\model\\square	Acme\\Shapes\\Model\\Square	class	-	5-16	9a522c4757aac43a4f632e51bab4bb07304e6ec1	25cd980503cf87b3e394e88e1b8d809cbe586e26	
+symbol	app/code/Acme/Shapes/Model/Square.php	acme\\shapes\\model\\square::__construct()	Acme\\Shapes\\Model\\Square::__construct()	method	acme\\shapes\\model\\square	7-10	c480c6666a7c837ef1bccb61c1691d7901be29f1	0399587794afc401877fc902d7a8a46b01bcccf8	public
+symbol	app/code/Acme/Shapes/Model/Square.php	acme\\shapes\\model\\square::area()	Acme\\Shapes\\Model\\Square::area()	method	acme\\shapes\\model\\square	12-15	3e9b9a6c74bcbab4dbf58ad5c1d433c5b9af0d73	d2e9126cfd157eb5502bdf4ee51a8f73d7f6bbf3	public
+symbol	app/code/Acme/Shapes/Plugin/ReportLogger.php	file:app/code/Acme/Shapes/Plugin/ReportLogger.php	app/code/Acme/Shapes/Plugin/ReportLogger.php	file	-	1-12		1f0bc5e199ebdd437a349273f60ee16fdde84165	
+symbol	app/code/Acme/Shapes/Plugin/ReportLogger.php	acme\\shapes\\plugin\\reportlogger	Acme\\Shapes\\Plugin\\ReportLogger	class	-	5-12	46b178c475e66a768d885c898111b9920388cccf	f3876f8ad845218399cc4bd4bde12bd7757a48dc	
+symbol	app/code/Acme/Shapes/Plugin/ReportLogger.php	acme\\shapes\\plugin\\reportlogger::$prefix	Acme\\Shapes\\Plugin\\ReportLogger::$prefix	property	acme\\shapes\\plugin\\reportlogger	7-7		3e3ac00383985e7ed9e8ba79805f94b46a5ba426	
+symbol	app/code/Acme/Shapes/Plugin/ReportLogger.php	acme\\shapes\\plugin\\reportlogger::beforebuild()	Acme\\Shapes\\Plugin\\ReportLogger::beforeBuild()	method	acme\\shapes\\plugin\\reportlogger	9-11	2c845e6ff0433bdd8948a7d4a951c0ecd751c5d2	51ce356f4fb9594b5768538716b878ee13af969d	public
+symbol	app/code/Acme/Shapes/registration.php	file:app/code/Acme/Shapes/registration.php	app/code/Acme/Shapes/registration.php	file	-	1-5		7f4d5af7039f6da3b4f9043d303a4c008695ccb8	
+symbol	app/etc/config.php	file:app/etc/config.php	app/etc/config.php	file	-	1-2		02ecc6c3ab55bea75db24581ff1ac9c9cfca4414	
+edge	app/code/Acme/Shapes/Cron/CircleArea.php	13	acme\\shapes\\cron\\circlearea::execute()	call	inferred	*	acme\\shapes\\model\\circle::area()	property $shape
+edge	app/code/Acme/Shapes/Cron/CircleDescribe.php	13	acme\\shapes\\cron\\circledescribe::execute()	call	inferred	*	acme\\shapes\\model\\circle::describe()	property $shape
+edge	app/code/Acme/Shapes/Cron/NewShape.php	9	acme\\shapes\\cron\\newshape::execute()	new	proven	*	acme\\shapes\\model\\shape::__construct()	-
+edge	app/code/Acme/Shapes/Cron/NewSquare.php	9	acme\\shapes\\cron\\newsquare::execute()	new	proven	*	acme\\shapes\\model\\square::__construct()	-
+edge	app/code/Acme/Shapes/Cron/ReportBuild.php	13	acme\\shapes\\cron\\reportbuild::execute()	call	inferred	*	acme\\shapes\\model\\report::build()	property $shape
+edge	app/code/Acme/Shapes/Cron/ReportTitle.php	13	acme\\shapes\\cron\\reporttitle::execute()	call	inferred	*	acme\\shapes\\model\\report::title()	property $shape
+edge	app/code/Acme/Shapes/Cron/ShapeArea.php	13	acme\\shapes\\cron\\shapearea::execute()	call	inferred	*	acme\\shapes\\model\\shape::area()	property $shape
+edge	app/code/Acme/Shapes/Cron/SquareArea.php	13	acme\\shapes\\cron\\squarearea::execute()	call	inferred	*	acme\\shapes\\model\\square::area()	property $shape
+edge	app/code/Acme/Shapes/Cron/SquareDescribe.php	13	acme\\shapes\\cron\\squaredescribe::execute()	call	inferred	*	acme\\shapes\\model\\square::describe()	property $shape
+edge	app/code/Acme/Shapes/Model/Circle.php	5	acme\\shapes\\model\\circle	extends	proven	*	acme\\shapes\\model\\shape	-
+edge	app/code/Acme/Shapes/Model/Shape.php	21	acme\\shapes\\model\\shape::describe()	call	proven	*	acme\\shapes\\model\\shape::area()	-
+edge	app/code/Acme/Shapes/Model/Square.php	5	acme\\shapes\\model\\square	extends	proven	*	acme\\shapes\\model\\shape	-
+edge	app/code/Acme/Shapes/registration.php	5	file:app/code/Acme/Shapes/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Shapes/registration.php	5	file:app/code/Acme/Shapes/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+config	app/code/Acme/Shapes/etc/crontab.xml	4	cron_job	global	square_area		Acme\\Shapes\\Cron\\SquareArea::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	5	cron_job	global	shape_area		Acme\\Shapes\\Cron\\ShapeArea::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	6	cron_job	global	circle_area		Acme\\Shapes\\Cron\\CircleArea::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	7	cron_job	global	square_describe		Acme\\Shapes\\Cron\\SquareDescribe::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	8	cron_job	global	circle_describe		Acme\\Shapes\\Cron\\CircleDescribe::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	9	cron_job	global	new_square		Acme\\Shapes\\Cron\\NewSquare::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	10	cron_job	global	new_shape		Acme\\Shapes\\Cron\\NewShape::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	11	cron_job	global	report_build		Acme\\Shapes\\Cron\\ReportBuild::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/crontab.xml	12	cron_job	global	report_title		Acme\\Shapes\\Cron\\ReportTitle::execute	{"group":"default","schedule":"* * * * *"}
+config	app/code/Acme/Shapes/etc/di.xml	3	plugin	global	Acme\\Shapes\\Model\\Report	log	Acme\\Shapes\\Plugin\\ReportLogger	{}
+config	app/code/Acme/Shapes/etc/module.xml	3	module_declaration	global	Acme_Shapes			{"sequence":[]}
+config	app/code/Acme/Shapes/registration.php	5	registration	global	Acme_Shapes		module	{"root":"app/code/Acme/Shapes"}
+config	app/etc/config.php	1	module_config	global	app/etc/config.php		ok	{}
+config	app/etc/config.php	2	module_status	global	Acme_Shapes		1	{"position":0}
+config	app/etc/config.php	2	module_status	global	Acme_Vendored		1	{"position":1}
+derived	magento	magento-derived@5
+derived_edge	magento	plugin	acme\\shapes\\model\\report	*	acme\\shapes\\plugin\\reportlogger	proven	plugin log	app/code/Acme/Shapes/etc/di.xml	3	Acme\\Shapes\\Model\\Report	Acme\\Shapes\\Plugin\\ReportLogger
+derived_edge	magento	plugin	acme\\shapes\\model\\report::build()	*	acme\\shapes\\plugin\\reportlogger::beforebuild()	proven	before plugin log	app/code/Acme/Shapes/etc/di.xml	3	Acme\\Shapes\\Model\\Report::build()	Acme\\Shapes\\Plugin\\ReportLogger::beforeBuild()
+entry_point	magento	ep:cron:circle_area	acme\\shapes\\cron\\circlearea::execute()	cron	crontab	Acme\\Shapes\\Cron\\CircleArea::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	6
+entry_point	magento	ep:cron:circle_describe	acme\\shapes\\cron\\circledescribe::execute()	cron	crontab	Acme\\Shapes\\Cron\\CircleDescribe::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	8
+entry_point	magento	ep:cron:new_shape	acme\\shapes\\cron\\newshape::execute()	cron	crontab	Acme\\Shapes\\Cron\\NewShape::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	10
+entry_point	magento	ep:cron:new_square	acme\\shapes\\cron\\newsquare::execute()	cron	crontab	Acme\\Shapes\\Cron\\NewSquare::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	9
+entry_point	magento	ep:cron:report_build	acme\\shapes\\cron\\reportbuild::execute()	cron	crontab	Acme\\Shapes\\Cron\\ReportBuild::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	11
+entry_point	magento	ep:cron:report_title	acme\\shapes\\cron\\reporttitle::execute()	cron	crontab	Acme\\Shapes\\Cron\\ReportTitle::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	12
+entry_point	magento	ep:cron:shape_area	acme\\shapes\\cron\\shapearea::execute()	cron	crontab	Acme\\Shapes\\Cron\\ShapeArea::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	5
+entry_point	magento	ep:cron:square_area	acme\\shapes\\cron\\squarearea::execute()	cron	crontab	Acme\\Shapes\\Cron\\SquareArea::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	4
+entry_point	magento	ep:cron:square_describe	acme\\shapes\\cron\\squaredescribe::execute()	cron	crontab	Acme\\Shapes\\Cron\\SquareDescribe::execute()	proven	-	Acme_Shapes	app/code/Acme/Shapes/etc/crontab.xml	7
+module	magento	module	Acme_Shapes	enabled	0	app/code/Acme/Shapes	app/code/Acme/Shapes/registration.php	5
+module	magento	module	Acme_Vendored	missing	1			0
+issue	magento	module_not_found	Acme_Vendored	app/etc/config.php	2	Acme_Vendored is enabled in app/etc/config.php but no registration.php registers it (is vendor/ indexed?).
