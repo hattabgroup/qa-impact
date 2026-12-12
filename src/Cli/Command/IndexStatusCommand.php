@@ -6,7 +6,6 @@ namespace QaImpact\Cli\Command;
 
 use QaImpact\Cli\ExitCode;
 use QaImpact\Index\IndexDatabase;
-use QaImpact\Index\IndexService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,7 +24,7 @@ final class IndexStatusCommand extends TargetCommand
             return ExitCode::Complete->value;
         }
 
-        $service = IndexService::forConfig($config);
+        $service = $this->indexService($config, $output);
         $snapshots = $service->reader()->snapshots();
         $output->writeln(OutputFormatter::escape(\sprintf('Index %s (%.1f MB), %d snapshot(s)', $path, filesize($path) / 1048576, \count($snapshots))));
         foreach ($snapshots as $s) {

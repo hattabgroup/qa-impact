@@ -39,7 +39,7 @@ final class IndexCallersCommand extends TargetCommand
         $symbol = SymbolId::fromDisplay((string) $input->getArgument('symbol'));
         $timeout = IndexBuildCommand::lockTimeout($input);
 
-        $service = IndexService::forConfig($this->loadConfig($input));
+        $service = $this->indexService($this->loadConfig($input), $output);
         $revision = $service->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
         $snapshot = $service->snapshotFor($revision, $timeout);
         $reader = $service->reader();

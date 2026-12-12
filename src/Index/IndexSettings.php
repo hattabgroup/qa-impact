@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace QaImpact\Index;
 
+use QaImpact\Adapter\AdapterDetector;
 use QaImpact\Adapter\AdapterFiles;
-use QaImpact\Adapter\AdapterRegistry;
+use QaImpact\Adapter\AdapterSelection;
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Config\Config;
 use QaImpact\Index\Extraction\FileExtractor;
@@ -50,6 +51,8 @@ final readonly class IndexSettings
         public array $adapters = [],
         public array $diffPackages = [],
         public ?string $packageArchive = null,
+        /** How the adapters were chosen, when they came from the configuration (fromConfig()) */
+        public ?AdapterSelection $selection = null,
     ) {
         $this->files = array_map(static fn(FrameworkAdapter $adapter): AdapterFiles => $adapter->files(), $adapters);
         $this->exclude = $exclude ?? self::merged(array_map(static fn(AdapterFiles $f): array => $f->defaultExcludes(), $this->files));
@@ -69,26 +72,30 @@ final readonly class IndexSettings
      */
     public function withVendorMode(string $vendorMode): self
     {
-        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters, $this->diffPackages, $this->packageArchive);
+        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters, $this->diffPackages, $this->packageArchive, $this->selection);
     }
 
-    public static function fromConfig(Config $config): self
+    /**
+     * @param ?string $commit the head commit `adapters: [auto]` detects on; null: HEAD
+     */
+    public static function fromConfig(Config $config, ?string $commit = null): self
     {
         // Unset, the adapters' defaults apply; a configured list replaces them.
         $exclude = 'default' === $config->source('index.exclude') ? null : $config->get('index.exclude');
         $vendor = $config->get('index.vendor');
         $maxKb = $config->get('index.max_file_kb');
-        $adapters = $config->get('adapters');
         $diff = $config->get('vendor.diff_packages');
-        \assert((null === $exclude || \is_array($exclude)) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($adapters) && \is_array($diff));
+        \assert((null === $exclude || \is_array($exclude)) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($diff));
+        $selection = AdapterDetector::forConfig($config, $commit);
 
         return new self(
             null === $exclude ? null : array_values(array_map('strval', $exclude)),
             $vendor,
             $maxKb * 1024,
-            AdapterRegistry::create(array_values(array_map('strval', $adapters))),
+            $selection->adapters,
             array_values(array_map('strval', $diff)),
             $config->cacheDir() . '/packages',
+            $selection,
         );
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Cli\Command;
 
+use QaImpact\Adapter\AdapterSelection;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Config\Config;
 use QaImpact\Exception\InvalidInputException;
@@ -40,21 +41,26 @@ final class ConfigDumpCommand extends TargetCommand
         }
 
         $config = $this->loadConfig($input);
+        $settings = $this->indexSettings($config, $output);
 
         if ('json' === $format) {
-            $output->writeln($this->toJson($config), OutputInterface::OUTPUT_RAW);
+            $output->writeln($this->toJson($config, $settings), OutputInterface::OUTPUT_RAW);
         } else {
-            $this->writeText($config, $output);
+            $this->writeText($config, $settings, $output);
         }
 
         return ExitCode::Complete->value;
     }
 
-    private function toJson(Config $config): string
+    private function toJson(Config $config, IndexSettings $index): string
     {
         $settings = [];
-        foreach (self::effective($config) as $key => [$value, $source]) {
+        foreach (self::effective($config, $index) as $key => [$value, $source]) {
             $settings[$key] = ['value' => $value, 'source' => $source];
+        }
+        $selection = $index->selection;
+        if (null !== $selection && AdapterSelection::CONFIGURED !== $selection->how) {
+            $settings['adapters'] += ['resolved' => $selection->names(), 'how' => $selection->how];
         }
 
         return json_encode([
@@ -65,15 +71,22 @@ final class ConfigDumpCommand extends TargetCommand
         ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
     }
 
-    private function writeText(Config $config, OutputInterface $output): void
+    private function writeText(Config $config, IndexSettings $index, OutputInterface $output): void
     {
         $rows = [
             ['repo', $config->repository->root, 'flag --repo or current directory'],
             ['tool_dir', $config->toolRoot, 'tool installation'],
             ['config_file', $config->configFile ?? '(none)', null === $config->configFile ? 'no qa-impact.yml found' : 'resolved'],
         ];
-        foreach (self::effective($config) as $key => [$value, $source]) {
-            $rows[] = [$key, $this->display($value), $source];
+        foreach (self::effective($config, $index) as $key => [$value, $source]) {
+            $shown = $this->display($value);
+            $selection = $index->selection;
+            if ('adapters' === $key && null !== $selection && AdapterSelection::CONFIGURED !== $selection->how) {
+                // auto → magento (detected)
+                $shown = implode(', ', array_map(strval(...), (array) $value)) . ' → ' . implode(', ', $selection->names());
+                $source .= '; ' . (AdapterSelection::DETECTED === $selection->how ? 'detected' : 'nothing detected, the v0.1 default');
+            }
+            $rows[] = [$key, $shown, $source];
         }
 
         $keyWidth = max(array_map(static fn(array $r): int => mb_strlen($r[0]), $rows)) + 2;
@@ -94,14 +107,14 @@ final class ConfigDumpCommand extends TargetCommand
      *
      * @return array<string, array{mixed, string}>
      */
-    private static function effective(Config $config): array
+    private static function effective(Config $config, IndexSettings $index): array
     {
         $settings = [];
         foreach ($config->values() as $key => $value) {
             $settings[$key] = [$value, $config->source($key)];
         }
         if ('default' === $config->source('index.exclude')) {
-            $settings['index.exclude'] = [IndexSettings::fromConfig($config)->exclude, 'default of the adapters'];
+            $settings['index.exclude'] = [$index->exclude, 'default of the adapters'];
         }
 
         return $settings;

@@ -41,7 +41,7 @@ final class ConfigLoaderTest extends TestCase
         self::assertSame($this->repo, $config->repository->root);
         self::assertSame(self::TOOL_ROOT, $config->toolRoot);
         self::assertNull($config->configFile);
-        self::assertSame(['magento'], $config->get('adapters'));
+        self::assertSame(['auto'], $config->get('adapters'));
         self::assertSame(8, $config->get('analysis.max_depth'));
         self::assertSame('all', $config->get('index.vendor'));
         self::assertSame('/home/qa/.cache/qa-impact/' . sha1($this->repo), $config->cacheDir());

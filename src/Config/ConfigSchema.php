@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Config;
 
+use QaImpact\Adapter\AdapterDetector;
 use QaImpact\Adapter\AdapterRegistry;
 use QaImpact\Exception\InvalidInputException;
 
@@ -25,7 +26,8 @@ final class ConfigSchema
     {
         return [
             'cache_dir' => ['type' => self::TYPE_PATH, 'default' => null],
-            'adapters' => ['type' => self::TYPE_LIST, 'default' => ['magento'], 'choices' => AdapterRegistry::NAMES],
+            // "auto" detects the framework on the head commit (ADR 0003); a list of names always wins.
+            'adapters' => ['type' => self::TYPE_LIST, 'default' => [AdapterDetector::AUTO], 'choices' => [AdapterDetector::AUTO, ...AdapterRegistry::NAMES]],
             'index.vendor' => ['type' => self::TYPE_ENUM, 'default' => 'all', 'choices' => ['all', 'xml-only', 'none']],
             // Glob patterns (fnmatch, `*` also matches `/`); a trailing `/` means "this directory and everything below".
             // Unset, the adapters' defaults apply (build output, caches, uploads; see config:dump); a list replaces them.

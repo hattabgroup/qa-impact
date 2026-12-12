@@ -32,7 +32,7 @@ final class IndexGcCommand extends TargetCommand
         }
         $timeout = IndexBuildCommand::lockTimeout($input);
 
-        $result = IndexService::forConfig($this->loadConfig($input))->collectGarbage((int) $keep, true === $input->getOption('vacuum'), $timeout);
+        $result = $this->indexService($this->loadConfig($input), $output)->collectGarbage((int) $keep, true === $input->getOption('vacuum'), $timeout);
 
         $output->writeln(\sprintf('Kept %d snapshot(s); deleted %d snapshot(s) and %d unused fact set(s).', $result['kept'], $result['snapshots'], $result['fact_sets']));
 

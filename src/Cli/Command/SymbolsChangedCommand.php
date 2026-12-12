@@ -6,7 +6,6 @@ namespace QaImpact\Cli\Command;
 
 use QaImpact\Cli\ExitCode;
 use QaImpact\Git\BlobReader;
-use QaImpact\Index\IndexSettings;
 use QaImpact\Php\ChangedSymbolMapper;
 use QaImpact\Php\ChangedSymbols;
 use QaImpact\Php\SymbolChangeKind;
@@ -42,7 +41,7 @@ final class SymbolsChangedCommand extends ComparisonCommand
         $blobs = new BlobReader($config->repository->root);
 
         try {
-            $result = (new ChangedSymbolMapper($blobs, IndexSettings::fromConfig($config)->php))->map($changeSet);
+            $result = (new ChangedSymbolMapper($blobs, $this->indexSettings($config, $output, $changeSet->head->commit)->php))->map($changeSet);
         } finally {
             $blobs->close();
         }

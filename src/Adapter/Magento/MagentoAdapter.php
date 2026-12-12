@@ -35,6 +35,7 @@ use QaImpact\Adapter\Magento\Extractor\RequireJsConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\RoutesXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WebapiXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WidgetXmlExtractor;
+use QaImpact\Adapter\RepositoryTree;
 use QaImpact\Index\Derived\DerivedFacts;
 use QaImpact\Index\SnapshotView;
 use QaImpact\Php\SymbolId;
@@ -53,6 +54,24 @@ final class MagentoAdapter implements FrameworkAdapter
     public function version(): string
     {
         return '5';
+    }
+
+    /**
+     * A Magento project has app/etc/config.php or bin/magento; a module or theme repository has a
+     * registration.php that calls ComponentRegistrar::register.
+     */
+    public function detect(RepositoryTree $tree): bool
+    {
+        if ($tree->has('app/etc/config.php') || $tree->has('bin/magento')) {
+            return true;
+        }
+        foreach ($tree->paths() as $path) {
+            if ('registration.php' === basename($path) && str_contains((string) $tree->read($path), 'ComponentRegistrar::register')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function descriptor(): AdapterDescriptor

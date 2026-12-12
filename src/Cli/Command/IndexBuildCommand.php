@@ -42,7 +42,7 @@ final class IndexBuildCommand extends TargetCommand
     {
         $format = $this->formatOption($input);
         $timeout = self::lockTimeout($input);
-        $service = IndexService::forConfig($config = $this->loadConfig($input));
+        $service = $this->indexService($config = $this->loadConfig($input), $output);
         $revision = $service->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
 
         $result = $service->build($revision, $timeout, true === $input->getOption('rebuild'));

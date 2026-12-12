@@ -113,7 +113,7 @@ final class AnalyzeCommand extends ComparisonCommand
         $fanout = $config->get('analysis.max_fanout');
         \assert(\is_int($depth) && \is_int($fanout));
 
-        $result = (new ImpactAnalyzer(IndexService::forConfig($config), $depth, $fanout))->analyze($changes, $timeout, catalog: $catalog);
+        $result = (new ImpactAnalyzer($this->indexService($config, $output, $changes->head->commit), $depth, $fanout))->analyze($changes, $timeout, catalog: $catalog);
         if ($deployed) {
             $result = $result->withDeployment(new Deployment($environment, (new MrAttribution(new GitRunner($config->repository->root)))->attribute($result->changeSet)));
         }
