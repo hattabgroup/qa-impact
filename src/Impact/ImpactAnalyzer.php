@@ -181,6 +181,7 @@ final class ImpactAnalyzer
             $qa['questions'],
             $qa['tests'],
             $catalog->files,
+            warnings: $this->index->settings()->selection?->reportWarnings() ?? [],
         );
     }
 
@@ -223,6 +224,7 @@ final class ImpactAnalyzer
             $kind = match (true) {
                 $file->binary => 'binary',
                 'composer.lock' === $path => 'dependencies',
+                $this->isView($path) => 'view',
                 $settings->php->isPhp($path) => 'php',
                 // Read by an extractor, but the adapter keeps it component-level code (a template, a script).
                 null !== $owner && $this->isComponentLevel($path, $owner) => 'module_level',
@@ -235,6 +237,10 @@ final class ImpactAnalyzer
 
             if (null === $owner && $this->isCodePath($path)) {
                 $reasons[] = new PartialReason(PartialReason::UNOWNED_PATH, 'Changed file is under a code directory but no registered component owns it.', $path, $snapshots[$side]->commit);
+            }
+            $untraced = $file->binary ? null : $this->untracedFile($path);
+            if (null !== $untraced) {
+                $reasons[] = new PartialReason(PartialReason::UNTRACED_FILE, $untraced, $path, $snapshots[$side]->commit);
             }
             if ('configuration' === $kind) {
                 [$fileReasons, $fileNotes] = $this->configurationFile($file, $reader, $snapshots);
@@ -510,6 +516,30 @@ final class ImpactAnalyzer
         }
 
         return false;
+    }
+
+    private function isView(string $path): bool
+    {
+        foreach ($this->adapterFiles() as $files) {
+            if ($files->isView($path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** The first adapter's reason why a changed file is not traced (AdapterFiles::untracedFile()). */
+    private function untracedFile(string $path): ?string
+    {
+        foreach ($this->adapterFiles() as $files) {
+            $why = $files->untracedFile($path);
+            if (null !== $why) {
+                return $why;
+            }
+        }
+
+        return null;
     }
 
     private function isComponentLevel(string $path, Component $owner): bool

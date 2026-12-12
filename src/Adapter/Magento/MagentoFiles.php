@@ -68,6 +68,18 @@ final class MagentoFiles implements AdapterFiles
         return str_ends_with($lower, '.phtml') || (str_ends_with($lower, '.js') && 'requirejs-config.js' !== basename($path));
     }
 
+    /** Templates, layout and scripts of a module are `module_level` files, as in result schema 1.1. */
+    public function isView(string $path): bool
+    {
+        return false;
+    }
+
+    /** Magento's configuration is traced (the XML extractors), so no file is untraced as a whole. */
+    public function untracedFile(string $path): ?string
+    {
+        return null;
+    }
+
     /**
      * View files are templates, layout, JavaScript, styles and UI components of a module's `view/`
      * or of a theme's `web/` and `<Vendor_Module>/` folders. Such a file is shown by some page or

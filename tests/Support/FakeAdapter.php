@@ -26,12 +26,16 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
      * @param list<string>                             $extensions indexed besides php
      * @param list<string>                             $excludes   default excludes
      * @param ?\Closure(SnapshotView): DerivedFacts    $derive     the derived facts of a snapshot; none by default
+     * @param list<string>                             $views      fnmatch patterns of view files
+     * @param array<string, string>                    $untraced   fnmatch pattern → why such a file is not traced
      */
     public function __construct(
         private readonly array $extensions = ['xml'],
         private readonly array $excludes = ['generated/'],
         private readonly ?AdapterDescriptor $descriptor = null,
         private readonly ?\Closure $derive = null,
+        private readonly array $views = [],
+        private readonly array $untraced = [],
     ) {}
 
     public function id(): string
@@ -107,6 +111,22 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
     public function isComponentLevel(string $path, Component $owner): bool
     {
         return false;
+    }
+
+    public function isView(string $path): bool
+    {
+        return [] !== array_filter($this->views, static fn(string $pattern): bool => fnmatch($pattern, $path));
+    }
+
+    public function untracedFile(string $path): ?string
+    {
+        foreach ($this->untraced as $pattern => $why) {
+            if (fnmatch($pattern, $path)) {
+                return $why;
+            }
+        }
+
+        return null;
     }
 
     public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, Component $owner): ?string

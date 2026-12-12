@@ -66,6 +66,7 @@
             "minProperties": 1,
             "maxProperties": 1,
             "additionalProperties": false,
+            "patternProperties": {"^[a-z][a-z0-9_]*$": {"type": "string", "minLength": 1, "description": "An entry point kind of an adapter (e.g. Laravel's route); qa-impact scenarios:validate checks it against the adapters in use."}},
             "properties": {
                 "rest": {"type": "string", "pattern": "^(?:[A-Za-z*]+\\s+)?/\\S*$", "examples": ["GET /V1/carts/mine", "/V1/carts/*"]},
                 "soap": {"type": "string", "examples": ["Magento\\Quote\\Api\\CartManagementInterface::placeOrder"]},
@@ -77,7 +78,7 @@
                 "entry_point": {"type": "string", "pattern": "^ep:"},
                 "event": {"type": "string", "examples": ["sales_order_place_after"]},
                 "symbol": {"type": "string", "examples": ["Magento\\Quote\\Model\\QuoteManagement::placeOrder", "Acme\\Cart\\Model\\Adder"]},
-                "module": {"type": "string", "pattern": "^[A-Za-z0-9*]+_[A-Za-z0-9_*]+$"}
+                "module": {"type": "string", "pattern": "^[^\\s:]+$", "examples": ["Magento_Checkout", "Acme_*"], "description": "A component name in the adapter's form, e.g. Magento's Vendor_Module."}
             }
         }
     }

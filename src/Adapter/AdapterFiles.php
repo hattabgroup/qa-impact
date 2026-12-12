@@ -60,6 +60,19 @@ interface AdapterFiles
     public function isComponentLevel(string $path, Component $owner): bool;
 
     /**
+     * Whether a changed file is a view (file kind `view`, result schema 1.2), e.g. a Blade
+     * template. Magento has none: its templates stay `module_level`, as in 1.1.
+     */
+    public function isView(string $path): bool;
+
+    /**
+     * Why a changed file is one the trace does not follow, as a sentence for the `untraced_file`
+     * partial reason (result schema 1.2), or null when it is traced or plain code. E.g. Laravel's
+     * configuration, migrations and `lang/`. Views use untracedViewFile() instead.
+     */
+    public function untracedFile(string $path): ?string;
+
+    /**
      * Why a changed view file of a component reaches no entry point, as a sentence for the
      * `untraced_view_file` partial reason, or null when the file is not a view file.
      */

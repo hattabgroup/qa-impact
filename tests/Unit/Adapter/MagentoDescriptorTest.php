@@ -50,7 +50,7 @@ final class MagentoDescriptorTest extends TestCase
 
         $schema = json_decode((string) file_get_contents(self::RESULT_SCHEMA), true, flags: \JSON_THROW_ON_ERROR);
         \assert(\is_array($schema));
-        $enum = $schema['properties']['entry_points']['items']['properties']['kind']['enum'];
+        $enum = $schema['then']['properties']['entry_points']['items']['properties']['kind']['enum'];
         \assert(\is_array($enum));
         sort($enum);
         self::assertSame($enum, $ids);

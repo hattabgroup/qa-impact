@@ -6,6 +6,22 @@
     "type": "object",
     "required": ["schema_version", "tool", "input", "status", "partial_reasons", "coverage", "changes", "changed_symbols", "config_changes", "seeds", "entry_points", "scenarios", "uncovered_entry_points", "questions", "tests", "affected_modules", "unresolved", "possible_callers", "truncated", "deployment", "run"],
     "additionalProperties": false,
+    "if": {"properties": {"schema_version": {"enum": ["1.0", "1.1"]}}},
+    "then": {
+        "description": "The closed lists of 1.0 and 1.1.",
+        "properties": {
+            "partial_reasons": {"items": {"properties": {"code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "vendor_packages_skipped", "truncated", "module_config_unreadable", "unowned_path", "untraced_view_file"]}}}},
+            "changes": {"items": {"properties": {"kind": {"enum": ["php", "configuration", "module_level", "binary", "dependencies", "project"]}}}},
+            "entry_points": {
+                "items": {
+                    "properties": {
+                        "id": {"pattern": "^ep:(rest|soap|http|layout|graphql|cron|consumer):"},
+                        "kind": {"enum": ["rest", "soap", "http", "layout", "graphql", "cron", "consumer"]}
+                    }
+                }
+            }
+        }
+    },
     "$defs": {
         "sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
         "revision": {
@@ -46,7 +62,7 @@
         }
     },
     "properties": {
-        "schema_version": {"enum": ["1.0", "1.1"], "description": "1.1 added deployment and the modes deploy and rollback"},
+        "schema_version": {"enum": ["1.0", "1.1", "1.2"], "description": "1.1 added deployment and the modes deploy and rollback. 1.2 opened the entry point kinds and added the file kind view and the partial code untraced_file; a document says 1.2 only when it uses one of them."},
         "tool": {
             "type": "object",
             "required": ["name", "version", "adapters"],
@@ -73,7 +89,7 @@
                         "properties": {"path": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "scenarios": {"type": "integer", "minimum": 0}}
                     }
                 },
-                "warnings": {"description": "The comparison's warnings (force push, skipped rename detection, shallow clone). Added in 1.1.", "type": "array", "items": {"type": "string"}}
+                "warnings": {"description": "The comparison's warnings (force push, skipped rename detection, shallow clone) and, from 0.2, that `adapters: auto` detected several frameworks. Added in 1.1.", "type": "array", "items": {"type": "string"}}
             }
         },
         "status": {"enum": ["complete", "partial"]},
@@ -84,7 +100,7 @@
                 "required": ["code", "message", "path", "rev", "line"],
                 "additionalProperties": false,
                 "properties": {
-                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "vendor_packages_skipped", "truncated", "module_config_unreadable", "unowned_path", "untraced_view_file"]},
+                    "code": {"enum": ["parse_error", "vendor_side_unavailable", "vendor_not_indexed", "vendor_packages_skipped", "truncated", "module_config_unreadable", "unowned_path", "untraced_view_file", "untraced_file"]},
                     "message": {"type": "string"},
                     "path": {"type": ["string", "null"]},
                     "rev": {"oneOf": [{"$ref": "#/$defs/sha"}, {"type": "null"}]},
@@ -113,7 +129,7 @@
                     "path": {"type": "string"},
                     "old_path": {"type": ["string", "null"]},
                     "status": {"type": "string"},
-                    "kind": {"enum": ["php", "configuration", "module_level", "binary", "dependencies", "project"]},
+                    "kind": {"enum": ["php", "configuration", "module_level", "binary", "dependencies", "project", "view"]},
                     "module": {"type": ["string", "null"]}
                 }
             }
@@ -178,8 +194,8 @@
                 "required": ["id", "kind", "area", "target", "module", "declared_at", "strength", "hops", "sides", "paths"],
                 "additionalProperties": false,
                 "properties": {
-                    "id": {"type": "string", "pattern": "^ep:(rest|soap|http|layout|graphql|cron|consumer):"},
-                    "kind": {"enum": ["rest", "soap", "http", "layout", "graphql", "cron", "consumer"]},
+                    "id": {"type": "string", "pattern": "^ep:[a-z][a-z0-9_]*:"},
+                    "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Open from 1.2: a kind of an adapter's descriptor. Consumers must accept unknown kinds."},
                     "area": {"type": "string"},
                     "target": {"type": "string"},
                     "module": {"type": "string"},

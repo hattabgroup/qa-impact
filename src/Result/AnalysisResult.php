@@ -26,12 +26,30 @@ use QaImpact\Php\SymbolChange;
  * Compatibility: a minor version (1.x) only adds keys; removing or changing one is version 2.
  * 1.1 added `deployment` (null unless the range is a deployment), the modes deploy and rollback, and
  * `input.warnings` (the comparison's warnings: force push, skipped rename detection, shallow clone).
+ * 1.2 opened the entry point kinds (an adapter's descriptor names them) and added the file kind
+ * `view` and the partial code `untraced_file` (ADR 0005). A document says the lowest version its
+ * values fit, so a result without a 1.2 value still says 1.1, byte for byte.
  * Findings carry a stable `id` derived from their content (`ep:…`, `sym:…`, `cfg:…`, `scn:…`,
  * `q:…`, `test:…`, `unr:…`); the Markdown report anchors each one with that id.
  */
 final readonly class AnalysisResult
 {
-    public const string SCHEMA_VERSION = '1.1';
+    /** The newest version written; a document without a 1.2 value says 1.1 (see schemaVersion()) */
+    public const string SCHEMA_VERSION = '1.2';
+
+    /** The entry point kinds, file kinds and partial codes of 1.1; any other value needs 1.2. */
+    private const array KINDS_1_1 = ['rest', 'soap', 'http', 'layout', 'graphql', 'cron', 'consumer'];
+    private const array FILE_KINDS_1_1 = ['php', 'configuration', 'module_level', 'binary', 'dependencies', 'project'];
+    private const array PARTIAL_CODES_1_1 = [
+        PartialReason::PARSE_ERROR,
+        PartialReason::VENDOR_SIDE_UNAVAILABLE,
+        PartialReason::VENDOR_NOT_INDEXED,
+        PartialReason::VENDOR_PACKAGES_SKIPPED,
+        PartialReason::TRUNCATED,
+        PartialReason::MODULE_CONFIG_UNREADABLE,
+        PartialReason::UNOWNED_PATH,
+        PartialReason::UNTRACED_VIEW_FILE,
+    ];
 
     /**
      * @param array<string, string>                                                                       $adapters    id → version
@@ -52,6 +70,7 @@ final readonly class AnalysisResult
      * @param list<array{id: string, entry_point: string, seed: ?string, text: string}>                   $questions
      * @param list<array<string, mixed>>                                                                  $tests       linked tests
      * @param list<array{path: string, sha256: string, scenarios: int}>                                    $catalogs
+     * @param list<string>                                                                                $warnings    for the report besides the comparison's, e.g. several frameworks detected
      */
     public function __construct(
         public string $toolVersion,
@@ -76,6 +95,7 @@ final readonly class AnalysisResult
         public array $tests = [],
         public array $catalogs = [],
         public ?Deployment $deployment = null,
+        public array $warnings = [],
     ) {}
 
     /** The same result with the deployed range's deliveries (merge requests) attached. */
@@ -104,6 +124,7 @@ final readonly class AnalysisResult
             $this->tests,
             $this->catalogs,
             $deployment,
+            $this->warnings,
         );
     }
 
@@ -122,7 +143,7 @@ final readonly class AnalysisResult
         $entryPoints = self::entryPointRows($this->reached);
 
         return [
-            'schema_version' => self::SCHEMA_VERSION,
+            'schema_version' => $this->schemaVersion(),
             'tool' => ['name' => 'qa-impact', 'version' => $this->toolVersion, 'adapters' => (object) $this->adapters],
             'input' => [
                 'mode' => $this->changeSet->mode->value,
@@ -131,7 +152,7 @@ final readonly class AnalysisResult
                 'target' => $revision($this->changeSet->target),
                 'settings' => (object) $this->settings,
                 'catalogs' => $this->catalogs,
-                'warnings' => $this->changeSet->warnings,
+                'warnings' => [...$this->changeSet->warnings, ...$this->warnings],
             ],
             'status' => $this->isPartial() ? 'partial' : 'complete',
             'partial_reasons' => $this->partialReasons,
@@ -162,6 +183,26 @@ final readonly class AnalysisResult
             )))),
             'run' => ['generated_at' => gmdate('Y-m-d\TH:i:s\Z', $this->generatedAt)],
         ];
+    }
+
+    /**
+     * The lowest version whose values this result fits: 1.2 only when it has an entry point kind,
+     * a file kind or a partial code that 1.2 added, so consumers of 1.1 keep reading Magento results.
+     */
+    public function schemaVersion(): string
+    {
+        $values = [
+            [array_map(static fn(ReachedEntryPoint $r): string => $r->entryPoint->kind, $this->reached), self::KINDS_1_1],
+            [array_column($this->files, 'kind'), self::FILE_KINDS_1_1],
+            [array_map(static fn(PartialReason $r): string => $r->code, $this->partialReasons), self::PARTIAL_CODES_1_1],
+        ];
+        foreach ($values as [$used, $known]) {
+            if ([] !== array_diff($used, $known)) {
+                return self::SCHEMA_VERSION;
+            }
+        }
+
+        return '1.1';
     }
 
     /**

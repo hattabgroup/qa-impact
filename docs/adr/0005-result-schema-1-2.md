@@ -1,6 +1,6 @@
 # ADR 0005: Result schema 1.2
 
-**Status:** Accepted (2026-12-12, v0.2 stage L0). Decision D16. Implemented in [L1.8](../stages/v0.2/l01-adapter-api.md).
+**Status:** Accepted (2026-12-12, v0.2 stage L0). Decision D16. Implemented in [L1.8](../stages/v0.2/l01-adapter-api.md) (2026-12-12).
 
 ## Context
 
