@@ -1,6 +1,6 @@
 # Stage 14: Test cases from a report (0.1.4)
 
-**Status:** In progress: 0.1.4 is prepared, and a generation with Claude on the example report worked; turning it on for the team's dashboard remains  
+**Status:** Done (2026-12-12): 0.1.4 is released, and the team's dashboard generates test cases with Claude  
 [← Stage 13](stage-13-vendor-package-diff.md) · [Plan overview](README.md)
 
 **Objective.** A QA team member opens a report on the dashboard and clicks **Generate test cases**. An AI model reads the report and writes test cases, which are saved in the report, shown on its page and downloadable as JSON, Markdown or CSV.
