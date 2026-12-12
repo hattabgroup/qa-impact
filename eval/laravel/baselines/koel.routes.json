@@ -1,0 +1,3397 @@
+[
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "/",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/web.base.php:29"
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "_boost/browser-logs",
+    "name": "boost.browser-logs",
+    "action": "Closure",
+    "middleware": [],
+    "path": "vendor/laravel/boost/src/BoostServiceProvider.php:106"
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/ai/prompt",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\AiController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/album/{album}/thumbnail",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchAlbumThumbnailController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums",
+    "name": "albums.index",
+    "action": "App\\Http\\Controllers\\API\\AlbumController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/albums",
+    "name": "albums.store",
+    "action": "App\\Http\\Controllers\\API\\AlbumController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums/random",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchRandomAlbumsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/albums/{album}",
+    "name": "albums.destroy",
+    "action": "App\\Http\\Controllers\\API\\AlbumController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums/{album}",
+    "name": "albums.show",
+    "action": "App\\Http\\Controllers\\API\\AlbumController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/albums/{album}",
+    "name": "albums.update",
+    "action": "App\\Http\\Controllers\\API\\AlbumController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums/{album}/information",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchAlbumInformationController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/albums/{album}/rating",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\RateAlbumController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums/{album}/songs",
+    "name": "albums.songs.index",
+    "action": "App\\Http\\Controllers\\API\\AlbumSongController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/albums/{album}/songs",
+    "name": "albums.songs.store",
+    "action": "App\\Http\\Controllers\\API\\AlbumSongController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/albums/{album}/songs/{song}",
+    "name": "albums.songs.destroy",
+    "action": "App\\Http\\Controllers\\API\\AlbumSongController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums/{album}/songs/{song}",
+    "name": "albums.songs.show",
+    "action": "App\\Http\\Controllers\\API\\AlbumSongController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/albums/{album}/songs/{song}",
+    "name": "albums.songs.update",
+    "action": "App\\Http\\Controllers\\API\\AlbumSongController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/albums/{album}/thumbnail",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchAlbumThumbnailController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists",
+    "name": "artists.index",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/artists",
+    "name": "artists.store",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/random",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchRandomArtistsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/artists/{artist}",
+    "name": "artists.destroy",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}",
+    "name": "artists.show",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/artists/{artist}",
+    "name": "artists.update",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}/albums",
+    "name": "artists.albums.index",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistAlbumController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/artists/{artist}/albums",
+    "name": "artists.albums.store",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistAlbumController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/artists/{artist}/albums/{album}",
+    "name": "artists.albums.destroy",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistAlbumController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}/albums/{album}",
+    "name": "artists.albums.show",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistAlbumController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/artists/{artist}/albums/{album}",
+    "name": "artists.albums.update",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistAlbumController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}/events",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Artist\\FetchArtistEventsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}/information",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Artist\\FetchArtistInformationController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/artists/{artist}/rating",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\RateArtistController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}/songs",
+    "name": "artists.songs.index",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistSongController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/artists/{artist}/songs",
+    "name": "artists.songs.store",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistSongController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/artists/{artist}/songs/{song}",
+    "name": "artists.songs.destroy",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistSongController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/artists/{artist}/songs/{song}",
+    "name": "artists.songs.show",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistSongController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/artists/{artist}/songs/{song}",
+    "name": "artists.songs.update",
+    "action": "App\\Http\\Controllers\\API\\Artist\\ArtistSongController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/broadcasting/auth",
+    "name": "broadcasting.auth",
+    "action": "Closure",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": "routes/api.base.php:162"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/browse/folders",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\MediaBrowser\\FetchSubfoldersController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/browse/songs",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\MediaBrowser\\PaginateFolderSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/data",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchInitialDataController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/demo/credits",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchDemoCreditsController",
+    "middleware": [
+      "api"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/duplicate-uploads",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\DiscardAllDuplicateUploadsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/duplicate-uploads",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\FetchDuplicateUploadsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/duplicate-uploads",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\KeepAllDuplicateUploadsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/duplicate-uploads/{duplicateUpload}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\DiscardDuplicateUploadController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/duplicate-uploads/{duplicateUpload}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\KeepDuplicateUploadController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/email-change/confirm/{user}",
+    "name": "email-change.confirm",
+    "action": "App\\Http\\Controllers\\API\\ConfirmEmailChangeController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1",
+      "Illuminate\\Routing\\Middleware\\ValidateSignature:relative"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/embed-options",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Embed\\EmbedOptionsController@encrypt",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\EnsureEmbedsEnabled",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:60,1,embeds"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/embeds/resolve",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Embed\\EmbedController@resolveForEmbeddable",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureEmbedsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/embeds/{embed}/{options}",
+    "name": "embeds.payload",
+    "action": "App\\Http\\Controllers\\API\\Embed\\EmbedController@getPayload",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\EnsureEmbedsEnabled",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:60,1,embeds"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/favorites",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FavoriteController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/favorites",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FavoriteController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/favorites/move",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\MoveFavoriteSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/favorites/toggle",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FavoriteController@toggle",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/forgot-password",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ForgotPasswordController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/genres",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\GenreController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/genres/{genre?}/songs",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PaginateSongsByGenreController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/genres/{genre?}/songs/queue",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchSongsToQueueByGenreController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/genres/{genre}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\GenreController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/interaction/batch/like",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\LikeMultipleSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/interaction/batch/unlike",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UnlikeMultipleSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/interaction/like",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ToggleLikeSongController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/interaction/play",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\RegisterPlayController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/invitations",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UserInvitationController@revoke",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/invitations",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UserInvitationController@get",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/invitations",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UserInvitationController@invite",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/invitations/accept",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UserInvitationController@accept",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/lastfm/authorization-url",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\GetLastfmAuthorizationUrlController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/lastfm/disconnect",
+    "name": "lastfm.disconnect",
+    "action": "App\\Http\\Controllers\\API\\DisconnectFromLastfmController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/lastfm/session-key",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\SetLastfmSessionKeyController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/licenses/activate",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ActivateLicenseController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/listenbrainz/token",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ListenBrainzTokenController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/listenbrainz/token",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ListenBrainzTokenController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/me",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\LogoutController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/me",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ProfileController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me",
+    "name": "auth.login",
+    "action": "App\\Http\\Controllers\\API\\Auth\\LoginWithCredentialsController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/me",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ProfileController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/equalizer-presets",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\EqualizerPresetController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/me/equalizer-presets/{id}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\EqualizerPresetController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/me/library-statistics",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchLibraryStatisticsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/me/listening-statistics",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchListeningStatisticsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/otp",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\LoginWithOneTimeTokenController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/passkey-login",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\LoginController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/me/passkey-login-options",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\LoginOptionsController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/me/passkeys",
+    "name": "passkeys.index",
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\PasskeyController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/passkeys",
+    "name": "passkeys.store",
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\PasskeyController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/me/passkeys/confirmation-options",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\ConfirmationOptionsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/passkeys/registration-options",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\RegistrationOptionsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/me/passkeys/{passkey}",
+    "name": "passkeys.destroy",
+    "action": "App\\Http\\Controllers\\API\\Auth\\Passkey\\PasskeyController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\AllowPasskeysFromRequestOrigin"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/me/password",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ChangePasswordController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PATCH",
+    "uri": "api/me/preferences",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UpdateUserPreferenceController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/me/sessions/others",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\LogOutOtherSessionsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/subsonic-api-key/regenerate",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Me\\RegenerateSubsonicApiKeyController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/me/two-factor",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\TwoFactor\\DisableController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/two-factor",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\TwoFactor\\EnrollController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/two-factor-challenge",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\TwoFactorChallengeController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/two-factor/confirm",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\TwoFactor\\ConfirmController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/me/two-factor/recovery-codes",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Auth\\TwoFactor\\RegenerateRecoveryCodesController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/one-time-token",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\GetOneTimeTokenController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/os/s3/song",
+    "name": "s3.song.remove",
+    "action": "App\\Http\\Controllers\\API\\LambdaSongController@remove",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\ObjectStorageAuthenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/os/s3/song",
+    "name": "s3.song.put",
+    "action": "App\\Http\\Controllers\\API\\LambdaSongController@put",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\ObjectStorageAuthenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/overview",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchOverviewController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/ping",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "api"
+    ],
+    "path": "routes/api.base.php:128"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlist-folders",
+    "name": "playlist-folders.index",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlist-folders",
+    "name": "playlist-folders.store",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/playlist-folders/{playlistFolder}/playlists",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderPlaylistController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/playlist-folders/{playlist_folder}",
+    "name": "playlist-folders.destroy",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlist-folders/{playlist_folder}",
+    "name": "playlist-folders.show",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/playlist-folders/{playlist_folder}",
+    "name": "playlist-folders.update",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlist-folders/{playlist_folder}/playlists",
+    "name": "playlist-folders.playlists.index",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderPlaylistController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlist-folders/{playlist_folder}/playlists",
+    "name": "playlist-folders.playlists.store",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderPlaylistController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlist-folders/{playlist_folder}/playlists/{playlist}",
+    "name": "playlist-folders.playlists.show",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderPlaylistController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/playlist-folders/{playlist_folder}/playlists/{playlist}",
+    "name": "playlist-folders.playlists.update",
+    "action": "App\\Http\\Controllers\\API\\PlaylistFolderPlaylistController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlists",
+    "name": "playlists.index",
+    "action": "App\\Http\\Controllers\\API\\PlaylistController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlists",
+    "name": "playlists.store",
+    "action": "App\\Http\\Controllers\\API\\PlaylistController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlists/collaborators/accept",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PlaylistCollaboration\\AcceptPlaylistCollaborationInviteController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/playlists/{playlist}",
+    "name": "playlists.destroy",
+    "action": "App\\Http\\Controllers\\API\\PlaylistController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlists/{playlist}",
+    "name": "playlists.show",
+    "action": "App\\Http\\Controllers\\API\\PlaylistController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/playlists/{playlist}",
+    "name": "playlists.update",
+    "action": "App\\Http\\Controllers\\API\\PlaylistController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/playlists/{playlist}/collaborators",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PlaylistCollaboration\\PlaylistCollaboratorController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlists/{playlist}/collaborators",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PlaylistCollaboration\\PlaylistCollaboratorController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlists/{playlist}/collaborators/invite",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PlaylistCollaboration\\CreatePlaylistCollaborationTokenController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/playlists/{playlist}/songs",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PlaylistSongController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlists/{playlist}/songs",
+    "name": "playlists.songs.index",
+    "action": "App\\Http\\Controllers\\API\\PlaylistSongController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlists/{playlist}/songs",
+    "name": "playlists.songs.store",
+    "action": "App\\Http\\Controllers\\API\\PlaylistSongController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/playlists/{playlist}/songs/move",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\MovePlaylistSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/playlists/{playlist}/songs/{song}",
+    "name": "playlists.songs.show",
+    "action": "App\\Http\\Controllers\\API\\PlaylistSongController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/playlists/{playlist}/songs/{song}",
+    "name": "playlists.songs.update",
+    "action": "App\\Http\\Controllers\\API\\PlaylistSongController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/podcasts",
+    "name": "podcasts.index",
+    "action": "App\\Http\\Controllers\\API\\Podcast\\PodcastController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/podcasts",
+    "name": "podcasts.store",
+    "action": "App\\Http\\Controllers\\API\\Podcast\\PodcastController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/podcasts/{podcast}",
+    "name": "podcasts.show",
+    "action": "App\\Http\\Controllers\\API\\Podcast\\PodcastController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/podcasts/{podcast}/episodes",
+    "name": "podcasts.episodes.index",
+    "action": "App\\Http\\Controllers\\API\\Podcast\\PodcastEpisodeController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/podcasts/{podcast}/rating",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\RatePodcastController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/podcasts/{podcast}/subscriptions",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Podcast\\UnsubscribeFromPodcastController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/queue/fetch",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchSongsForQueueController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/queue/playback-status",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UpdatePlaybackStatusController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/queue/state",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\QueueStateController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/queue/state",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\QueueStateController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/radio/stations",
+    "name": "stations.index",
+    "action": "App\\Http\\Controllers\\API\\RadioStationController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/radio/stations",
+    "name": "stations.store",
+    "action": "App\\Http\\Controllers\\API\\RadioStationController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/radio/stations/{radioStation}/now-playing",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\RadioStationNowPlayingController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/radio/stations/{radioStation}/stream-url",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchRadioStationStreamUrlController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/radio/stations/{station}",
+    "name": "stations.destroy",
+    "action": "App\\Http\\Controllers\\API\\RadioStationController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/radio/stations/{station}",
+    "name": "stations.show",
+    "action": "App\\Http\\Controllers\\API\\RadioStationController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/radio/stations/{station}",
+    "name": "stations.update",
+    "action": "App\\Http\\Controllers\\API\\RadioStationController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/reset-password",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ResetPasswordController",
+    "middleware": [
+      "api",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ExcerptSearchController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search/albums",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\AlbumSearchController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search/artists",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ArtistSearchController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/search/songs",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\SongSearchController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/settings/ai",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Settings\\UpdateAiSettingsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/settings/branding",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Settings\\UpdateBrandingController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/settings/media-path",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Settings\\UpdateMediaPathController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/settings/youtube",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Settings\\UpdateYouTubeSettingsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/songs",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\SongController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs",
+    "name": "songs.index",
+    "action": "App\\Http\\Controllers\\API\\SongController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/songs",
+    "name": "songs.store",
+    "action": "App\\Http\\Controllers\\API\\SongController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/songs",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\SongController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/songs/by-folders",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\MediaBrowser\\FetchRecursiveFolderSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/songs/by-ids",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchSongsByIdsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/favorite",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchFavoriteSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/favorites",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchFavoriteSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/hidden",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchHiddenSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/songs/hide",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\HideSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/in-folder",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\MediaBrowser\\FetchFolderSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/songs/privatize",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PrivatizeSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/songs/publicize",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\PublicizeSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/recently-played",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchRecentlyPlayedSongController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/songs/unhide",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\UnhideSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/{song}",
+    "name": "songs.show",
+    "action": "App\\Http\\Controllers\\API\\SongController@show",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/{song}/download-url",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchSongDownloadUrlController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/{song}/play-url",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchSongPlayUrlController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT",
+    "uri": "api/songs/{song}/rating",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\RateSongController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/songs/{song}/scrobble",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\ScrobbleController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/songs/{song}/waveform",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\FetchSongWaveformController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate",
+      "Illuminate\\Http\\Middleware\\SetCacheHeaders:private;no_cache;etag"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/themes",
+    "name": "themes.index",
+    "action": "App\\Http\\Controllers\\API\\ThemeController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/themes",
+    "name": "themes.store",
+    "action": "App\\Http\\Controllers\\API\\ThemeController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/themes/{theme}",
+    "name": "themes.destroy",
+    "action": "App\\Http\\Controllers\\API\\ThemeController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/upload",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\UploadSongController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/upload/complete",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\CompletePresignedUploadController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/upload/presign",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\Upload\\PresignUploadController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/user",
+    "name": "user.index",
+    "action": "App\\Http\\Controllers\\API\\UserController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/user",
+    "name": "user.store",
+    "action": "App\\Http\\Controllers\\API\\UserController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/user/{user}",
+    "name": "user.destroy",
+    "action": "App\\Http\\Controllers\\API\\UserController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/user/{user}",
+    "name": "user.update",
+    "action": "App\\Http\\Controllers\\API\\UserController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/users",
+    "name": "users.index",
+    "action": "App\\Http\\Controllers\\API\\UserController@index",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "api/users",
+    "name": "users.store",
+    "action": "App\\Http\\Controllers\\API\\UserController@store",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "api/users/{user}",
+    "name": "users.destroy",
+    "action": "App\\Http\\Controllers\\API\\UserController@destroy",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "PUT|PATCH",
+    "uri": "api/users/{user}",
+    "name": "users.update",
+    "action": "App\\Http\\Controllers\\API\\UserController@update",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "api/youtube/search/song/{song}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\API\\SearchYouTubeController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/google/callback",
+    "name": null,
+    "action": "App\\Http\\Controllers\\SSO\\GoogleCallbackController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/google/redirect",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/web.base.php:54"
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/oidc/callback",
+    "name": null,
+    "action": "App\\Http\\Controllers\\SSO\\OpenIDConnectCallbackController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "auth/oidc/redirect",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/web.base.php:57"
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "broadcasting/auth",
+    "name": null,
+    "action": "Illuminate\\Broadcasting\\BroadcastController@authenticate",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "demo/new-session",
+    "name": "demo.new-session",
+    "action": "App\\Http\\Controllers\\Demo\\NewSessionController",
+    "middleware": [
+      "web",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "download/songs",
+    "name": "songs.download",
+    "action": "App\\Http\\Controllers\\DownloadSongController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AuthenticateAudioRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "dropbox/authorize/{key}",
+    "name": "dropbox.authorize",
+    "action": "App\\Http\\Controllers\\AuthorizeDropboxController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "embeds/{embed}/stream/{song}/{options}",
+    "name": "embeds.stream",
+    "action": "App\\Http\\Controllers\\StreamEmbedController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\EnsureEmbedsEnabled",
+      "Illuminate\\Routing\\Middleware\\ValidateSignature",
+      "Illuminate\\Routing\\Middleware\\ThrottleRequests:60,1,embeds"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "itunes/song/{album}",
+    "name": "iTunes.viewSong",
+    "action": "App\\Http\\Controllers\\ViewSongOnITunesController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\Authenticate"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "lastfm/callback",
+    "name": "lastfm.callback",
+    "action": "App\\Http\\Controllers\\LastfmController@callback",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "log-viewer/api/clear-cache-all",
+    "name": "log-viewer.files.clear-cache-all",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@clearCacheAll",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "log-viewer/api/delete-multiple-files",
+    "name": "log-viewer.files.delete-multiple-files",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@deleteMultipleFiles",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/files",
+    "name": "log-viewer.files",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@index",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "log-viewer/api/files/{fileIdentifier}",
+    "name": "log-viewer.files.delete",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@delete",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "log-viewer/api/files/{fileIdentifier}/clear-cache",
+    "name": "log-viewer.files.clear-cache",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@clearCache",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/files/{fileIdentifier}/download",
+    "name": "log-viewer.files.download",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@download",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Illuminate\\Routing\\Middleware\\ValidateSignature"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/files/{fileIdentifier}/download/request",
+    "name": "log-viewer.files.request-download",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FilesController@requestDownload",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/folders",
+    "name": "log-viewer.folders",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FoldersController@index",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "DELETE",
+    "uri": "log-viewer/api/folders/{folderIdentifier}",
+    "name": "log-viewer.folders.delete",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FoldersController@delete",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "POST",
+    "uri": "log-viewer/api/folders/{folderIdentifier}/clear-cache",
+    "name": "log-viewer.folders.clear-cache",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FoldersController@clearCache",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/folders/{folderIdentifier}/download",
+    "name": "log-viewer.folders.download",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FoldersController@download",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Illuminate\\Routing\\Middleware\\ValidateSignature"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/folders/{folderIdentifier}/download/request",
+    "name": "log-viewer.folders.request-download",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\FoldersController@requestDownload",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/hosts",
+    "name": "log-viewer.hosts",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\HostsController@index",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/api/logs",
+    "name": "log-viewer.logs",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\LogsController@index",
+    "middleware": [
+      "Opcodes\\LogViewer\\Http\\Middleware\\EnsureFrontendRequestsAreStateful",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer",
+      "Opcodes\\LogViewer\\Http\\Middleware\\ForwardRequestToHostMiddleware",
+      "Opcodes\\LogViewer\\Http\\Middleware\\JsonResourceWithoutWrappingMiddleware"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "log-viewer/{view?}",
+    "name": "log-viewer.index",
+    "action": "Opcodes\\LogViewer\\Http\\Controllers\\IndexController",
+    "middleware": [
+      "web",
+      "Opcodes\\LogViewer\\Http\\Middleware\\AuthorizeLogViewer"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "manifest-remote.json",
+    "name": "manifest.remote",
+    "action": "App\\Http\\Controllers\\RemoteManifestController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "manifest.json",
+    "name": "manifest",
+    "action": "App\\Http\\Controllers\\AppManifestController",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "play/{songId}/{transcode?}/{bitRate?}",
+    "name": "song.play",
+    "action": "App\\Http\\Controllers\\PlayController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AuthenticateAudioRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "radio/stream/{radioStation}",
+    "name": "radio.stream",
+    "action": "App\\Http\\Controllers\\StreamRadioController",
+    "middleware": [
+      "web",
+      "App\\Http\\Middleware\\AuthenticateAudioRequests",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "remote",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/web.base.php:41"
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/createInternetRadioStation{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\CreateInternetRadioStationController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/createPlaylist{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\CreatePlaylistController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/createPodcastChannel{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\CreatePodcastChannelController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/deleteInternetRadioStation{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\DeleteInternetRadioStationController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/deletePlaylist{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\DeletePlaylistController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/deletePodcastChannel{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\DeletePodcastChannelController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/download{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\DownloadController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getAlbumInfo2{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetAlbumInfo2Controller",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getAlbumInfo{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetAlbumInfoController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getAlbumList2{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetAlbumList2Controller",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getAlbumList{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetAlbumListController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getAlbum{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetAlbumController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getArtistInfo2{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetArtistInfo2Controller",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getArtistInfo{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetArtistInfoController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getArtists{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetArtistsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getArtist{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetArtistController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getAvatar{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetAvatarController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getCoverArt{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetCoverArtController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getGenres{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetGenresController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getIndexes{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetIndexesController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getInternetRadioStations{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetInternetRadioStationsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getLicense{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetLicenseController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getLyricsBySongId{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetLyricsBySongIdController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getLyrics{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetLyricsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getMusicDirectory{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetMusicDirectoryController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getMusicFolders{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetMusicFoldersController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getNewestPodcasts{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetNewestPodcastsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getNowPlaying{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetNowPlayingController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getOpenSubsonicExtensions{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetOpenSubsonicExtensionsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getPlayQueue{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetPlayQueueController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getPlaylists{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetPlaylistsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getPlaylist{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetPlaylistController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getPodcasts{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetPodcastsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getRandomSongs{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetRandomSongsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getSongsByGenre{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetSongsByGenreController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getSong{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetSongController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getStarred2{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetStarred2Controller",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getStarred{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetStarredController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/getUser{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\GetUserController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/ping{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\PingController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/refreshPodcasts{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\RefreshPodcastsController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsurePodcastsEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/savePlayQueue{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\SavePlayQueueController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/scrobble{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\ScrobbleController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/search2{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\Search2Controller",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/search3{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\Search3Controller",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/setRating{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\SetRatingController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/star{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\StarController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/stream{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\StreamController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/unstar{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\UnstarController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/updateInternetRadioStation{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\UpdateInternetRadioStationController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests",
+      "App\\Http\\Middleware\\EnsureRadioEnabled"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|POST|HEAD",
+    "uri": "rest/updatePlaylist{format?}",
+    "name": null,
+    "action": "App\\Http\\Controllers\\Subsonic\\UpdatePlaylistController",
+    "middleware": [
+      "api",
+      "App\\Http\\Middleware\\NormalizeSubsonicArrayParams",
+      "App\\Http\\Middleware\\AuthenticateSubsonicRequests"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "sanctum/csrf-cookie",
+    "name": "sanctum.csrf-cookie",
+    "action": "Laravel\\Sanctum\\Http\\Controllers\\CsrfCookieController@show",
+    "middleware": [
+      "web"
+    ],
+    "path": null
+  },
+  {
+    "domain": null,
+    "method": "GET|HEAD",
+    "uri": "{fallbackPlaceholder}",
+    "name": null,
+    "action": "Closure",
+    "middleware": [
+      "web"
+    ],
+    "path": "routes/web.base.php:35"
+  }
+]

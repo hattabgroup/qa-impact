@@ -16,6 +16,6 @@ Integrations that publish results must be **idempotent**:
 | 5 | Hakam consumes the versioned JSON | The Hakam team commits to an integration | JSON v1 published with a compatibility policy (minor = additive) |
 | 6 | HTML report | Markdown checklists regularly exceed about 50 items, or QA needs filtering | JSON v1; renderer parity test reused |
 | 7 | Optional AI-assisted wording of steps and questions | QA requests prose drafts | Opt-in flag; offline core unchanged; output labelled "AI-drafted"; no source sent without explicit config. Generated test cases shipped in 0.1.4 ([Stage 14](stage-14-test-cases.md)). |
-| 8 | Additional framework adapters (for example Laravel, Symfony) | External demand with a contributor | Adapter API marked stable in v0.2 |
+| 8 | Additional framework adapters (for example Laravel, Symfony) | External demand with a contributor | Adapter API marked stable in v0.2. Laravel is planned for v0.2 ([plan](v0.2/README.md)). |
 | 9 | A `widget` (or `cms`) entry point kind for widget templates placed in CMS content | Reports still partial because of widget templates after 0.1.2 | Result schema 1.2 (0.2); the `widget_template` edges of 0.1.2 |
 | 10 | An MCP server, so an AI client (Claude Code, Claude Desktop) can search the store, read a report and save test cases | QA or developers ask for reports inside their AI client | The report store (0.1.1) and test cases (0.1.4); read-only tools first |
