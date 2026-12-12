@@ -7,6 +7,7 @@ namespace QaImpact\Cli\Command;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Config\Config;
 use QaImpact\Exception\InvalidInputException;
+use QaImpact\Index\IndexSettings;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
@@ -52,8 +53,8 @@ final class ConfigDumpCommand extends TargetCommand
     private function toJson(Config $config): string
     {
         $settings = [];
-        foreach ($config->values() as $key => $value) {
-            $settings[$key] = ['value' => $value, 'source' => $config->source($key)];
+        foreach (self::effective($config) as $key => [$value, $source]) {
+            $settings[$key] = ['value' => $value, 'source' => $source];
         }
 
         return json_encode([
@@ -71,8 +72,8 @@ final class ConfigDumpCommand extends TargetCommand
             ['tool_dir', $config->toolRoot, 'tool installation'],
             ['config_file', $config->configFile ?? '(none)', null === $config->configFile ? 'no qa-impact.yml found' : 'resolved'],
         ];
-        foreach ($config->values() as $key => $value) {
-            $rows[] = [$key, $this->display($value), $config->source($key)];
+        foreach (self::effective($config) as $key => [$value, $source]) {
+            $rows[] = [$key, $this->display($value), $source];
         }
 
         $keyWidth = max(array_map(static fn(array $r): int => mb_strlen($r[0]), $rows)) + 2;
@@ -86,6 +87,24 @@ final class ConfigDumpCommand extends TargetCommand
                 OutputFormatter::escape($source),
             ));
         }
+    }
+
+    /**
+     * Every setting with its source; an unset `index.exclude` shows the adapters' defaults it stands for.
+     *
+     * @return array<string, array{mixed, string}>
+     */
+    private static function effective(Config $config): array
+    {
+        $settings = [];
+        foreach ($config->values() as $key => $value) {
+            $settings[$key] = [$value, $config->source($key)];
+        }
+        if ('default' === $config->source('index.exclude')) {
+            $settings['index.exclude'] = [IndexSettings::fromConfig($config)->exclude, 'default of the adapters'];
+        }
+
+        return $settings;
     }
 
     private function display(mixed $value): string

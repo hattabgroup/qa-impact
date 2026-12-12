@@ -7,7 +7,6 @@ namespace QaImpact\Tests\Integration\Impact;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\MagentoAdapter;
-use QaImpact\Config\ConfigSchema;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
@@ -208,10 +207,8 @@ final class FrontendTracingTest extends TestCase
 
     private static function service(TempGitRepo $repo): IndexService
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
 
-        return new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(array_values(array_map('strval', $defaults)), 'all', 1024 * 1024, [new MagentoAdapter()]));
+        return new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()]));
     }
 
     /**

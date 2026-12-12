@@ -13,8 +13,8 @@ use QaImpact\Index\IndexedEdge;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\Snapshot;
 use QaImpact\Model\SourceLocation;
-use QaImpact\Php\ChangedSymbolMapper;
 use QaImpact\Php\ChangedSymbols;
+use QaImpact\Php\PhpFiles;
 use QaImpact\Php\SymbolChange;
 use QaImpact\Php\SymbolChangeKind;
 use QaImpact\Php\SymbolId;
@@ -48,8 +48,10 @@ final class SeedBuilder
     /** @var list<string> every area of the adapters; "*" alone when they have none */
     private readonly array $areas;
 
-    public function __construct(private readonly KindRegistry $kinds)
-    {
+    public function __construct(
+        private readonly KindRegistry $kinds,
+        private readonly PhpFiles $php = new PhpFiles(),
+    ) {
         $this->areas = [] === $kinds->areas() ? ['*'] : $kinds->areas();
     }
 
@@ -90,7 +92,7 @@ final class SeedBuilder
     {
         $seeds = [];
         foreach ($changes->files as $file) {
-            if ($file->binary || ChangedSymbolMapper::isPhp($file->path())) {
+            if ($file->binary || $this->php->isPhp($file->path())) {
                 continue;
             }
             [$side, $path, $ranges, $revision] = null === $file->newPath

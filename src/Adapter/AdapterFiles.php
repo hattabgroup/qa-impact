@@ -15,6 +15,36 @@ use QaImpact\Index\Snapshot;
 interface AdapterFiles
 {
     /**
+     * File extensions the index records besides `php`, e.g. Magento's "xml" and "phtml". Files
+     * without an extractor are listed with their content SHA only.
+     *
+     * @return list<string> lower-case, without the dot
+     */
+    public function indexedExtensions(): array;
+
+    /**
+     * Paths the index leaves out unless `index.exclude` is set: build output, caches, uploads,
+     * tests of installed packages. fnmatch patterns (`*` also matches `/`); a trailing "/" means
+     * the directory and everything below.
+     *
+     * @return list<string>
+     */
+    public function defaultExcludes(): array;
+
+    /**
+     * What `index.vendor: xml-only` keeps of vendor/: the files that declare configuration and
+     * which component owns which directory, e.g. Magento's XML and registration.php.
+     */
+    public function isVendorConfiguration(string $path): bool;
+
+    /**
+     * File name endings of `.php` files that are not PHP code, e.g. Laravel's ".blade.php".
+     *
+     * @return list<string>
+     */
+    public function notPhpSuffixes(): array;
+
+    /**
      * Directories whose files must belong to a component; a changed file there without one makes
      * the result partial (`unowned_path`), e.g. Magento's "app/code/".
      *

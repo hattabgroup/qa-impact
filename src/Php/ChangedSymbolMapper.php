@@ -22,11 +22,10 @@ use QaImpact\Model\SourceLocation;
  */
 final class ChangedSymbolMapper
 {
-    /** @var list<string> */
-    public const array PHP_EXTENSIONS = ['php'];
-
     public function __construct(
         private readonly BlobReader $blobs,
+        /** Which files are PHP code (IndexSettings::$php: adapters name `.php` files that are not) */
+        private readonly PhpFiles $php = new PhpFiles(),
         private readonly PhpFileAnalyzer $analyzer = new PhpFileAnalyzer(),
     ) {}
 
@@ -45,10 +44,10 @@ final class ChangedSymbolMapper
                 continue;
             }
 
-            $old = null !== $file->oldBlob && null !== $file->oldPath && self::isPhp($file->oldPath)
+            $old = null !== $file->oldBlob && null !== $file->oldPath && $this->php->isPhp($file->oldPath)
                 ? $this->analyze($file->oldBlob, $changeSet->base->commit, $file->oldPath)
                 : null;
-            $new = null !== $file->newBlob && null !== $file->newPath && self::isPhp($file->newPath)
+            $new = null !== $file->newBlob && null !== $file->newPath && $this->php->isPhp($file->newPath)
                 ? $this->analyze($file->newBlob, $changeSet->head->commit, $file->newPath)
                 : null;
 
@@ -79,18 +78,13 @@ final class ChangedSymbolMapper
         return new ChangedSymbols($changeSet, $changes, $parseErrors, $skipped, $analyses);
     }
 
-    public static function isPhp(string $path): bool
-    {
-        return \in_array(strtolower(pathinfo($path, \PATHINFO_EXTENSION)), self::PHP_EXTENSIONS, true);
-    }
-
     private function skipReason(FileChange $file): ?string
     {
         return match (true) {
             $file->isSubmodule() => 'submodule',
             $file->binary => 'binary',
             FileKind::Symlink === $file->oldKind() || FileKind::Symlink === $file->newKind() => 'symlink',
-            !self::isPhp($file->oldPath ?? '') && !self::isPhp($file->newPath ?? '') => 'not_php',
+            !$this->php->isPhp($file->oldPath ?? '') && !$this->php->isPhp($file->newPath ?? '') => 'not_php',
             default => null,
         };
     }

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace QaImpact\Index;
 
+use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\AdapterRegistry;
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Config\Config;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\PhpExtractor;
+use QaImpact\Php\PhpFiles;
 
 /**
  * Everything that decides what a snapshot contains. Its hash is part of a snapshot's identity,
@@ -16,14 +18,24 @@ use QaImpact\Index\Extraction\PhpExtractor;
  */
 final readonly class IndexSettings
 {
-    /** Files the index records; files without an extractor are listed with their content SHA only. */
-    public const array INDEXED_EXTENSIONS = ['php', 'phtml', 'xml', 'graphqls', 'json', 'js', 'html', 'less', 'css'];
-
     /** @var list<FileExtractor> the PHP extractor first, then each adapter's */
     public array $extractors;
 
+    /** @var list<string> fnmatch patterns; a trailing "/" matches the directory and below */
+    public array $exclude;
+
+    /** @var list<string> extensions the index records: php, then each adapter's (AdapterFiles::indexedExtensions()) */
+    public array $extensions;
+
+    /** Which files are PHP code; adapters name `.php` files that are not */
+    public PhpFiles $php;
+
+    /** @var list<AdapterFiles> */
+    private array $files;
+
     /**
-     * @param list<string>            $exclude    fnmatch patterns; a trailing "/" matches the directory and below
+     * @param ?list<string>           $exclude    fnmatch patterns; a trailing "/" matches the directory and below;
+     *                                            null for the adapters' defaults (AdapterFiles::defaultExcludes())
      * @param 'all'|'xml-only'|'none' $vendorMode
      * @param list<FrameworkAdapter>  $adapters
      * @param list<string>            $diffPackages   vendor.diff_packages: packages whose other versions are read from
@@ -32,14 +44,18 @@ final readonly class IndexSettings
      * @param ?string                 $packageArchive directory of the package archive; null disables it
      */
     public function __construct(
-        public array $exclude,
+        ?array $exclude,
         public string $vendorMode,
         public int $maxFileBytes = 1024 * 1024,
         public array $adapters = [],
         public array $diffPackages = [],
         public ?string $packageArchive = null,
     ) {
-        $extractors = [new PhpExtractor()];
+        $this->files = array_map(static fn(FrameworkAdapter $adapter): AdapterFiles => $adapter->files(), $adapters);
+        $this->exclude = $exclude ?? self::merged(array_map(static fn(AdapterFiles $f): array => $f->defaultExcludes(), $this->files));
+        $this->extensions = self::merged([['php'], ...array_map(static fn(AdapterFiles $f): array => $f->indexedExtensions(), $this->files)]);
+        $this->php = new PhpFiles(self::merged(array_map(static fn(AdapterFiles $f): array => $f->notPhpSuffixes(), $this->files)));
+        $extractors = [new PhpExtractor($this->php)];
         foreach ($adapters as $adapter) {
             $extractors = [...$extractors, ...$adapter->fileExtractors()];
         }
@@ -58,15 +74,16 @@ final readonly class IndexSettings
 
     public static function fromConfig(Config $config): self
     {
-        $exclude = $config->get('index.exclude');
+        // Unset, the adapters' defaults apply; a configured list replaces them.
+        $exclude = 'default' === $config->source('index.exclude') ? null : $config->get('index.exclude');
         $vendor = $config->get('index.vendor');
         $maxKb = $config->get('index.max_file_kb');
         $adapters = $config->get('adapters');
         $diff = $config->get('vendor.diff_packages');
-        \assert(\is_array($exclude) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($adapters) && \is_array($diff));
+        \assert((null === $exclude || \is_array($exclude)) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($adapters) && \is_array($diff));
 
         return new self(
-            array_values(array_map('strval', $exclude)),
+            null === $exclude ? null : array_values(array_map('strval', $exclude)),
             $vendor,
             $maxKb * 1024,
             AdapterRegistry::create(array_values(array_map('strval', $adapters))),
@@ -89,7 +106,7 @@ final readonly class IndexSettings
 
     public function isIndexed(string $path): bool
     {
-        if (!\in_array(strtolower(pathinfo($path, \PATHINFO_EXTENSION)), self::INDEXED_EXTENSIONS, true)) {
+        if (!\in_array(strtolower(pathinfo($path, \PATHINFO_EXTENSION)), $this->extensions, true)) {
             return false;
         }
         foreach ($this->exclude as $pattern) {
@@ -102,15 +119,16 @@ final readonly class IndexSettings
         return true;
     }
 
-    /**
-     * What `index.vendor: xml-only` keeps of vendor/: configuration (XML, GraphQL schemas,
-     * requirejs-config.js) and the registration.php files that tell which module owns which directory.
-     */
-    public static function isConfigurationFile(string $path): bool
+    /** What `index.vendor: xml-only` keeps of vendor/: what an adapter calls configuration (AdapterFiles::isVendorConfiguration()). */
+    public function isVendorConfiguration(string $path): bool
     {
-        $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+        foreach ($this->files as $files) {
+            if ($files->isVendorConfiguration($path)) {
+                return true;
+            }
+        }
 
-        return 'xml' === $extension || 'graphqls' === $extension || \in_array(basename($path), ['registration.php', 'requirejs-config.js'], true);
+        return false;
     }
 
     /**
@@ -142,13 +160,23 @@ final readonly class IndexSettings
         return array_values(array_unique($files));
     }
 
+    /**
+     * @param list<list<string>> $lists
+     *
+     * @return list<string> in first-seen order, without duplicates
+     */
+    private static function merged(array $lists): array
+    {
+        return array_values(array_unique(array_merge([], ...$lists)));
+    }
+
     public function inputHash(): string
     {
         return sha1(json_encode([
             'schema' => Migrator::SCHEMA_VERSION,
             'extractors' => array_map(static fn(FileExtractor $e): string => $e->id(), $this->extractors),
             'adapters' => array_map(static fn(FrameworkAdapter $a): string => $a->id() . '@' . $a->version(), $this->adapters),
-            'extensions' => self::INDEXED_EXTENSIONS,
+            'extensions' => $this->extensions,
             'exclude' => $this->exclude,
             'vendor' => $this->vendorMode,
             'max_file_bytes' => $this->maxFileBytes,

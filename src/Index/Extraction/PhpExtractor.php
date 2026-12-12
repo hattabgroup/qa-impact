@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace QaImpact\Index\Extraction;
 
 use QaImpact\Php\PhpFileAnalyzer;
+use QaImpact\Php\PhpFiles;
 
 final class PhpExtractor implements FileExtractor
 {
-    public function __construct(private readonly PhpFileAnalyzer $analyzer = new PhpFileAnalyzer()) {}
+    public function __construct(
+        private readonly PhpFiles $files = new PhpFiles(),
+        private readonly PhpFileAnalyzer $analyzer = new PhpFileAnalyzer(),
+    ) {}
 
     public function id(): string
     {
@@ -17,7 +21,7 @@ final class PhpExtractor implements FileExtractor
 
     public function supports(string $path): bool
     {
-        return 'php' === strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+        return $this->files->isPhp($path);
     }
 
     public function extract(string $content, string $commit, string $path): FileFacts

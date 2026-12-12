@@ -57,7 +57,7 @@ final class ImpactAnalyzer
         $changes = $this->withPackageChanges($changes);
         $blobs = new BlobReader($this->index->repositoryRoot(), $changes->outsideGit);
         try {
-            $symbols = (new ChangedSymbolMapper($blobs))->map($changes);
+            $symbols = (new ChangedSymbolMapper($blobs, $this->index->settings()->php))->map($changes);
         } finally {
             $blobs->close();
         }
@@ -71,7 +71,7 @@ final class ImpactAnalyzer
         $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched)];
         $components = ['base' => new ComponentMap($reader->components($base)), 'head' => new ComponentMap($reader->components($head))];
 
-        $builder = new SeedBuilder($kinds);
+        $builder = new SeedBuilder($kinds, $this->index->settings()->php);
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
         $seeds = [
             ...$builder->fromSymbols($symbols),
@@ -223,7 +223,7 @@ final class ImpactAnalyzer
             $kind = match (true) {
                 $file->binary => 'binary',
                 'composer.lock' === $path => 'dependencies',
-                ChangedSymbolMapper::isPhp($path) => 'php',
+                $settings->php->isPhp($path) => 'php',
                 // Read by an extractor, but the adapter keeps it component-level code (a template, a script).
                 null !== $owner && $this->isComponentLevel($path, $owner) => 'module_level',
                 null !== $settings->extractorIdFor($path) => 'configuration',

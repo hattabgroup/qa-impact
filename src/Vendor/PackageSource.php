@@ -145,7 +145,7 @@ final class PackageSource
     {
         $path = $this->vendorDir . '/' . $name . '/' . $relative;
 
-        return $this->settings->isIndexed($path) && ('xml-only' !== $this->settings->vendorMode || IndexSettings::isConfigurationFile($path));
+        return $this->settings->isIndexed($path) && ('xml-only' !== $this->settings->vendorMode || $this->settings->isVendorConfiguration($path));
     }
 
     private function archive(): ?PackageArchive

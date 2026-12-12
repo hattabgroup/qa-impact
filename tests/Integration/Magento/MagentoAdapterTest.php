@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\Area;
 use QaImpact\Adapter\Magento\MagentoAdapter;
-use QaImpact\Config\ConfigSchema;
 use QaImpact\Index\CanonicalDump;
 use QaImpact\Index\Derived\Component;
 use QaImpact\Index\Derived\EntryPoint;
@@ -327,9 +326,7 @@ final class MagentoAdapterTest extends TestCase
      */
     private function build(TempGitRepo $repo, string $ref, ?IndexService $service = null): array
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
-        $service ??= new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(array_values(array_map('strval', $defaults)), 'all', 1024 * 1024, [new MagentoAdapter()]));
+        $service ??= new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()]));
         $result = $service->build($service->resolve($ref));
 
         return [$service, $result->snapshot];

@@ -7,7 +7,6 @@ namespace QaImpact\Tests\Integration\Impact;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\MagentoAdapter;
-use QaImpact\Config\ConfigSchema;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
@@ -245,9 +244,7 @@ final class ImpactAnalyzerTest extends TestCase
 
     private function analysis(TempGitRepo $repo, string $base, string $head, int $maxDepth = 8): AnalysisResult
     {
-        $defaults = ConfigSchema::definitions()['index.exclude']['default'];
-        \assert(\is_array($defaults));
-        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(array_values(array_map('strval', $defaults)), 'all', 1024 * 1024, [new MagentoAdapter()]));
+        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()]));
 
         return (new ImpactAnalyzer($service, $maxDepth, 200))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
     }
