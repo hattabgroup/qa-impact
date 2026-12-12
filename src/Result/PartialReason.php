@@ -17,6 +17,8 @@ final readonly class PartialReason implements \JsonSerializable
     public const string MODULE_CONFIG_UNREADABLE = 'module_config_unreadable';
     public const string UNOWNED_PATH = 'unowned_path';
     public const string UNTRACED_VIEW_FILE = 'untraced_view_file';
+    /** A changed file the trace does not follow (configuration, migrations, translations); result schema 1.2 */
+    public const string UNTRACED_FILE = 'untraced_file';
 
     public function __construct(
         public string $code,

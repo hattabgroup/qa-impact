@@ -65,7 +65,7 @@ final class CatalogLoaderTest extends TestCase
         SchemaAssert::valid(SchemaAssert::CATALOG, (string) json_encode(Yaml::parse(self::TEAM_CATALOG)));
         // … and rejects what the loader rejects.
         self::assertNotSame([], SchemaAssert::errors(SchemaAssert::CATALOG, (string) json_encode(Yaml::parse(str_replace("        source: { type: spec, ref: \"SPEC-12\" }\n", '', self::TEAM_CATALOG)))));
-        self::assertNotSame([], SchemaAssert::errors(SchemaAssert::CATALOG, (string) json_encode(Yaml::parse(str_replace('- rest:', '- page:', self::TEAM_CATALOG)))));
+        self::assertNotSame([], SchemaAssert::errors(SchemaAssert::CATALOG, (string) json_encode(Yaml::parse(str_replace('- rest:', '- Page:', self::TEAM_CATALOG)))));
     }
 
     public function testEveryErrorIsReportedWithItsFileAndLine(): void

@@ -27,6 +27,17 @@ final readonly class AdapterSelection
     ) {}
 
     /**
+     * The warnings the analysis result carries in `input.warnings`: that several frameworks were
+     * detected. The fallback's warning stays on stderr, so a v0.1 project's result is unchanged.
+     *
+     * @return list<string>
+     */
+    public function reportWarnings(): array
+    {
+        return self::DETECTED === $this->how ? $this->warnings : [];
+    }
+
+    /**
      * @return list<string>
      */
     public function names(): array

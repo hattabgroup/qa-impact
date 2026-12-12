@@ -214,7 +214,7 @@ final class ImpactAnalyzerTest extends TestCase
         self::assertStringContainsString('"generated_at": "1970-01-01T00:00:00Z"', $json);
 
         $doc = json_decode($json, true);
-        self::assertSame(AnalysisResult::SCHEMA_VERSION, $doc['schema_version']);
+        self::assertSame('1.1', $doc['schema_version'], 'a Magento result has no 1.2 value (ADR 0005)');
 
         $schema = json_decode((string) file_get_contents(__DIR__ . '/../../../resources/schema/qa-impact-result.v1.json'), true);
         self::assertSame($schema['required'], array_keys($doc), 'top-level keys, in order');
