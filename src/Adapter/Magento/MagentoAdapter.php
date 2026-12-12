@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QaImpact\Adapter\Magento;
 
 use QaImpact\Adapter\AdapterDescriptor;
+use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Magento\Derivation\DiDerivation;
 use QaImpact\Adapter\Magento\Derivation\EntryPointDerivation;
@@ -57,6 +58,11 @@ final class MagentoAdapter implements FrameworkAdapter
     public function descriptor(): AdapterDescriptor
     {
         return MagentoDescriptor::create();
+    }
+
+    public function files(): AdapterFiles
+    {
+        return new MagentoFiles();
     }
 
     public function fileExtractors(): array
