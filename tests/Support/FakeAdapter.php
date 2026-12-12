@@ -15,19 +15,23 @@ use QaImpact\Index\Snapshot;
 use QaImpact\Index\SnapshotView;
 
 /**
- * An adapter for a framework the core has never heard of. It declares nothing but the files the
- * index records, so tests see the core's own behaviour. (v0.2 stage L1.10 extends it into the
- * adapter contract's reference.)
+ * An adapter for a framework the core has never heard of. By default it declares nothing but the
+ * files the index records, so tests see the core's own behaviour; a test can give it a descriptor
+ * and the facts its derive() returns. (v0.2 stage L1.10 extends it into the adapter contract's
+ * reference.)
  */
 final class FakeAdapter implements FrameworkAdapter, AdapterFiles
 {
     /**
-     * @param list<string> $extensions indexed besides php
-     * @param list<string> $excludes   default excludes
+     * @param list<string>                             $extensions indexed besides php
+     * @param list<string>                             $excludes   default excludes
+     * @param ?\Closure(SnapshotView): DerivedFacts    $derive     the derived facts of a snapshot; none by default
      */
     public function __construct(
         private readonly array $extensions = ['xml'],
         private readonly array $excludes = ['generated/'],
+        private readonly ?AdapterDescriptor $descriptor = null,
+        private readonly ?\Closure $derive = null,
     ) {}
 
     public function id(): string
@@ -47,7 +51,7 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
 
     public function descriptor(): AdapterDescriptor
     {
-        return new AdapterDescriptor('fake', [], [], [], 'package', '^[a-z*]+$', 'shop');
+        return $this->descriptor ?? new AdapterDescriptor('fake', [], [], [], 'package', '^[a-z*]+$', 'shop');
     }
 
     public function files(): AdapterFiles
@@ -67,7 +71,7 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
 
     public function derive(SnapshotView $view): DerivedFacts
     {
-        return new DerivedFacts();
+        return null === $this->derive ? new DerivedFacts() : ($this->derive)($view);
     }
 
     public function frameworkDispatchedMethods(): array

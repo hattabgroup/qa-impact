@@ -34,8 +34,8 @@ use QaImpact\Php\SymbolKind;
  * Entry points whose definition changed are reported directly.
  *
  * Files: a changed file that is not PHP seeds `file:<path>` when the snapshot's graph links it to
- * something (an adapter's edge, e.g. a page's layout file or a template a layout file renders): in
- * the head snapshot, or the base snapshot for a deleted file.
+ * something (an adapter's edge, e.g. a page's layout file or a template a layout file renders, or
+ * an entry point that targets the file): in the head snapshot, or the base snapshot for a deleted file.
  */
 final class SeedBuilder
 {
@@ -186,7 +186,9 @@ final class SeedBuilder
     }
 
     /**
-     * Entry points added, removed, or whose target, area or strength changed.
+     * Entry points added, removed, or whose target, area, strength or module changed; for kinds
+     * that compare their definition (EntryPointKind::$compareDefinition), also when its `via`
+     * changed, e.g. a route's middleware.
      *
      * Pages that target a layout handle are left out: they exist while the handle has a layout
      * file, so they come and go with layout files, which are seeds of their own (fromFiles). The
@@ -213,7 +215,7 @@ final class SeedBuilder
             $old = $before[$key] ?? null;
             if (null === $old) {
                 $this->changedEntryPoints[] = [$ep, 'head', 'added'];
-            } elseif ([$old->area, $old->strength, $old->module] !== [$ep->area, $ep->strength, $ep->module]) {
+            } elseif ([$old->area, $old->strength, $old->module] !== [$ep->area, $ep->strength, $ep->module] || (true === $this->kinds->entryPointKind($ep->kind)?->compareDefinition && $old->via !== $ep->via)) {
                 $this->changedEntryPoints[] = [$ep, 'head', 'changed'];
             }
         }

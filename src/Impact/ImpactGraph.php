@@ -8,6 +8,7 @@ use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\KindRegistry;
 use QaImpact\Index\Derived\EntryPoint;
+use QaImpact\Index\Derived\Issue;
 use QaImpact\Index\IndexedEdge;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\Snapshot;
@@ -42,7 +43,7 @@ final class ImpactGraph
     public const array HIERARCHY_HOPS = ['member', 'inherited', 'implements', 'extends'];
 
     /** Unresolved constructs inside a traced symbol worth a manual look (computed names, callables). */
-    private const array DYNAMIC_REASONS = ['dynamic_method_name', 'variable_class', 'call_user_func', 'dynamic_function', 'dynamic_event_name'];
+    private const array DYNAMIC_REASONS = ['dynamic_method_name', 'variable_class', 'call_user_func', 'dynamic_function', 'dynamic_event_name', 'dynamic_view_name', 'container_resolution'];
 
     private const int POSSIBLE_CALLER_SAMPLE = 3;
 
@@ -57,6 +58,9 @@ final class ImpactGraph
 
     /** @var array<string, list<Note>> node key → notes found while expanding it */
     private array $notes = [];
+
+    /** @var array<string, list<Issue>>|null subject key → the adapters' hint issues about it, read on first use */
+    private ?array $hints = null;
 
     /** @var array<string, true> */
     private readonly array $frameworkDispatched;
@@ -180,14 +184,18 @@ final class ImpactGraph
     }
 
     /**
-     * Dynamic constructs inside a symbol (computed method or event names, callables), plus notes
-     * found while expanding it.
+     * Dynamic constructs inside a symbol (computed method, event or view names, callables, container
+     * lookups), the adapters' hints about it (AdapterDescriptor::$hintIssueCodes), plus notes found
+     * while expanding it.
      *
      * @return list<Note>
      */
     public function notesFor(SymbolId $node): array
     {
         $notes = $this->notes[$node->key] ?? [];
+        foreach ($this->hintsFor($node->key) as $issue) {
+            $notes[] = new Note($node->display, $issue->code, $issue->message, new SourceLocation($this->snapshot->commit, $issue->path, max(1, $issue->line)), $this->side);
+        }
         if ('method' === self::nodeType($node->key) || 'function' === self::nodeType($node->key)) {
             foreach ($this->reader->unresolvedIn($this->snapshot, $node->key) as $u) {
                 if (\in_array($u->reason->value, self::DYNAMIC_REASONS, true)) {
@@ -197,6 +205,35 @@ final class ImpactGraph
         }
 
         return $notes;
+    }
+
+    /**
+     * Whether the graph links the node to anything: a hop that may run it, or an entry point that
+     * targets it (e.g. a page file). A changed file is a seed only then.
+     */
+    public function isLinked(SymbolId $node): bool
+    {
+        return [] !== $this->predecessors($node) || [] !== $this->entryPointsAt($node);
+    }
+
+    /**
+     * @return list<Issue>
+     */
+    private function hintsFor(string $key): array
+    {
+        if (null === $this->hints) {
+            $this->hints = [];
+            foreach ($this->kinds->hintIssueCodes() as $code) {
+                foreach ($this->reader->issues($this->snapshot, $code) as $issue) {
+                    // A hint without a file cannot cite its evidence.
+                    if ('' !== $issue->path) {
+                        $this->hints[$issue->subject][] = $issue;
+                    }
+                }
+            }
+        }
+
+        return $this->hints[$key] ?? [];
     }
 
     /**
