@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Adapter;
+
+/**
+ * What an adapter adds to the analysis, for the parts of the core that must not name a framework:
+ * entry point kinds (labels, order, scenario selectors), the edge kinds it derives and their roles,
+ * its areas, and what it calls a component (ADR 0002).
+ *
+ * File rules, PHP-layer features and partial reasons join this description when the core reads
+ * them from it (v0.2 stages L1.4–L1.8).
+ */
+final readonly class AdapterDescriptor
+{
+    /** @var array<string, EntryPointKind> */
+    public array $entryPointKinds;
+
+    /** @var array<string, EdgeKind> */
+    public array $edgeKinds;
+
+    /**
+     * @param list<EntryPointKind> $entryPointKinds
+     * @param list<EdgeKind>       $edgeKinds
+     * @param list<string>         $areas            where code and configuration apply, e.g. Magento's "frontend"; "*" (every area) is implied
+     */
+    public function __construct(
+        public string $adapter,
+        array $entryPointKinds,
+        array $edgeKinds,
+        public array $areas,
+        /** What a component is called in reports and catalogs, e.g. "module" */
+        public string $componentNoun,
+        /** A component name, as a scenario catalog's `module:` selector accepts it (`*` allowed), e.g. `^[A-Za-z0-9*]+_[A-Za-z0-9_*]+$` */
+        public string $componentPattern,
+        /** e.g. "Acme_Cart" */
+        public string $componentExample,
+    ) {
+        $kinds = [];
+        foreach ($entryPointKinds as $kind) {
+            $kinds[$kind->id] = isset($kinds[$kind->id]) ? throw new \InvalidArgumentException(\sprintf('%s declares the entry point kind "%s" twice.', $adapter, $kind->id)) : $kind;
+        }
+        $edges = [];
+        foreach ($edgeKinds as $edge) {
+            $edges[$edge->id] = isset($edges[$edge->id]) ? throw new \InvalidArgumentException(\sprintf('%s declares the edge kind "%s" twice.', $adapter, $edge->id)) : $edge;
+        }
+        if (\in_array('*', $areas, true)) {
+            throw new \InvalidArgumentException(\sprintf('%s lists "*" as an area; it stands for every area and is implied.', $adapter));
+        }
+        $this->entryPointKinds = $kinds;
+        $this->edgeKinds = $edges;
+    }
+}

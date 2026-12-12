@@ -9,6 +9,9 @@ use QaImpact\Exception\InvalidInputException;
 
 final class AdapterRegistry
 {
+    /** Every adapter this tool ships. */
+    public const array NAMES = ['magento'];
+
     /**
      * @param list<string> $names the `adapters` configuration key
      *
@@ -20,7 +23,7 @@ final class AdapterRegistry
         foreach (array_values(array_unique($names)) as $name) {
             $adapters[] = match ($name) {
                 'magento' => new MagentoAdapter(),
-                default => throw new InvalidInputException(\sprintf('Unknown adapter "%s"; supported: magento.', $name)),
+                default => throw new InvalidInputException(\sprintf('Unknown adapter "%s"; supported: %s.', $name, implode(', ', self::NAMES))),
             };
         }
 

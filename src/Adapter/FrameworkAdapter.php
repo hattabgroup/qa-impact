@@ -24,6 +24,9 @@ interface FrameworkAdapter
     /** Version of derive(); bumping it recomputes derived facts. */
     public function version(): string;
 
+    /** The entry point kinds, edge kinds and areas this adapter adds (ADR 0002). */
+    public function descriptor(): AdapterDescriptor;
+
     /**
      * @return list<FileExtractor>
      */
