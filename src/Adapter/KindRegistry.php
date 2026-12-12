@@ -24,6 +24,9 @@ final class KindRegistry
     /** @var list<string> */
     private array $areas = [];
 
+    /** @var list<string> */
+    private array $hintIssueCodes = [];
+
     /**
      * @param list<AdapterDescriptor> $descriptors
      */
@@ -45,6 +48,7 @@ final class KindRegistry
                 }
                 $this->edgeKinds[$id] = $edge;
             }
+            $this->hintIssueCodes = array_values(array_unique([...$this->hintIssueCodes, ...$descriptor->hintIssueCodes]));
             foreach ($descriptor->areas as $area) {
                 if (!\in_array($area, $this->areas, true)) {
                     $this->areas[] = $area;
@@ -106,6 +110,14 @@ final class KindRegistry
         sort($ids);
 
         return $ids;
+    }
+
+    /**
+     * @return list<string> issue codes the adapters declare as hint notes (AdapterDescriptor::$hintIssueCodes)
+     */
+    public function hintIssueCodes(): array
+    {
+        return $this->hintIssueCodes;
     }
 
     /**

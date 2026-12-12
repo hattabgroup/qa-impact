@@ -39,6 +39,14 @@ final readonly class AdapterDescriptor
         public string $componentPattern,
         /** e.g. "Acme_Cart" */
         public string $componentExample,
+        /**
+         * Issue codes that are hints for testers, not analysis problems: when the trace visits the
+         * symbol an issue names (its subject, a symbol key), the issue becomes a note on that
+         * symbol, e.g. "a policy guards this method".
+         *
+         * @var list<string>
+         */
+        public array $hintIssueCodes = [],
     ) {
         $kinds = [];
         foreach ($entryPointKinds as $kind) {

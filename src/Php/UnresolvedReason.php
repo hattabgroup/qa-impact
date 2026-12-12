@@ -24,4 +24,8 @@ enum UnresolvedReason: string
     case AnonymousClass = 'anonymous_class';
     /** An event manager dispatches an event whose name is computed (`$this->_eventPrefix . '_save_after'`). */
     case DynamicEventName = 'dynamic_event_name';
+    /** A view rendered by a computed name (`view($name)`); adapters that resolve view names report it. */
+    case DynamicViewName = 'dynamic_view_name';
+    /** A service resolved from the container by a computed id (`app($id)`, `$container->make($class)`). */
+    case ContainerResolution = 'container_resolution';
 }

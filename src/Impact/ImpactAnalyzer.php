@@ -76,7 +76,7 @@ final class ImpactAnalyzer
         $seeds = [
             ...$builder->fromSymbols($symbols),
             ...$builder->fromConfiguration($reader, $compareBase, $compareHead),
-            ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => [] !== $graphs[$side]->predecessors($node)),
+            ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => $graphs[$side]->isLinked($node)),
         ];
 
         $tracer = new ImpactTracer($this->maxDepth, $this->maxFanout);
