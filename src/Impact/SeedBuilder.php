@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace QaImpact\Impact;
 
-use QaImpact\Adapter\Magento\Area;
+use QaImpact\Adapter\EdgeRole;
+use QaImpact\Adapter\KindRegistry;
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\ChangeStatus;
 use QaImpact\Index\Derived\EntryPoint;
@@ -27,10 +28,10 @@ use QaImpact\Php\SymbolKind;
  * change on both sides. Formatting-only and moved symbols are listed but not traced. A changed
  * class or property affects every method of its class.
  *
- * Configuration: derived relationships (preferences, plugins, virtual types, observers) are
- * compared per area between the two snapshots; each difference seeds the bound type, intercepted
- * method or event in the areas where it differs. Entry points whose definition changed are
- * reported directly.
+ * Configuration: the derived edge kinds the adapters compare as configuration (Magento: preferences,
+ * plugins, virtual types, observers) are compared per area between the two snapshots; each
+ * difference seeds the bound type, intercepted method or event in the areas where it differs.
+ * Entry points whose definition changed are reported directly.
  *
  * Files: a changed file that is not PHP seeds `file:<path>` when the snapshot's graph links it to
  * something (an adapter's edge, e.g. a page's layout file or a template a layout file renders): in
@@ -38,13 +39,19 @@ use QaImpact\Php\SymbolKind;
  */
 final class SeedBuilder
 {
-    private const array CONFIG_KINDS = ['di_preference', 'plugin', 'virtual_type', 'observer'];
-
     /** @var list<ConfigChange> */
     public array $configChanges = [];
 
     /** @var list<array{EntryPoint, string, string}> entry point, side, change */
     public array $changedEntryPoints = [];
+
+    /** @var list<string> every area of the adapters; "*" alone when they have none */
+    private readonly array $areas;
+
+    public function __construct(private readonly KindRegistry $kinds)
+    {
+        $this->areas = [] === $kinds->areas() ? ['*'] : $kinds->areas();
+    }
 
     /**
      * @return list<Seed>
@@ -114,13 +121,15 @@ final class SeedBuilder
      */
     public function fromConfiguration(IndexReader $reader, Snapshot $base, Snapshot $head): array
     {
-        $before = self::perArea($reader->derivedEdges($base, self::CONFIG_KINDS));
-        $after = self::perArea($reader->derivedEdges($head, self::CONFIG_KINDS));
+        $kinds = $this->kinds->configurationEdgeKinds();
+        // The reader reads an empty list as "any kind".
+        $before = [] === $kinds ? [] : $this->perArea($reader->derivedEdges($base, $kinds));
+        $after = [] === $kinds ? [] : $this->perArea($reader->derivedEdges($head, $kinds));
 
         /** @var array<string, array{change: string, edge: IndexedEdge, before: ?IndexedEdge, side: string, areas: list<string>}> $groups */
         $groups = [];
         foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $identity) {
-            foreach (Area::AREAS as $area) {
+            foreach ($this->areas as $area) {
                 $old = $before[$identity][$area] ?? null;
                 $new = $after[$identity][$area] ?? null;
                 if (null === $old && null !== $new) {
@@ -140,20 +149,23 @@ final class SeedBuilder
         ksort($groups, \SORT_STRING);
 
         $seeds = [];
+        $interceptions = $this->kinds->edgeKindsWith(EdgeRole::Interception);
+        $subscriptions = $this->kinds->edgeKindsWith(EdgeRole::Subscription);
         $methodLevelPlugins = [];
         foreach ($groups as $group) {
-            if ('plugin' === $group['edge']->kind && str_contains($group['edge']->source->key, '::')) {
+            if (\in_array($group['edge']->kind, $interceptions, true) && str_contains($group['edge']->source->key, '::')) {
                 $methodLevelPlugins[$group['change'] . "\0" . substr($group['edge']->source->key, 0, (int) strpos($group['edge']->source->key, '::'))] = true;
             }
         }
         foreach ($groups as $group) {
             $edge = $group['edge'];
-            $areas = \count($group['areas']) === \count(Area::AREAS) ? ['*'] : $group['areas'];
+            $areas = \count($group['areas']) === \count($this->areas) ? ['*'] : $group['areas'];
             $this->configChanges[] = new ConfigChange($group['change'], $edge->kind, $edge->source->display, $edge->target->display, $areas, $edge->via, $group['before']?->via, $group['side'], $edge->location);
 
-            $node = match ($edge->kind) {
-                'observer' => $edge->source,
-                'plugin' => str_contains($edge->source->key, '::') || !isset($methodLevelPlugins[$group['change'] . "\0" . $edge->source->key]) ? $edge->source : null,
+            $node = match (true) {
+                // A subscriber's event; an interceptor's method, or its class when its methods are unknown; a binding's or alias's type.
+                \in_array($edge->kind, $subscriptions, true) => $edge->source,
+                \in_array($edge->kind, $interceptions, true) => str_contains($edge->source->key, '::') || !isset($methodLevelPlugins[$group['change'] . "\0" . $edge->source->key]) ? $edge->source : null,
                 default => SymbolId::classLike($edge->source->display),
             };
             if (null === $node) {
@@ -225,12 +237,12 @@ final class SeedBuilder
      *
      * @return array<string, array<string, IndexedEdge>> identity → area → edge
      */
-    private static function perArea(array $edges): array
+    private function perArea(array $edges): array
     {
         $result = [];
         foreach ($edges as $edge) {
             $identity = $edge->kind . "\0" . $edge->source->key . "\0" . $edge->target->key;
-            foreach ('*' === $edge->area ? Area::AREAS : [$edge->area] as $area) {
+            foreach ('*' === $edge->area ? $this->areas : [$edge->area] as $area) {
                 $result[$identity][$area] = $edge;
             }
         }

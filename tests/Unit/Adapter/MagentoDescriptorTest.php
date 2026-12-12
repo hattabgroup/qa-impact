@@ -11,16 +11,13 @@ use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\KindRegistry;
 use QaImpact\Adapter\Magento\Area;
 use QaImpact\Adapter\Magento\MagentoDescriptor;
-use QaImpact\Impact\ImpactGraph;
-use QaImpact\Impact\ImpactTracer;
-use QaImpact\Impact\SeedBuilder;
 use QaImpact\Scenario\Selector;
 
 /**
  * The Magento descriptor says exactly what v0.1 hard-coded. Labels, report order and scenario
- * selectors read it since v0.2 stage L1.2, so their v0.1 values are pinned here. Until the tracer and
- * the result schema read it too (stages L1.3 and L1.8), these tests keep them in agreement; the parity
- * goldens guard the behaviour.
+ * selectors (v0.2 stage L1.2) and the tracer's edge roles and areas (L1.3) read it, so their v0.1
+ * values are pinned here. Until the result schema reads it too (L1.8), these tests keep the two in
+ * agreement; the parity goldens guard the behaviour.
  */
 final class MagentoDescriptorTest extends TestCase
 {
@@ -76,24 +73,18 @@ final class MagentoDescriptorTest extends TestCase
         self::assertSame([], array_keys(array_filter($this->descriptor->entryPointKinds, static fn(EntryPointKind $k): bool => $k->compareDefinition)));
     }
 
-    public function testEdgeRolesAreWhatTheTracerHardCodes(): void
+    public function testEdgeRolesKeepWhatTheV01TracerHardCoded(): void
     {
         $registry = new KindRegistry([$this->descriptor]);
-        $structural = self::constant(ImpactGraph::class, 'STRUCTURAL');
-        $lifts = self::constant(ImpactTracer::class, 'LIFTS');
 
-        // Not followed as callers: bindings and aliases (the rest of STRUCTURAL is PHP: extends, implements, uses_trait).
+        // Not followed as callers, with PHP's extends, implements and uses_trait.
         self::assertSame(['di_preference', 'virtual_type'], $registry->edgeKindsWith(EdgeRole::Binding, EdgeRole::Alias));
-        self::assertSame(['extends', 'implements', 'uses_trait'], array_values(array_diff($structural, $registry->edgeKindsWith(EdgeRole::Binding, EdgeRole::Alias))));
-        // Lifted to the type (dispatch mode): bindings, with PHP's extends and implements.
-        self::assertSame(['di_preference'], array_values(array_intersect($lifts, $registry->edgeKindsWith(EdgeRole::Binding))));
+        // Lifted to the bound type (dispatch mode), with PHP's extends and implements.
+        self::assertSame(['di_preference'], $registry->edgeKindsWith(EdgeRole::Binding));
         self::assertSame(['plugin'], $registry->edgeKindsWith(EdgeRole::Interception));
         self::assertSame(['observer'], $registry->edgeKindsWith(EdgeRole::Subscription));
         self::assertSame(['creates_block'], $registry->edgeKindsWith(EdgeRole::Creates));
-
-        $configuration = self::constant(SeedBuilder::class, 'CONFIG_KINDS');
-        sort($configuration);
-        self::assertSame($configuration, $registry->configurationEdgeKinds());
+        self::assertSame(['di_preference', 'observer', 'plugin', 'virtual_type'], $registry->configurationEdgeKinds());
     }
 
     public function testEveryKindInTheParityGoldensIsDeclared(): void
@@ -119,18 +110,5 @@ final class MagentoDescriptorTest extends TestCase
     public function testAreasAreMagentosAreas(): void
     {
         self::assertSame(Area::AREAS, $this->descriptor->areas);
-    }
-
-    /**
-     * @param class-string $class
-     *
-     * @return list<string>
-     */
-    private static function constant(string $class, string $name): array
-    {
-        $value = (new \ReflectionClassConstant($class, $name))->getValue();
-        \assert(\is_array($value));
-
-        return array_values(array_map('strval', $value));
     }
 }

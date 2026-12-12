@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace QaImpact\Impact;
 
+use QaImpact\Adapter\EdgeRole;
+use QaImpact\Adapter\EntryPointKind;
+use QaImpact\Adapter\KindRegistry;
 use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\IndexedEdge;
 use QaImpact\Index\IndexReader;
@@ -15,23 +18,25 @@ use QaImpact\Php\SymbolId;
 /**
  * The reverse view of one snapshot the tracer walks: for a node, the hops whose `from` may run it.
  *
- * Besides stored edges (calls, plugins, observers, dispatches, generated classes), it applies
- * polymorphism rules:
+ * Besides stored edges (calls, interceptions, subscriptions, dispatches, generated classes), it
+ * applies polymorphism rules. Edge kinds are named by their role in the adapters' descriptors
+ * (Magento's in brackets):
  *
- *   C::m → I::m  through di.xml preferences I → C (per area, through virtual types);
- *                never for constructors, which are not dispatched;
- *   C::m → T::m  through extends/implements, but only when T has no di.xml preference at all
- *                (a type with preferences is resolved by its preferences, which keeps an area's
- *                own preference from leaking into other areas);
+ *   C::m → I::m  through bindings I → C [di.xml preferences] (per area, through aliases [virtual
+ *                types]); never for constructors, which are not dispatched;
+ *   C::m → T::m  through extends/implements, but only when T has no binding at all (a bound type is
+ *                resolved by its bindings, which keeps an area's own binding from leaking into
+ *                other areas);
  *   P::m → D::m  for subclasses D that inherit m without overriding it;
  *   C   → C::m   for a changed class or binding: every method of the class;
- *   template → C::m, C::$p   a template that creates a C block (`creates_block`) may run any member
- *                of C, as a page whose layout creates C does.
+ *   view → C::m, C::$p   a view that creates a C object [a template's block, `creates_block`] may run
+ *                any member of C, as an entry point that targets the class C [a page whose layout
+ *                creates C] does.
  */
 final class ImpactGraph
 {
-    /** Structural edges handled by the rules above, never followed as "callers". */
-    private const array STRUCTURAL = ['extends', 'implements', 'uses_trait', 'di_preference', 'virtual_type'];
+    /** PHP's structural edges, handled by the rules above with bindings and aliases, never followed as "callers". */
+    private const array STRUCTURAL = ['extends', 'implements', 'uses_trait'];
 
     /** Hops that move within the type hierarchy rather than along a call: they do not use up analysis.max_depth. */
     public const array HIERARCHY_HOPS = ['member', 'inherited', 'implements', 'extends'];
@@ -56,6 +61,24 @@ final class ImpactGraph
     /** @var array<string, true> */
     private readonly array $frameworkDispatched;
 
+    /** @var array<string, true> edge kinds handled by the rules above */
+    private readonly array $notFollowed;
+
+    /** @var list<string> */
+    private readonly array $bindings;
+
+    /** @var list<string> */
+    private readonly array $aliases;
+
+    /** @var list<string> */
+    private readonly array $interceptions;
+
+    /** @var list<string> */
+    private readonly array $creates;
+
+    /** @var list<string> entry point kinds that target a class, e.g. Magento's pages */
+    private readonly array $classTargets;
+
     /**
      * @param list<string> $frameworkDispatched interface method keys not lifted to (FrameworkAdapter::frameworkDispatchedMethods())
      */
@@ -63,9 +86,17 @@ final class ImpactGraph
         private readonly IndexReader $reader,
         public readonly Snapshot $snapshot,
         public readonly string $side,
+        /** The adapters' edge and entry point kinds; the tracer reads their roles from here too */
+        public readonly KindRegistry $kinds,
         array $frameworkDispatched = [],
     ) {
         $this->frameworkDispatched = array_fill_keys($frameworkDispatched, true);
+        $this->bindings = $kinds->edgeKindsWith(EdgeRole::Binding);
+        $this->aliases = $kinds->edgeKindsWith(EdgeRole::Alias);
+        $this->interceptions = $kinds->edgeKindsWith(EdgeRole::Interception);
+        $this->creates = $kinds->edgeKindsWith(EdgeRole::Creates);
+        $this->notFollowed = array_fill_keys([...self::STRUCTURAL, ...$this->bindings, ...$this->aliases], true);
+        $this->classTargets = array_values(array_map(static fn(EntryPointKind $k): string => $k->id, array_filter($kinds->entryPointKinds(), static fn(EntryPointKind $k): bool => $k->targetsClass)));
     }
 
     /**
@@ -78,13 +109,13 @@ final class ImpactGraph
         }
         $hops = [];
         foreach ($this->reader->callersOf($this->snapshot, $node->key) as $edge) {
-            if (\in_array($edge->kind, self::STRUCTURAL, true)) {
+            if (isset($this->notFollowed[$edge->kind])) {
                 continue;
             }
-            // A plugin's class-level binding (Type → Plugin) stands for its method-level edges
+            // An interception's class-level edge (Type → Plugin) stands for its method-level edges
             // (Type::m → Plugin::aroundM). Following it would reach every method of Type, so it is
-            // used only for a plugin whose methods are unknown.
-            if ('plugin' === $edge->kind && 'class' === self::nodeType($node->key) && $this->hasMethodLevelPluginEdges($node)) {
+            // used only for an interceptor whose methods are unknown.
+            if (\in_array($edge->kind, $this->interceptions, true) && 'class' === self::nodeType($node->key) && $this->hasMethodLevelPluginEdges($node)) {
                 continue;
             }
             $hops[] = self::hop($edge->source, $node, $edge);
@@ -100,33 +131,35 @@ final class ImpactGraph
         return $this->predecessors[$node->key] = $hops;
     }
 
-    /** @var array<string, list<IndexedEdge>> class key → `creates_block` edges to it */
-    private array $creatingTemplates = [];
+    /** @var array<string, list<IndexedEdge>> class key → `creates` edges to it */
+    private array $creatingViews = [];
 
     /**
-     * Templates that create a block of the member's class: rendering them may run the member.
+     * Views that create an object of the member's class (Magento: templates creating a block):
+     * rendering them may run the member.
      *
      * @return list<Hop>
      */
     private function createdBy(SymbolId $member): array
     {
         $class = substr($member->key, 0, (int) strpos($member->key, '::'));
-        $this->creatingTemplates[$class] ??= $this->reader->callersOf($this->snapshot, $class, ['creates_block']);
+        $this->creatingViews[$class] ??= $this->callersOf($class, $this->creates);
         $hops = [];
-        foreach ($this->creatingTemplates[$class] as $edge) {
+        foreach ($this->creatingViews[$class] as $edge) {
             $hops[] = self::hop($edge->source, $member, $edge);
         }
 
         return $hops;
     }
 
-    /** @var array<string, list<EntryPoint>> class key → layout entry points creating that class */
-    private array $layoutByClass = [];
+    /** @var array<string, list<EntryPoint>> class key → entry points targeting that class */
+    private array $classTargetedBy = [];
 
     /**
-     * Entry points targeting the node. A layout entry point targets a class: a page that creates
-     * the class may run any of its methods, so it is returned for each method of exactly that
-     * class, with the method as its target (the path then starts at the method the trace reached).
+     * Entry points targeting the node. Some kinds target a class (Magento: a page whose layout
+     * creates the class): such an entry point may run any of the class's methods, so it is returned
+     * for each method of exactly that class, with the method as its target (the path then starts at
+     * the method the trace reached).
      *
      * @return list<EntryPoint>
      */
@@ -138,8 +171,8 @@ final class ImpactGraph
             return $entryPoints;
         }
         $class = substr($node->key, 0, $separator);
-        $this->layoutByClass[$class] ??= $this->reader->entryPoints($this->snapshot, 'layout', $class);
-        foreach ($this->layoutByClass[$class] as $ep) {
+        $this->classTargetedBy[$class] ??= array_merge([], ...array_map(fn(string $kind): array => $this->reader->entryPoints($this->snapshot, $kind, $class), $this->classTargets));
+        foreach ($this->classTargetedBy[$class] as $ep) {
             $entryPoints[] = new EntryPoint($ep->id, $ep->kind, $ep->area, $node, $ep->strength, $ep->via, $ep->module, $ep->location);
         }
 
@@ -219,13 +252,13 @@ final class ImpactGraph
             return $this->inheritedBy($class, $method, $name);
         }
 
-        // Interfaces (and other types) bound to this class, or to a virtual type of it, by di.xml.
+        // Interfaces (and other types) bound to this class, or to an alias of it (Magento: di.xml).
         $preferred = [];
-        foreach ($this->aliases($class) as [$alias, $virtual]) {
-            foreach ($this->reader->callersOf($this->snapshot, $alias->key, ['di_preference']) as $edge) {
+        foreach ($this->aliasesOf($class) as [$alias, $virtual]) {
+            foreach ($this->callersOf($alias->key, $this->bindings) as $edge) {
                 $preferred[$edge->source->key] = true;
                 $via = 'preference ' . $edge->source->display . ' → ' . $alias->display . (null === $virtual ? '' : ' (' . $virtual . ')');
-                $hops[] = new Hop(SymbolId::method($edge->source->display, $name), $method, 'di_preference', Strength::Inferred, $edge->area, $via, $edge->location);
+                $hops[] = new Hop(SymbolId::method($edge->source->display, $name), $method, $edge->kind, Strength::Inferred, $edge->area, $via, $edge->location);
             }
         }
 
@@ -282,7 +315,7 @@ final class ImpactGraph
         foreach ($this->reader->methodsOf($this->snapshot, $class->key) as $method) {
             $hops[] = new Hop($method->id, $class, 'member', Strength::Inferred, '*', 'method of ' . $class->display, $method->location);
         }
-        foreach ($this->reader->callersOf($this->snapshot, $class->key, ['di_preference', 'virtual_type']) as $edge) {
+        foreach ($this->callersOf($class->key, [...$this->bindings, ...$this->aliases]) as $edge) {
             $hops[] = self::hop($edge->source, $class, $edge, Strength::Inferred);
         }
 
@@ -290,16 +323,16 @@ final class ImpactGraph
     }
 
     /**
-     * The class itself and the virtual types based on it (transitively).
+     * The class itself and the aliases based on it, transitively (Magento: virtual types).
      *
      * @return list<array{SymbolId, ?string}> [alias, explanation]
      */
-    private function aliases(SymbolId $class): array
+    private function aliasesOf(SymbolId $class): array
     {
         $aliases = [[$class, null]];
         $seen = [$class->key => true];
         for ($i = 0; $i < \count($aliases) && $i < 20; ++$i) {
-            foreach ($this->reader->callersOf($this->snapshot, $aliases[$i][0]->key, ['virtual_type']) as $edge) {
+            foreach ($this->callersOf($aliases[$i][0]->key, $this->aliases) as $edge) {
                 if (!isset($seen[$edge->source->key])) {
                     $seen[$edge->source->key] = true;
                     $aliases[] = [$edge->source, 'virtual type of ' . $class->display];
@@ -313,7 +346,7 @@ final class ImpactGraph
     private function hasMethodLevelPluginEdges(SymbolId $pluginClass): bool
     {
         foreach ($this->reader->methodsOf($this->snapshot, $pluginClass->key) as $method) {
-            if ([] !== $this->reader->callersOf($this->snapshot, $method->id->key, ['plugin'])) {
+            if ([] !== $this->callersOf($method->id->key, $this->interceptions)) {
                 return true;
             }
         }
@@ -323,7 +356,20 @@ final class ImpactGraph
 
     private function hasPreferences(string $typeKey): bool
     {
-        return $this->hasPreferences[$typeKey] ??= [] !== $this->reader->edgesFrom($this->snapshot, $typeKey, ['di_preference']);
+        return $this->hasPreferences[$typeKey] ??= [] !== $this->bindings && [] !== $this->reader->edgesFrom($this->snapshot, $typeKey, $this->bindings);
+    }
+
+    /**
+     * Edges of these kinds to the node; none when no adapter declares such a kind (the reader
+     * would read an empty list as "any kind").
+     *
+     * @param list<string> $kinds
+     *
+     * @return list<IndexedEdge>
+     */
+    private function callersOf(string $key, array $kinds): array
+    {
+        return [] === $kinds ? [] : $this->reader->callersOf($this->snapshot, $key, $kinds);
     }
 
     private static function hop(SymbolId $from, SymbolId $to, IndexedEdge $edge, ?Strength $strength = null): Hop

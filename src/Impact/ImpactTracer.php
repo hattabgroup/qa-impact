@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Impact;
 
+use QaImpact\Adapter\EdgeRole;
 use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Model\Strength;
 use QaImpact\Php\SymbolId;
@@ -21,7 +22,9 @@ use QaImpact\Php\SymbolId;
  *   runs      its code runs the changed code (the seed, a caller, a subclass inheriting a method
  *             that runs it, or an observer, plugin …);
  *   dispatch  a call to it may be dispatched to the changed code (reached by lifting a method to a
- *             supertype or a preferred interface).
+ *             supertype or a bound interface, or seeded by a changed binding or alias).
+ *
+ * Edge kinds are told apart by their role in the adapters' descriptors, never by name.
  *
  * Only a method that runs the changed code is inherited by subclasses: when C::m overrides T::m,
  * another subclass D inheriting T::m runs T's code, not C's. Without this rule a trace zigzags up
@@ -51,13 +54,20 @@ final class ImpactTracer
 
     public const int MAX_STATES = 50000;
 
-    /** Hops that lift a method to a type its callers may be typed against. */
-    private const array LIFTS = ['implements', 'extends', 'di_preference'];
+    /** PHP hops that lift a method to a type its callers may be typed against; bindings do too. */
+    private const array LIFTS = ['implements', 'extends'];
 
     public function trace(Seed $seed, ImpactGraph $graph): TraceOutcome
     {
-        // A changed binding changes what calls to the bound type dispatch to.
-        $mode = str_starts_with($seed->change, 'di_preference_') || str_starts_with($seed->change, 'virtual_type_') ? 'dispatch' : 'runs';
+        $lifts = [...self::LIFTS, ...$graph->kinds->edgeKindsWith(EdgeRole::Binding)];
+        $creates = $graph->kinds->edgeKindsWith(EdgeRole::Creates);
+        // A changed binding or alias changes what calls to the bound type dispatch to.
+        $mode = 'runs';
+        foreach (Seed::CONFIGURATION === $seed->origin ? $graph->kinds->edgeKindsWith(EdgeRole::Binding, EdgeRole::Alias) : [] as $kind) {
+            if (str_starts_with($seed->change, $kind . '_')) {
+                $mode = 'dispatch';
+            }
+        }
         $start = self::state($seed->node->key, $seed->area, $mode, null);
         /** @var array<string, array{node: SymbolId, area: string, mode: string, context: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: ?Hop}> $states */
         $states = [$start => ['node' => $seed->node, 'area' => $seed->area, 'mode' => $mode, 'context' => null, 'depth' => 0, 'length' => 0, 'strength' => Strength::Proven, 'parent' => null, 'hop' => null]];
@@ -76,8 +86,8 @@ final class ImpactTracer
             $state = $states[$key];
 
             foreach ($graph->entryPointsAt($state['node']) as $ep) {
-                // A page creates exactly the layout's class: it runs that class's code, not a subclass's.
-                if ('layout' === $ep->kind && 'runs' !== $state['mode']) {
+                // An entry point that targets a class (a page creating it) runs that class's code, not a subclass's.
+                if ('runs' !== $state['mode'] && true === $graph->kinds->entryPointKind($ep->kind)?->targetsClass) {
                     continue;
                 }
                 if (self::compatible($state['area'], $ep->area) && !isset($reached[$ep->id . "\0" . $ep->target->key])) {
@@ -97,8 +107,8 @@ final class ImpactTracer
 
             $hops = array_values(array_filter(
                 $graph->predecessors($state['node']),
-                // A template creates exactly its block's class, as a page does: never through a lifted method.
-                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && 'creates_block' !== $h->kind && !self::isNonVirtualCall($h))),
+                // A view creates exactly its object's class, as a page does: never through a lifted method.
+                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !\in_array($h->kind, $creates, true) && !self::isNonVirtualCall($h))),
             ));
             if ([] === $hops) {
                 continue;
@@ -126,7 +136,7 @@ final class ImpactTracer
                 }
                 $area = '*' === $state['area'] ? $hop->area : $state['area'];
                 [$mode, $context] = match (true) {
-                    \in_array($hop->kind, self::LIFTS, true) => ['dispatch', $state['context'] ?? self::classOf($state['node']->display)],
+                    \in_array($hop->kind, $lifts, true) => ['dispatch', $state['context'] ?? self::classOf($state['node']->display)],
                     'member' === $hop->kind => [$state['mode'], $state['context']],
                     default => ['runs', null],
                 };

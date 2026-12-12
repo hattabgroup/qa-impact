@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QaImpact\Impact;
 
 use QaImpact\Adapter\FrameworkAdapter;
+use QaImpact\Adapter\KindRegistry;
 use QaImpact\Adapter\Magento\Derivation\ModuleMap;
 use QaImpact\Adapter\Magento\Derivation\WidgetDerivation;
 use QaImpact\Change\ChangeSet;
@@ -67,10 +68,11 @@ final class ImpactAnalyzer
         $reader = $this->index->reader();
         $snapshots = ['base' => $base, 'head' => $head];
         $dispatched = array_merge([], ...array_map(static fn(FrameworkAdapter $a): array => $a->frameworkDispatchedMethods(), $this->index->settings()->adapters));
-        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $dispatched), 'head' => new ImpactGraph($reader, $head, 'head', $dispatched)];
+        $kinds = KindRegistry::of($this->index->settings()->adapters);
+        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched)];
         $modules = ['base' => new ModuleMap($reader->components($base)), 'head' => new ModuleMap($reader->components($head))];
 
-        $builder = new SeedBuilder();
+        $builder = new SeedBuilder($kinds);
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
         $seeds = [
             ...$builder->fromSymbols($symbols),
