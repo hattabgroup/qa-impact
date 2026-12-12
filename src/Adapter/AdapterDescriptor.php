@@ -14,6 +14,9 @@ namespace QaImpact\Adapter;
  */
 final readonly class AdapterDescriptor
 {
+    /** Scenario selector keys that are not entry point kinds; no adapter may use them as one. */
+    public const array RESERVED_KINDS = ['entry_point', 'event', 'symbol', 'module'];
+
     /** @var array<string, EntryPointKind> */
     public array $entryPointKinds;
 
@@ -39,6 +42,9 @@ final readonly class AdapterDescriptor
     ) {
         $kinds = [];
         foreach ($entryPointKinds as $kind) {
+            if (\in_array($kind->id, self::RESERVED_KINDS, true)) {
+                throw new \InvalidArgumentException(\sprintf('%s declares the entry point kind "%s", a name scenario catalogs keep for another selector.', $adapter, $kind->id));
+            }
             $kinds[$kind->id] = isset($kinds[$kind->id]) ? throw new \InvalidArgumentException(\sprintf('%s declares the entry point kind "%s" twice.', $adapter, $kind->id)) : $kind;
         }
         $edges = [];

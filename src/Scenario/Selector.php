@@ -4,15 +4,26 @@ declare(strict_types=1);
 
 namespace QaImpact\Scenario;
 
+use QaImpact\Adapter\AdapterDescriptor;
+use QaImpact\Adapter\EntryPointKind;
+use QaImpact\Adapter\KindRegistry;
+use QaImpact\Adapter\SelectorSyntax;
+
 /**
  * One `entry_points` item of a scenario: what a change must reach for the scenario to be worth
  * running. `*` in a value matches any characters (also `/` and `\`); matching ignores case.
+ *
+ * Entry point selectors are the entry point kinds of the adapters' descriptors, each written in its
+ * kind's SelectorSyntax. Magento's, for example:
  *
  *   rest: "GET /V1/carts/mine"   or "/V1/carts/*" (any method)   → ep:rest:GET:/V1/carts/mine
  *   soap: 'Acme\Api\CartInterface::save'                         → ep:soap:Acme\Api\CartInterface::save
  *   http: "frontend:checkout/cart/add" or "checkout/cart/*"       → ep:http:frontend:checkout/cart/add
  *   graphql: "Query.products"                                    → ep:graphql:Query.products
  *   cron: "sales_clean_quotes",  consumer: "async.operations.all"
+ *
+ * The other selectors are the same for every framework:
+ *
  *   entry_point: "ep:…"          any entry point id as the JSON result writes it
  *   event: "sales_order_place_after"                             a traced event
  *   symbol: 'Acme\Cart\Model\Adder::add' or 'Acme\Cart\Model\Adder' (the class or any of its members)
@@ -20,10 +31,6 @@ namespace QaImpact\Scenario;
  */
 final readonly class Selector
 {
-    /** Selectors that name entry points: only these make an entry point "covered". */
-    public const array ENTRY_POINT_KINDS = ['rest', 'soap', 'http', 'layout', 'graphql', 'cron', 'consumer', 'entry_point'];
-    public const array KINDS = [...self::ENTRY_POINT_KINDS, 'event', 'symbol', 'module'];
-
     private function __construct(
         public string $kind,
         public string $value,
@@ -37,24 +44,20 @@ final readonly class Selector
     /**
      * @throws \InvalidArgumentException with a message for the catalog author
      */
-    public static function parse(string $kind, string $value, int $line): self
+    public static function parse(string $kind, string $value, int $line, ?KindRegistry $kinds = null): self
     {
+        $kinds ??= KindRegistry::builtIn();
         $value = trim($value);
         if ('' === $value) {
             throw new \InvalidArgumentException(\sprintf('selector "%s" has an empty value', $kind));
         }
-        $glob = match ($kind) {
-            'rest' => self::rest($value),
-            // SOAP ids name the operation without "()": ep:soap:Acme\Api\CartInterface::save
-            'soap' => 'ep:soap:' . preg_replace('/\(\)$/', '', self::symbolText($value)),
-            'http' => self::http($value),
-            'layout' => self::layout($value),
-            'graphql', 'cron', 'consumer' => 'ep:' . $kind . ':' . self::name($kind, $value),
+        $entryPointKind = $kinds->entryPointKind($kind);
+        $glob = null !== $entryPointKind ? self::entryPoint($entryPointKind, $value) : match ($kind) {
             'entry_point' => str_starts_with($value, 'ep:') ? $value : throw new \InvalidArgumentException(\sprintf('entry_point "%s" must be an entry point id starting with "ep:"', $value)),
             'event' => 'event:' . self::name($kind, $value),
             'symbol' => self::symbolText($value),
             'module' => 1 === preg_match('/^[A-Za-z0-9*]+_[A-Za-z0-9_*]+$/', $value) ? $value : throw new \InvalidArgumentException(\sprintf('module "%s" must be a module name such as Acme_Cart', $value)),
-            default => throw new \InvalidArgumentException(\sprintf('unknown selector "%s"; use one of: %s', $kind, implode(', ', self::KINDS))),
+            default => throw new \InvalidArgumentException(\sprintf('unknown selector "%s"; use one of: %s', $kind, implode(', ', self::kinds($kinds)))),
         };
         $regex = self::regex($glob);
         if ('symbol' === $kind && !str_contains($glob, '::') && !str_ends_with($glob, '*')) {
@@ -65,6 +68,14 @@ final readonly class Selector
         return new self($kind, $value, $line, $regex, $glob);
     }
 
+    /**
+     * @return list<string> every selector key: the entry point kinds in report order, then the others
+     */
+    public static function kinds(?KindRegistry $kinds = null): array
+    {
+        return [...array_map(static fn(EntryPointKind $k): string => $k->id, ($kinds ?? KindRegistry::builtIn())->entryPointKinds()), ...AdapterDescriptor::RESERVED_KINDS];
+    }
+
     public function text(): string
     {
         return $this->kind . ': ' . $this->value;
@@ -72,7 +83,8 @@ final readonly class Selector
 
     public function selectsEntryPoints(): bool
     {
-        return \in_array($this->kind, self::ENTRY_POINT_KINDS, true);
+        // Only these make an entry point "covered".
+        return 'entry_point' === $this->kind || !\in_array($this->kind, AdapterDescriptor::RESERVED_KINDS, true);
     }
 
     /** Matches an entry point id, a symbol display name (`Acme\X::m()`, `event:name`) or a module name. */
@@ -81,31 +93,27 @@ final readonly class Selector
         return 1 === preg_match($this->pattern, $subject);
     }
 
-    private static function rest(string $value): string
+    private static function entryPoint(EntryPointKind $kind, string $value): string
     {
-        if (1 !== preg_match('#^(?:([A-Za-z*]+)\s+)?(/\S*)$#', $value, $m)) {
-            throw new \InvalidArgumentException(\sprintf('rest "%s" must be "METHOD /path" or "/path", e.g. "GET /V1/carts/mine"', $value));
-        }
-
-        return 'ep:rest:' . ('' === $m[1] ? '*' : strtoupper($m[1])) . ':' . $m[2];
+        return 'ep:' . $kind->id . ':' . match ($kind->selector) {
+            // Operation ids name the operation without "()": ep:soap:Acme\Api\CartInterface::save
+            SelectorSyntax::Operation => preg_replace('/\(\)$/', '', self::symbolText($value)),
+            SelectorSyntax::Name => self::name($kind->id, $value),
+            SelectorSyntax::MethodPath => self::twoPart($kind, $value, '#^(?:([A-Za-z*]+)\s+)?(/\S*)$#'),
+            SelectorSyntax::AreaPath => self::twoPart($kind, $value, '#^(?:([a-z*]+):)?([^\s:/]+(?:/[^\s:/]+)*)$#i'),
+            SelectorSyntax::AreaHandle => self::twoPart($kind, $value, '#^(?:([a-z*]+):)?([A-Za-z0-9_.*-]+)$#i'),
+        };
     }
 
-    private static function http(string $value): string
+    /** "GET /V1/x" → "GET:/V1/x", "frontend:a/b/c" as is; an omitted method or area matches any. */
+    private static function twoPart(EntryPointKind $kind, string $value, string $pattern): string
     {
-        if (1 !== preg_match('#^(?:([a-z*]+):)?([^\s:/]+(?:/[^\s:/]+)*)$#i', $value, $m)) {
-            throw new \InvalidArgumentException(\sprintf('http "%s" must be "[area:]frontName/controller/action", e.g. "frontend:checkout/cart/add"', $value));
+        if (1 !== preg_match($pattern, $value, $m)) {
+            throw new \InvalidArgumentException(\sprintf('%s "%s" must be %s', $kind->id, $value, $kind->selectorExample));
         }
+        $first = SelectorSyntax::MethodPath === $kind->selector ? strtoupper($m[1]) : $m[1];
 
-        return 'ep:http:' . ('' === $m[1] ? '*' : $m[1]) . ':' . $m[2];
-    }
-
-    private static function layout(string $value): string
-    {
-        if (1 !== preg_match('#^(?:([a-z*]+):)?([A-Za-z0-9_.*-]+)$#i', $value, $m)) {
-            throw new \InvalidArgumentException(\sprintf('layout "%s" must be "[area:]handle", e.g. "frontend:catalog_product_view" or "default"', $value));
-        }
-
-        return 'ep:layout:' . ('' === $m[1] ? '*' : $m[1]) . ':' . $m[2];
+        return ('' === $first ? '*' : $first) . ':' . $m[2];
     }
 
     private static function name(string $kind, string $value): string

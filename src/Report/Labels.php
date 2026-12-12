@@ -4,37 +4,59 @@ declare(strict_types=1);
 
 namespace QaImpact\Report;
 
+use QaImpact\Adapter\KindRegistry;
+
 /**
- * Human-readable names for ids, shared by the question texts and the Markdown report.
+ * Human-readable names for ids, shared by the question texts, the Markdown report and the test
+ * cases. Entry point labels, name shapes and order come from the adapters' descriptors; a kind no
+ * adapter declares keeps its id as its label and sorts last.
  */
-final class Labels
+final readonly class Labels
 {
-    private const array KINDS = ['rest' => 'REST', 'soap' => 'SOAP', 'graphql' => 'GraphQL', 'http' => 'HTTP', 'layout' => 'page layout', 'consumer' => 'consumer', 'cron' => 'cron'];
+    public function __construct(private KindRegistry $kinds) {}
 
-    /** Report order of entry point kinds: APIs, pages, then background work. */
-    public const array KIND_ORDER = ['rest', 'soap', 'graphql', 'http', 'layout', 'consumer', 'cron'];
-
-    /** Layout handles whose pages are not named by the handle itself. */
-    private const array HANDLES = ['default' => 'every page'];
+    /** Labels for every adapter this tool ships, so a stored report of any framework renders. */
+    public static function builtIn(): self
+    {
+        return new self(KindRegistry::builtIn());
+    }
 
     /**
      * `ep:rest:GET:/V1/x` → ["REST", "GET /V1/x"], `ep:http:frontend:a/b/c` → ["HTTP", "frontend a/b/c"].
      *
      * @return array{string, string} kind label, name
      */
-    public static function entryPoint(string $id): array
+    public function entryPoint(string $id): array
     {
         $parts = explode(':', $id, 3);
         $kind = $parts[1] ?? '';
-        $rest = $parts[2] ?? $id;
+        $name = $parts[2] ?? $id;
+        $declared = $this->kinds->entryPointKind($kind);
+        if (null === $declared) {
+            return [$kind, $name];
+        }
         // "GET:/V1/x" and "frontend:a/b/c": only the first ":" separates; a URL may contain more.
-        $colon = strpos($rest, ':');
-        $name = \in_array($kind, ['rest', 'http', 'layout'], true) && false !== $colon ? substr($rest, 0, $colon) . ' ' . substr($rest, $colon + 1) : $rest;
-        if ('layout' === $kind && false !== $colon && isset(self::HANDLES[substr($rest, $colon + 1)])) {
-            $name .= ' (' . self::HANDLES[substr($rest, $colon + 1)] . ')';
+        $colon = strpos($name, ':');
+        if ($declared->twoPartName && false !== $colon) {
+            $last = substr($name, $colon + 1);
+            $name = substr($name, 0, $colon) . ' ' . $last;
+            if (isset($declared->specialNames[$last])) {
+                $name .= ' (' . $declared->specialNames[$last] . ')';
+            }
+        } elseif (isset($declared->specialNames[$name])) {
+            $name .= ' (' . $declared->specialNames[$name] . ')';
         }
 
-        return [self::KINDS[$kind] ?? $kind, $name];
+        return [$declared->label, $name];
+    }
+
+    /** Position of an entry point kind in the report: by the descriptors' rank, unknown kinds last. */
+    public function kindRank(string $kind): int
+    {
+        $order = array_map(static fn($k): string => $k->id, $this->kinds->entryPointKinds());
+        $rank = array_search($kind, $order, true);
+
+        return false === $rank ? \count($order) : $rank;
     }
 
     public static function kindOf(string $entryPointId): string

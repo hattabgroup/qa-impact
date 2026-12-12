@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Report;
 
+use QaImpact\Adapter\KindRegistry;
 use QaImpact\Scenario\QuestionBuilder;
 
 /**
@@ -26,6 +27,8 @@ final class MarkdownRenderer
     /** Hops whose `via` only repeats the two classes the step already names (the JSON keeps it). */
     private const array SELF_EXPLAINING_HOPS = ['di_preference', 'extends', 'implements', 'inherited', 'member'];
 
+    private readonly Labels $labels;
+
     /** @var array<string, array<string, mixed>> */
     private array $entryPoints = [];
 
@@ -34,6 +37,14 @@ final class MarkdownRenderer
 
     /** @var array<string, array<string, mixed>> */
     private array $tests = [];
+
+    /**
+     * @param ?KindRegistry $kinds the entry point kinds to name; every built-in adapter's by default
+     */
+    public function __construct(?KindRegistry $kinds = null)
+    {
+        $this->labels = new Labels($kinds ?? KindRegistry::builtIn());
+    }
 
     /**
      * @param array<string, mixed> $doc
@@ -190,7 +201,7 @@ final class MarkdownRenderer
                 $out[] = '- **Scenarios to run:** ' . implode(', ', array_map(static fn(string $id): string => '[' . self::line($titles[$id] ?? substr($id, 4)) . '](#' . self::attr($id) . ')', $scenarios));
             }
             if ([] !== $uncovered) {
-                $out[] = '- **Entry points without a scenario:** ' . implode(', ', array_map(static fn(string $id): string => self::entryPointLabel($id) . ' ([question](#q:' . self::attr($id) . '))', $uncovered));
+                $out[] = '- **Entry points without a scenario:** ' . implode(', ', array_map(fn(string $id): string => $this->entryPointLabel($id) . ' ([question](#q:' . self::attr($id) . '))', $uncovered));
             }
             if ([] !== $untraced) {
                 $out[] = '- **Not traced to a page, check by hand:** ' . implode(', ', array_map(static fn(string $f): string => self::code($f), $untraced));
@@ -231,7 +242,7 @@ final class MarkdownRenderer
                 self::cell($scenario['title'] ?? ''),
                 self::cell($scenario['priority'] ?? ''),
                 self::cell($scenario['strength'] ?? ''),
-                self::findingLabel(self::text($best['finding'] ?? ''), $best['hops'] ?? null),
+                $this->findingLabel(self::text($best['finding'] ?? ''), $best['hops'] ?? null),
             );
         }
         foreach ($scenarios as $scenario) {
@@ -274,7 +285,7 @@ final class MarkdownRenderer
             $out[] = '**Why:** ' . $this->why($matches[0] ?? []);
             if (\count($matches) > 1) {
                 $out[] = '';
-                $out[] = 'Also matched: ' . implode('; ', array_map(static fn(array $m): string => self::code($m['selector'] ?? '') . ' → ' . self::findingLabel(self::text($m['finding'] ?? ''), $m['hops'] ?? null) . ' (' . self::text($m['strength'] ?? '') . ')', \array_slice($matches, 1))) . '.';
+                $out[] = 'Also matched: ' . implode('; ', array_map(fn(array $m): string => self::code($m['selector'] ?? '') . ' → ' . $this->findingLabel(self::text($m['finding'] ?? ''), $m['hops'] ?? null) . ' (' . self::text($m['strength'] ?? '') . ')', \array_slice($matches, 1))) . '.';
             }
         }
     }
@@ -304,10 +315,10 @@ final class MarkdownRenderer
         foreach ($uncovered as $id) {
             $byKind[Labels::kindOf($id)][] = $id;
         }
-        uksort($byKind, static fn(string $a, string $b): int => [self::kindRank($a), $a] <=> [self::kindRank($b), $b]);
+        uksort($byKind, fn(string $a, string $b): int => [$this->labels->kindRank($a), $a] <=> [$this->labels->kindRank($b), $b]);
         foreach ($byKind as $ids) {
             $out[] = '';
-            $out[] = \sprintf('### %s (%d)', Labels::entryPoint($ids[0])[0], \count($ids));
+            $out[] = \sprintf('### %s (%d)', $this->labels->entryPoint($ids[0])[0], \count($ids));
             $out[] = '';
             foreach ($ids as $id) {
                 $ep = $this->entryPoints[$id] ?? [];
@@ -315,7 +326,7 @@ final class MarkdownRenderer
                 $out[] = \sprintf(
                     '- <a id="%s"></a>%s — %s, %d hop(s) · [evidence](#%s)',
                     self::attr($question['id'] ?? ''),
-                    self::entryPointLabel($id),
+                    $this->entryPointLabel($id),
                     self::text($ep['strength'] ?? ''),
                     (int) ($ep['hops'] ?? 0),
                     self::attr($id),
@@ -446,7 +457,7 @@ final class MarkdownRenderer
         $out[] = 'The shortest path from each entry point down to the changed code. Every step cites the file and line that create it.';
         foreach ($this->entryPoints as $id => $ep) {
             $paths = self::list($ep['paths'] ?? []);
-            [$kind, $name] = Labels::entryPoint($id);
+            [$kind, $name] = $this->labels->entryPoint($id);
             $out[] = '';
             $out[] = \sprintf(
                 '<details><summary><a id="%s"></a>%s <code>%s</code> · %s · %d hop(s) · %s</summary>',
@@ -655,7 +666,7 @@ final class MarkdownRenderer
             $from = self::text($step['from'] ?? '');
             $chain[] = \sprintf(
                 '%s (%s%s, %s)',
-                'entry_point' === ($step['kind'] ?? null) ? self::entryPointLabel($from) : self::code(Labels::shortSymbol($from)),
+                'entry_point' === ($step['kind'] ?? null) ? $this->entryPointLabel($from) : self::code(Labels::shortSymbol($from)),
                 str_replace('_', ' ', self::text($step['kind'] ?? '')),
                 '*' === ($step['area'] ?? '*') ? '' : ' ' . self::text($step['area']),
                 self::code(self::text($step['path'] ?? '') . ':' . self::text($step['line'] ?? '')),
@@ -696,30 +707,23 @@ final class MarkdownRenderer
         return \sprintf('[%s](#%s) (%s)', self::code($test['ref'] ?? $id), self::attr($id), $label);
     }
 
-    private static function findingLabel(string $finding, mixed $hops): string
+    private function findingLabel(string $finding, mixed $hops): string
     {
         $suffix = \is_int($hops) ? \sprintf(' (%d hop(s))', $hops) : '';
 
         return match (true) {
-            str_starts_with($finding, 'ep:') => self::entryPointLabel($finding) . $suffix,
+            str_starts_with($finding, 'ep:') => $this->entryPointLabel($finding) . $suffix,
             str_starts_with($finding, 'sym:') => self::code(Labels::shortSymbol(substr($finding, 4))) . $suffix,
             str_starts_with($finding, 'module:') => 'module ' . self::code(substr($finding, 7)),
             default => self::code($finding),
         };
     }
 
-    private static function entryPointLabel(string $id): string
+    private function entryPointLabel(string $id): string
     {
-        [$kind, $name] = Labels::entryPoint($id);
+        [$kind, $name] = $this->labels->entryPoint($id);
 
         return $kind . ' ' . self::code($name);
-    }
-
-    private static function kindRank(string $kind): int
-    {
-        $rank = array_search($kind, Labels::KIND_ORDER, true);
-
-        return false === $rank ? \count(Labels::KIND_ORDER) : $rank;
     }
 
     /**
