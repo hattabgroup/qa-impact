@@ -1,0 +1,194 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "ac0a18df27dfb67d9df12e1d395c2ca7c3a7ed8c"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "module_level": 1
+        },
+        "seeds": 1,
+        "visited_states": 5,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "frontend/Acme/shop"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "file:app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js@head",
+            "origin": "file",
+            "symbol": "app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                "path": "app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js",
+                "start_line": 2,
+                "end_line": 2
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:layout:frontend:default",
+            "kind": "layout",
+            "area": "frontend",
+            "target": "layout handle default",
+            "module": "Acme_Menu",
+            "declared_at": {
+                "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                "start_line": 1,
+                "end_line": 1
+            },
+            "strength": "inferred",
+            "hops": 5,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 5,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:default",
+                            "to": "layout handle default",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle default",
+                            "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle default",
+                            "to": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "kind": "layout_file",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "module Acme_Menu layout file of handle default",
+                            "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "to": "app/code/Acme/Menu/view/frontend/templates/init.phtml",
+                            "kind": "template",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "block \"acme.menu.init\" template Acme_Menu::init.phtml",
+                            "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "app/code/Acme/Menu/view/frontend/templates/init.phtml",
+                            "to": "app/code/Acme/Menu/view/frontend/web/js/menu.js",
+                            "kind": "js_component",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "template x-magento-init acmeMenu; map acmeMenu → Acme_Menu/js/menu (app/code/Acme/Menu/view/frontend/requirejs-config.js:4)",
+                            "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                            "path": "app/code/Acme/Menu/view/frontend/templates/init.phtml",
+                            "line": 3
+                        },
+                        {
+                            "from": "app/code/Acme/Menu/view/frontend/web/js/menu.js",
+                            "to": "app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js",
+                            "kind": "requirejs_mixin",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "Acme_Menu/js/menu-mixin is a mixin of Acme_Menu/js/menu (app/design/frontend/Acme/shop/requirejs-config.js:5); theme frontend/Acme/shop file",
+                            "rev": "b78fb46a5d0347f4700c8ea7a5f2b780546c0790",
+                            "path": "app/design/frontend/Acme/shop/requirejs-config.js",
+                            "line": 5
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:layout:frontend:default"],
+    "questions": [
+        {
+            "id": "q:ep:layout:frontend:default",
+            "entry_point": "ep:layout:frontend:default",
+            "seed": "file:app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js@head",
+            "text": "`app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js` changed (file changed, `app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js:2`) and page layout `frontend default (every page)` reaches it in 5 hop(s), inferred evidence. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Menu",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "frontend/Acme/shop",
+            "type": "theme",
+            "status": "registered",
+            "reasons": ["changed","module_level_file","reached"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

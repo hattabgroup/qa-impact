@@ -1,0 +1,190 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "1b9c47d6c7a3eb375855d6654205e23d4127a4d0"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "configuration": 1
+        },
+        "seeds": 1,
+        "visited_states": 2,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Greeting/etc/di.xml",
+            "old_path": null,
+            "status": "M",
+            "kind": "configuration",
+            "module": "Acme_Greeting"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [
+        {
+            "id": "cfg:plugin:Acme\\Greeting\\Model\\Sender→Acme\\Greeting\\Plugin\\SenderAuditPlugin@*:removed",
+            "change": "removed",
+            "kind": "plugin",
+            "source": "Acme\\Greeting\\Model\\Sender",
+            "target": "Acme\\Greeting\\Plugin\\SenderAuditPlugin",
+            "areas": ["*"],
+            "via": "plugin acme_sender_audit",
+            "via_before": null,
+            "side": "base",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 10,
+                "end_line": 10
+            }
+        },
+        {
+            "id": "cfg:plugin:Acme\\Greeting\\Model\\Sender::send()→Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()@*:removed",
+            "change": "removed",
+            "kind": "plugin",
+            "source": "Acme\\Greeting\\Model\\Sender::send()",
+            "target": "Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()",
+            "areas": ["*"],
+            "via": "after plugin acme_sender_audit, method inherited by Acme\\Greeting\\Plugin\\SenderAuditPlugin",
+            "via_before": null,
+            "side": "base",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 10,
+                "end_line": 10
+            }
+        }
+    ],
+    "seeds": [
+        {
+            "id": "cfg:plugin:Acme\\Greeting\\Model\\Sender::send()→Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()@*:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Model\\Sender::send()",
+            "change": "plugin_removed",
+            "side": "base",
+            "area": "*",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 10,
+                "end_line": 10
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:consumer:acme.greeting.send",
+            "kind": "consumer",
+            "area": "global",
+            "target": "Acme\\Greeting\\Model\\SendConsumer::process()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/queue_consumer.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["base"],
+            "paths": [
+                {
+                    "seed": "cfg:plugin:Acme\\Greeting\\Model\\Sender::send()→Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()@*:removed",
+                    "change": "plugin_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:consumer:acme.greeting.send",
+                            "to": "Acme\\Greeting\\Model\\SendConsumer::process()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "global",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/etc/queue_consumer.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Model\\SendConsumer::process()",
+                            "to": "Acme\\Greeting\\Model\\Sender::send()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $sender",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/Model/SendConsumer.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:consumer:acme.greeting.send"],
+    "questions": [
+        {
+            "id": "q:ep:consumer:acme.greeting.send",
+            "entry_point": "ep:consumer:acme.greeting.send",
+            "seed": "cfg:plugin:Acme\\Greeting\\Model\\Sender::send()→Acme\\Greeting\\Plugin\\AbstractAuditPlugin::afterSend()@*:removed",
+            "text": "`Sender::send()` changed (plugin removed, `app/code/Acme/Greeting/etc/di.xml:10`) and consumer `acme.greeting.send` reaches it in 2 hop(s), inferred evidence, through its handler `SendConsumer::process()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Greeting",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

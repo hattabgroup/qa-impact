@@ -1,0 +1,20 @@
+snapshot 6ea5b36b388a7ca3ef9aa7c77994a22de5434c80 vendor=none files=2
+file	src/Pricing/Calculator.php	fdcd039a85aa0423efac9e56d8f2eb2db0664df6	git	php@3+magento-php-template@1	ok
+file	src/Pricing/Cart.php	164a944742e4bf4ccecfb005378eaa13c7679747	git	php@3+magento-php-template@1	ok
+symbol	src/Pricing/Calculator.php	file:src/Pricing/Calculator.php	src/Pricing/Calculator.php	file	-	1-33		53530b8f607433318c00350c4439f1d26cfaabc8	
+symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator	Acme\\Pricing\\Calculator	class	-	7-33	de24963d8c4a89ea4de8024179f3d437adc8a2a4	51ba05024732390ab73f83f9df7c4a7ba777a514	final
+symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator::SCALE	Acme\\Pricing\\Calculator::SCALE	constant	acme\\pricing\\calculator	9-9		541a92f5bad5375282ee6af3fade495dc0bb9744	
+symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator::total()	Acme\\Pricing\\Calculator::total()	method	acme\\pricing\\calculator	11-19	7ac82bf1524927f5e3121edca721c4f231511937	7fc1cbb62f154cd92f728e070d09ba770029b4d7	public
+symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator::legacytotal()	Acme\\Pricing\\Calculator::legacyTotal()	method	acme\\pricing\\calculator	21-27	e894de7e318587f8f62ddd1d4c40b74ee1c6ebb9	36a808ea3e2370a824dde48032945b3abf319ca2	public
+symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator::format()	Acme\\Pricing\\Calculator::format()	method	acme\\pricing\\calculator	29-32	ed69fa129a7cc0ba142a95e3b424e0ebd85ff79a	8df31c4c13d9bc5c7d592e335b4f6f048fbecdae	public
+symbol	src/Pricing/Cart.php	file:src/Pricing/Cart.php	src/Pricing/Cart.php	file	-	1-20		53530b8f607433318c00350c4439f1d26cfaabc8	
+symbol	src/Pricing/Cart.php	acme\\pricing\\cart	Acme\\Pricing\\Cart	class	-	7-20	5d11119fdc639ec2e1f2718c6ea8c5af4c5c8435	e880d568f7930ffa72571e8c2149183c35db1337	final
+symbol	src/Pricing/Cart.php	acme\\pricing\\cart::$items	Acme\\Pricing\\Cart::$items	property	acme\\pricing\\cart	9-10		6d4a12f4c58f6a6af02747a30d91e92d3c11b08d	
+symbol	src/Pricing/Cart.php	acme\\pricing\\cart::__construct()	Acme\\Pricing\\Cart::__construct()	method	acme\\pricing\\cart	12-12	1d0198988b4e84b42407d217d0950c8b692f5508	525be72eb43de300b9b4a76f9e6a614b296dadfa	public
+symbol	src/Pricing/Cart.php	acme\\pricing\\cart::checkout()	Acme\\Pricing\\Cart::checkout()	method	acme\\pricing\\cart	14-19	d8ecdee1d703c72fede726797d53333ea2a3c297	48ba243fe18fe6a0eb2d6e7228a63310eef103c8	public
+edge	src/Pricing/Calculator.php	18	acme\\pricing\\calculator::total()	const_fetch	proven	*	acme\\pricing\\calculator::SCALE	-
+edge	src/Pricing/Calculator.php	26	acme\\pricing\\calculator::legacytotal()	call	proven	*	acme\\pricing\\calculator::total()	-
+edge	src/Pricing/Calculator.php	31	acme\\pricing\\calculator::format()	const_fetch	proven	*	acme\\pricing\\calculator::SCALE	-
+edge	src/Pricing/Cart.php	16	acme\\pricing\\cart::checkout()	call	inferred	*	acme\\pricing\\calculator::total()	property $calculator
+edge	src/Pricing/Cart.php	18	acme\\pricing\\cart::checkout()	call	inferred	*	acme\\pricing\\calculator::format()	property $calculator
+derived	magento	magento-derived@5

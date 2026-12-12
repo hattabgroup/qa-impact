@@ -1,0 +1,144 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "0968f03fb35464fc33bea7ba0e7defc6e1436f9c"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "configuration": 1
+        },
+        "seeds": 1,
+        "visited_states": 0,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Checkout/etc/crontab.xml",
+            "old_path": "app/code/Acme/Checkout/etc/crontab.xml",
+            "status": "D",
+            "kind": "configuration",
+            "module": "Acme_Checkout"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "ep:ep:cron:acme_checkout_reminder@base",
+            "origin": "entry_point",
+            "symbol": "Acme\\Checkout\\Cron\\Reminder::execute()",
+            "change": "entry_point_removed",
+            "side": "base",
+            "area": "crontab",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:cron:acme_checkout_reminder",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Checkout\\Cron\\Reminder::execute()",
+            "module": "Acme_Checkout",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "proven",
+            "hops": 1,
+            "sides": ["base"],
+            "paths": [
+                {
+                    "seed": "ep:ep:cron:acme_checkout_reminder@base",
+                    "change": "entry_point_removed",
+                    "side": "base",
+                    "strength": "proven",
+                    "hops": 1,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:acme_checkout_reminder",
+                            "to": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:cron:acme_checkout_reminder"],
+    "questions": [
+        {
+            "id": "q:ep:cron:acme_checkout_reminder",
+            "entry_point": "ep:cron:acme_checkout_reminder",
+            "seed": "ep:ep:cron:acme_checkout_reminder@base",
+            "text": "The definition of cron `acme_checkout_reminder` changed (removed, `app/code/Acme/Checkout/etc/crontab.xml:4`). No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Checkout",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

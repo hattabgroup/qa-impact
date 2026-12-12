@@ -1,0 +1,139 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "ac0a18df27dfb67d9df12e1d395c2ca7c3a7ed8c"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "6b59ccb5b1892d59aa687513974da6ff0f2ad17f"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "partial",
+    "partial_reasons": [
+        {
+            "code": "untraced_view_file",
+            "message": "Changed view file reaches no entry point: it is the template of widget \"Acme Products List\" (acme_products_list, app/code/Acme/Products/etc/widget.xml); theme frontend/Acme/shop overrides it. Editors place widgets in CMS pages, CMS blocks or widget instances, which are in the database. Test the pages that show this widget.",
+            "path": "app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml",
+            "rev": "6b59ccb5b1892d59aa687513974da6ff0f2ad17f",
+            "line": null
+        },
+        {
+            "code": "untraced_view_file",
+            "message": "Changed view file reaches no entry point: it is loaded by the template of widget \"Acme Products List\" (acme_products_list, app/code/Acme/Products/etc/widget.xml); theme frontend/Acme/shop overrides it. Editors place widgets in CMS pages, CMS blocks or widget instances, which are in the database. Test the pages that show this widget.",
+            "path": "app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js",
+            "rev": "6b59ccb5b1892d59aa687513974da6ff0f2ad17f",
+            "line": null
+        }
+    ],
+    "coverage": {
+        "changed_files": 2,
+        "files_by_kind": {
+            "module_level": 2
+        },
+        "seeds": 2,
+        "visited_states": 5,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 0,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "frontend/Acme/shop"
+        },
+        {
+            "path": "app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "frontend/Acme/shop"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "file:app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml@head",
+            "origin": "file",
+            "symbol": "app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "6b59ccb5b1892d59aa687513974da6ff0f2ad17f",
+                "path": "app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml",
+                "start_line": 1,
+                "end_line": 1
+            }
+        },
+        {
+            "id": "file:app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js@head",
+            "origin": "file",
+            "symbol": "app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "6b59ccb5b1892d59aa687513974da6ff0f2ad17f",
+                "path": "app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js",
+                "start_line": 2,
+                "end_line": 2
+            }
+        }
+    ],
+    "entry_points": [],
+    "scenarios": [],
+    "uncovered_entry_points": [],
+    "questions": [],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Products",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached"]
+        },
+        {
+            "name": "frontend/Acme/shop",
+            "type": "theme",
+            "status": "registered",
+            "reasons": ["changed","module_level_file","reached"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

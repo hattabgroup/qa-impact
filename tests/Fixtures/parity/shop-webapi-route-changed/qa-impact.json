@@ -1,0 +1,203 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "1398baf5b8b978e739896613b507d5dbe6e8ac6b"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "configuration": 1
+        },
+        "seeds": 2,
+        "visited_states": 0,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 2,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Cart/etc/webapi.xml",
+            "old_path": null,
+            "status": "M",
+            "kind": "configuration",
+            "module": "Acme_Cart"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "ep:ep:rest:POST:/V1/acme/cart/items@base",
+            "origin": "entry_point",
+            "symbol": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "change": "entry_point_removed",
+            "side": "base",
+            "area": "webapi_rest",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        },
+        {
+            "id": "ep:ep:rest:POST:/V1/acme/cart/lines@head",
+            "origin": "entry_point",
+            "symbol": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "change": "entry_point_added",
+            "side": "head",
+            "area": "webapi_rest",
+            "location": {
+                "rev": "1398baf5b8b978e739896613b507d5dbe6e8ac6b",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:rest:POST:/V1/acme/cart/items",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "proven",
+            "hops": 1,
+            "sides": ["base"],
+            "paths": [
+                {
+                    "seed": "ep:ep:rest:POST:/V1/acme/cart/items@base",
+                    "change": "entry_point_removed",
+                    "side": "base",
+                    "strength": "proven",
+                    "hops": 1,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:POST:/V1/acme/cart/lines",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "1398baf5b8b978e739896613b507d5dbe6e8ac6b",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "proven",
+            "hops": 1,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "ep:ep:rest:POST:/V1/acme/cart/lines@head",
+                    "change": "entry_point_added",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 1,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/lines",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "1398baf5b8b978e739896613b507d5dbe6e8ac6b",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:rest:POST:/V1/acme/cart/items","ep:rest:POST:/V1/acme/cart/lines"],
+    "questions": [
+        {
+            "id": "q:ep:rest:POST:/V1/acme/cart/items",
+            "entry_point": "ep:rest:POST:/V1/acme/cart/items",
+            "seed": "ep:ep:rest:POST:/V1/acme/cart/items@base",
+            "text": "The definition of REST `POST /V1/acme/cart/items` changed (removed, `app/code/Acme/Cart/etc/webapi.xml:3`). No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:rest:POST:/V1/acme/cart/lines",
+            "entry_point": "ep:rest:POST:/V1/acme/cart/lines",
+            "seed": "ep:ep:rest:POST:/V1/acme/cart/lines@head",
+            "text": "The definition of REST `POST /V1/acme/cart/lines` changed (added, `app/code/Acme/Cart/etc/webapi.xml:3`). No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

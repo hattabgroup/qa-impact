@@ -1,0 +1,708 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "e17aa30f3faa76f358f952272628defd32037062"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "98453f02b5200e08a19617a2343547c6cd057b68"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [
+            {
+                "path": "qa/greeting.yml",
+                "sha256": "c0cb1c68628a88c944990d804368aef670a6f32e0beb6d522ea2936ae3874de0",
+                "scenarios": 2
+            },
+            {
+                "path": "qa/cart.yml",
+                "sha256": "f1255b29530cf6a968d974362c2510067d8655e72f510af78bca456be67405d2",
+                "scenarios": 3
+            }
+        ],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 1,
+        "visited_states": 33,
+        "unresolved_on_paths": 2,
+        "possible_caller_sites": 1,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 4,
+        "scenarios_matched": 4,
+        "uncovered_entry_points": 3,
+        "linked_tests": 1
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Greeting/Model/DefaultGreeter.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_Greeting"
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+            "base": {
+                "rev": "e17aa30f3faa76f358f952272628defd32037062",
+                "path": "app/code/Acme/Greeting/Model/DefaultGreeter.php",
+                "start_line": 16,
+                "end_line": 22
+            },
+            "head": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Greeting/Model/DefaultGreeter.php",
+                "start_line": 16,
+                "end_line": 22
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Greeting/Model/DefaultGreeter.php",
+                "start_line": 16,
+                "end_line": 22
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:consumer:acme.greeting.send",
+            "kind": "consumer",
+            "area": "global",
+            "target": "Acme\\Greeting\\Model\\SendConsumer::process()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Greeting/etc/queue_consumer.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:consumer:acme.greeting.send",
+                            "to": "Acme\\Greeting\\Model\\SendConsumer::process()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "global",
+                            "via": null,
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/queue_consumer.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Model\\SendConsumer::process()",
+                            "to": "Acme\\Greeting\\Model\\Sender::send()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $sender",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/Model/SendConsumer.php",
+                            "line": 13
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Model\\Sender::send()",
+                            "to": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "factory create() on property $greeterFactory",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/Model/Sender.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:cron:acme_checkout_reminder",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Checkout\\Cron\\Reminder::execute()",
+            "module": "Acme_Checkout",
+            "declared_at": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:acme_checkout_reminder",
+                            "to": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $adder",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Checkout/Cron/Reminder.php",
+                            "line": 15
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "crontab",
+                            "via": "preference Acme\\Greeting\\Api\\GreeterInterface → Acme\\Greeting\\Model\\DefaultGreeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/di.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:GET:/V1/acme/greeting",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:GET:/V1/acme/greeting",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "webapi_rest",
+                            "via": "preference Acme\\Greeting\\Api\\GreeterInterface → Acme\\Greeting\\Model\\DefaultGreeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/di.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:POST:/V1/acme/cart/items",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\Adder",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "webapi_rest",
+                            "via": "preference Acme\\Greeting\\Api\\GreeterInterface → Acme\\Greeting\\Model\\DefaultGreeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/di.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "kind": "soap",
+            "area": "webapi_soap",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\Adder",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "preference Acme\\Greeting\\Api\\GreeterInterface → Acme\\Greeting\\Model\\DefaultGreeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/di.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+            "kind": "soap",
+            "area": "webapi_soap",
+            "target": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "preference Acme\\Greeting\\Api\\GreeterInterface → Acme\\Greeting\\Model\\DefaultGreeter",
+                            "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                            "path": "app/code/Acme/Greeting/etc/di.xml",
+                            "line": 4
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [
+        {
+            "id": "scn:CART-ADD-001",
+            "scenario": "CART-ADD-001",
+            "title": "Add an item to the cart over REST",
+            "owner": null,
+            "priority": "critical",
+            "strength": "inferred",
+            "matched_by": [
+                {
+                    "selector": "rest: POST /V1/acme/cart/*",
+                    "finding": "ep:rest:POST:/V1/acme/cart/items",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head"
+                }
+            ],
+            "steps": [],
+            "expected": [],
+            "tests": [],
+            "catalog": {
+                "path": "qa/cart.yml",
+                "line": 3
+            }
+        },
+        {
+            "id": "scn:ACME-GREET-001",
+            "scenario": "ACME-GREET-001",
+            "title": "Greeting API returns the configured greeting",
+            "owner": "team-storefront",
+            "priority": "high",
+            "strength": "inferred",
+            "matched_by": [
+                {
+                    "selector": "rest: GET /V1/acme/greeting",
+                    "finding": "ep:rest:GET:/V1/acme/greeting",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head"
+                },
+                {
+                    "selector": "symbol: Acme\\Greeting\\Api\\GreeterInterface::greet",
+                    "finding": "sym:Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                    "strength": "inferred",
+                    "hops": 1,
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head"
+                }
+            ],
+            "steps": ["Call GET /V1/acme/greeting as guest"],
+            "expected": [
+                {
+                    "outcome": "HTTP 200 with greeting text from config",
+                    "source": {
+                        "type": "spec",
+                        "ref": "SPEC-12"
+                    }
+                }
+            ],
+            "tests": ["test:phpunit:Acme\\Greeting\\Test\\Unit\\Model\\DefaultGreeterTest"],
+            "catalog": {
+                "path": "qa/greeting.yml",
+                "line": 3
+            }
+        },
+        {
+            "id": "scn:CHECKOUT-CRON-001",
+            "scenario": "CHECKOUT-CRON-001",
+            "title": "Checkout reminder",
+            "owner": null,
+            "priority": "high",
+            "strength": "inferred",
+            "matched_by": [
+                {
+                    "selector": "cron: acme_checkout_reminder",
+                    "finding": "ep:cron:acme_checkout_reminder",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head"
+                }
+            ],
+            "steps": [],
+            "expected": [],
+            "tests": [],
+            "catalog": {
+                "path": "qa/cart.yml",
+                "line": 13
+            }
+        },
+        {
+            "id": "scn:CART-MODULE-001",
+            "scenario": "CART-MODULE-001",
+            "title": "Cart smoke test",
+            "owner": null,
+            "priority": "medium",
+            "strength": "module",
+            "matched_by": [
+                {
+                    "selector": "module: Acme_Cart",
+                    "finding": "module:Acme_Cart",
+                    "strength": "module",
+                    "hops": null,
+                    "seed": null
+                }
+            ],
+            "steps": [],
+            "expected": [],
+            "tests": [],
+            "catalog": {
+                "path": "qa/cart.yml",
+                "line": 8
+            }
+        }
+    ],
+    "uncovered_entry_points": ["ep:consumer:acme.greeting.send","ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add","ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet"],
+    "questions": [
+        {
+            "id": "q:ep:consumer:acme.greeting.send",
+            "entry_point": "ep:consumer:acme.greeting.send",
+            "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+            "text": "`DefaultGreeter::greet()` changed (body changed, `app/code/Acme/Greeting/Model/DefaultGreeter.php:16`) and consumer `acme.greeting.send` reaches it in 3 hop(s), inferred evidence, through its handler `SendConsumer::process()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "entry_point": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+            "text": "`DefaultGreeter::greet()` changed (body changed, `app/code/Acme/Greeting/Model/DefaultGreeter.php:16`) and SOAP `Acme\\Cart\\Api\\CartItemManagementInterface::add` reaches it in 4 hop(s), inferred evidence, through its handler `CartItemManagementInterface::add()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+            "entry_point": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+            "seed": "sym:Acme\\Greeting\\Model\\DefaultGreeter::greet()@head",
+            "text": "`DefaultGreeter::greet()` changed (body changed, `app/code/Acme/Greeting/Model/DefaultGreeter.php:16`) and SOAP `Acme\\Greeting\\Api\\GreeterInterface::greet` reaches it in 2 hop(s), inferred evidence, through its handler `GreeterInterface::greet()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [
+        {
+            "id": "test:phpunit:Acme\\Greeting\\Test\\Unit\\Model\\DefaultGreeterTest",
+            "type": "phpunit",
+            "ref": "Acme\\Greeting\\Test\\Unit\\Model\\DefaultGreeterTest",
+            "link": "declared",
+            "strength": null,
+            "indexed": false,
+            "path": null,
+            "reference_count": 0,
+            "references": [],
+            "declared_by": ["scn:ACME-GREET-001"]
+        }
+    ],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "Acme_Checkout",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "Acme_Greeting",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached","entry_point"]
+        }
+    ],
+    "unresolved": [
+        {
+            "id": "unr:head:app/code/Acme/Cart/Model/Adder.php:17:dynamic_method_name",
+            "symbol": "Acme\\Cart\\Model\\Adder::add()",
+            "reason": "dynamic_method_name",
+            "detail": "$this->$handler()",
+            "side": "head",
+            "location": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Cart/Model/Adder.php",
+                "start_line": 17,
+                "end_line": 17
+            }
+        },
+        {
+            "id": "unr:head:app/code/Acme/Greeting/Model/DefaultGreeter.php:19:dynamic_event_name",
+            "symbol": "Acme\\Greeting\\Model\\DefaultGreeter::greet()",
+            "reason": "dynamic_event_name",
+            "detail": "$this->eventManager->dispatch($this->eventPrefix . '_after', ['name' => $name])",
+            "side": "head",
+            "location": {
+                "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                "path": "app/code/Acme/Greeting/Model/DefaultGreeter.php",
+                "start_line": 19,
+                "end_line": 19
+            }
+        }
+    ],
+    "possible_callers": [
+        {
+            "member": "greet",
+            "side": "head",
+            "traced_methods": ["Acme\\Greeting\\Api\\GreeterInterface::greet()","Acme\\Greeting\\Model\\DefaultGreeter::greet()"],
+            "sites": 1,
+            "sample": [
+                {
+                    "symbol": "Acme\\Cart\\Model\\Notifier::notify()",
+                    "expression": "$greeter->greet($name)",
+                    "reason": "unknown_receiver_type",
+                    "location": {
+                        "rev": "98453f02b5200e08a19617a2343547c6cd057b68",
+                        "path": "app/code/Acme/Cart/Model/Notifier.php",
+                        "start_line": 9,
+                        "end_line": 9
+                    }
+                }
+            ]
+        }
+    ],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

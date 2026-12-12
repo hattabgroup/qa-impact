@@ -1,0 +1,163 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "a7b76fbe0ee4c0cb8eb7809e51798d456e799f2a"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 1,
+        "visited_states": 1,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Greeting/Model/Resolver/Greeting.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": "Acme_Greeting"
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()",
+            "base": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/Model/Resolver/Greeting.php",
+                "start_line": 7,
+                "end_line": 10
+            },
+            "head": {
+                "rev": "a7b76fbe0ee4c0cb8eb7809e51798d456e799f2a",
+                "path": "app/code/Acme/Greeting/Model/Resolver/Greeting.php",
+                "start_line": 7,
+                "end_line": 11
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "sym:Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()@head",
+            "origin": "symbol",
+            "symbol": "Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "a7b76fbe0ee4c0cb8eb7809e51798d456e799f2a",
+                "path": "app/code/Acme/Greeting/Model/Resolver/Greeting.php",
+                "start_line": 7,
+                "end_line": 11
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:graphql:Query.acmeGreeting",
+            "kind": "graphql",
+            "area": "graphql",
+            "target": "Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "a7b76fbe0ee4c0cb8eb7809e51798d456e799f2a",
+                "path": "app/code/Acme/Greeting/etc/schema.graphqls",
+                "start_line": 5,
+                "end_line": 5
+            },
+            "strength": "inferred",
+            "hops": 1,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 1,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:graphql:Query.acmeGreeting",
+                            "to": "Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "graphql",
+                            "via": "@resolver directive",
+                            "rev": "a7b76fbe0ee4c0cb8eb7809e51798d456e799f2a",
+                            "path": "app/code/Acme/Greeting/etc/schema.graphqls",
+                            "line": 5
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:graphql:Query.acmeGreeting"],
+    "questions": [
+        {
+            "id": "q:ep:graphql:Query.acmeGreeting",
+            "entry_point": "ep:graphql:Query.acmeGreeting",
+            "seed": "sym:Acme\\Greeting\\Model\\Resolver\\Greeting::resolve()@head",
+            "text": "`Greeting::resolve()` changed (body changed, `app/code/Acme/Greeting/Model/Resolver/Greeting.php:7`) and GraphQL `Query.acmeGreeting` reaches it in 1 hop(s), inferred evidence. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Greeting",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

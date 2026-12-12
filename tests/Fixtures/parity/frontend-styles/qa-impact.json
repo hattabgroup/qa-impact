@@ -1,0 +1,229 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "ac0a18df27dfb67d9df12e1d395c2ca7c3a7ed8c"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "32724bd1e52d82300547cdd4aba8b3b70c22223b"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "partial",
+    "partial_reasons": [
+        {
+            "code": "untraced_view_file",
+            "message": "Changed view file reaches no entry point: e-mail styles are compiled into transactional e-mails, not pages. Send the e-mails that use them. Find the pages or admin screens that show it and test them by hand.",
+            "path": "app/design/frontend/Acme/shop/web/css/source/_email-extend.less",
+            "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+            "line": null
+        }
+    ],
+    "coverage": {
+        "changed_files": 3,
+        "files_by_kind": {
+            "module_level": 3
+        },
+        "seeds": 2,
+        "visited_states": 4,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 1,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Menu/view/frontend/web/css/source/_module.less",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "Acme_Menu"
+        },
+        {
+            "path": "app/design/frontend/Acme/shop/web/css/source/_email-extend.less",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "frontend/Acme/shop"
+        },
+        {
+            "path": "app/design/frontend/Acme/shop/web/css/source/_extend.less",
+            "old_path": null,
+            "status": "M",
+            "kind": "module_level",
+            "module": "frontend/Acme/shop"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "file:app/code/Acme/Menu/view/frontend/web/css/source/_module.less@head",
+            "origin": "file",
+            "symbol": "app/code/Acme/Menu/view/frontend/web/css/source/_module.less",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                "path": "app/code/Acme/Menu/view/frontend/web/css/source/_module.less",
+                "start_line": 1,
+                "end_line": 1
+            }
+        },
+        {
+            "id": "file:app/design/frontend/Acme/shop/web/css/source/_extend.less@head",
+            "origin": "file",
+            "symbol": "app/design/frontend/Acme/shop/web/css/source/_extend.less",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                "path": "app/design/frontend/Acme/shop/web/css/source/_extend.less",
+                "start_line": 1,
+                "end_line": 1
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:layout:frontend:default",
+            "kind": "layout",
+            "area": "frontend",
+            "target": "layout handle default",
+            "module": "Acme_Menu",
+            "declared_at": {
+                "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                "start_line": 1,
+                "end_line": 1
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:app/code/Acme/Menu/view/frontend/web/css/source/_module.less@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:default",
+                            "to": "layout handle default",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle default",
+                            "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle default",
+                            "to": "app/code/Acme/Menu/view/frontend/web/css/source/_module.less",
+                            "kind": "theme_style",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "module styles compiled into styles-m.css/styles-l.css of every frontend theme, which every page loads",
+                            "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                            "path": "app/code/Acme/Menu/view/frontend/web/css/source/_module.less",
+                            "line": 1
+                        }
+                    ]
+                },
+                {
+                    "seed": "file:app/design/frontend/Acme/shop/web/css/source/_extend.less@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:default",
+                            "to": "layout handle default",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle default",
+                            "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/default.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle default",
+                            "to": "app/design/frontend/Acme/shop/web/css/source/_extend.less",
+                            "kind": "theme_style",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "compiled into styles-m.css/styles-l.css of theme frontend/Acme/shop, which every page of the theme loads",
+                            "rev": "32724bd1e52d82300547cdd4aba8b3b70c22223b",
+                            "path": "app/design/frontend/Acme/shop/web/css/source/_extend.less",
+                            "line": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:layout:frontend:default"],
+    "questions": [
+        {
+            "id": "q:ep:layout:frontend:default",
+            "entry_point": "ep:layout:frontend:default",
+            "seed": "file:app/code/Acme/Menu/view/frontend/web/css/source/_module.less@head",
+            "text": "`app/code/Acme/Menu/view/frontend/web/css/source/_module.less` changed (file changed, `app/code/Acme/Menu/view/frontend/web/css/source/_module.less:1`) and page layout `frontend default (every page)` reaches it in 2 hop(s), inferred evidence. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Menu",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","module_level_file","reached","entry_point"]
+        },
+        {
+            "name": "frontend/Acme/shop",
+            "type": "theme",
+            "status": "registered",
+            "reasons": ["changed","module_level_file","reached"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

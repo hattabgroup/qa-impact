@@ -1,0 +1,89 @@
+snapshot ac0a18df27dfb67d9df12e1d395c2ca7c3a7ed8c vendor=none files=26
+file	app/code/Acme/Menu/etc/module.xml	0adc24571535d221f6e96079d4693e9ee5179c15	git	magento-module@1	ok
+file	app/code/Acme/Menu/registration.php	bff90cb855cb2fb587ed19624dcb203555748674	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	588bcdbb491c7567f8b18dcc6562e7bc67680a98	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/layout/default.xml	c44c9b3e462fea89ce16d273709e7f40c15c8ab5	git	magento-layout@3	ok
+file	app/code/Acme/Menu/view/frontend/requirejs-config.js	0dded1e032758b34c7d2f0aaa015d3cac22ab86a	git	magento-requirejs-config@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/init.phtml	d4328d96891caa644bdf4a8db6ed3fa9c25ae7f1	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/web/css/source/_module.less	392f7ac253bb59b66a1ff0fd07e6ba650123189c	git	-	-
+file	app/code/Acme/Menu/view/frontend/web/js/menu.js	05c1ab3a96cbdf80bdb4e5d8cc3818d279cbedb2	git	magento-js-module@1	ok
+file	app/code/Acme/Menu/view/frontend/web/js/model/totals.js	f0dfbb3d656a4d4e3abfb74b91f48ad9d2351724	git	magento-js-module@1	ok
+file	app/code/Acme/Menu/view/frontend/web/js/view/summary.js	8c913e05d70095dbc4f2657afe5b99a1f4e6d646	git	magento-js-module@1	ok
+file	app/code/Acme/Menu/view/frontend/web/template/summary.html	479505c73082b45b0d487569a2bee898e90bbebc	git	-	-
+file	app/code/Acme/Products/Block/ProductsList.php	f7c1f992689c1cd0e2d7727dd35f4793a2439fa9	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Products/etc/module.xml	956afbf17b3312d3eeb8a6be256385096daaa442	git	magento-module@1	ok
+file	app/code/Acme/Products/etc/widget.xml	37b4438e2b8106d4f5ab5c7a4fd0bacbf210b775	git	magento-widget@1	ok
+file	app/code/Acme/Products/registration.php	f99ba517f937fda6d8832f056c01f391c76f8c43	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml	b916919ee506dcace75b246b384783c620919963	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js	f90427bef288fe198e1a7b6867b0712f6aef694e	git	magento-js-module@1	ok
+file	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	f11bbffef5c48204ed263aa7cf0a858078896421	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js	e39ffdf796ecb5bf30b090bfebed34c15eea0a29	git	magento-js-module@1	ok
+file	app/design/frontend/Acme/shop/registration.php	628c75c3da571bae410b008e4174936d30534644	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/design/frontend/Acme/shop/requirejs-config.js	4286fef886fdc8853e888ad877c8054e009fbacd	git	magento-requirejs-config@1	ok
+file	app/design/frontend/Acme/shop/web/css/source/_email-extend.less	fb7edc31452b07efc4fea0786bb2f675e483b7aa	git	-	-
+file	app/design/frontend/Acme/shop/web/css/source/_extend.less	8cb063c5a72f12508bff8493ef20403c99ce106c	git	-	-
+file	app/design/frontend/Acme/shop/web/js/theme.js	7cb8e123de00154d50bc9dcfda79c20ffc6d8658	git	magento-js-module@1	ok
+file	app/etc/config.php	ff768728f5b07185d877eb79bc301c6c9c9d4588	git	php@3+magento-config@1+magento-php-template@1	ok
+file	lib/internal/Magento/Framework/View/Element/Template.php	05d79aea634ba0e99106ab750161b164c7485c66	git	php@3+magento-php-template@1	ok
+symbol	app/code/Acme/Menu/registration.php	file:app/code/Acme/Menu/registration.php	app/code/Acme/Menu/registration.php	file	-	1-5		eff60f0623322970b6beb56e3333cae702dc4f8f	
+symbol	app/code/Acme/Products/Block/ProductsList.php	file:app/code/Acme/Products/Block/ProductsList.php	app/code/Acme/Products/Block/ProductsList.php	file	-	1-8		cfa645676295436b22dea24d78e6f07294435c37	
+symbol	app/code/Acme/Products/Block/ProductsList.php	acme\\products\\block\\productslist	Acme\\Products\\Block\\ProductsList	class	-	5-8	466fdf2358602bd4ed86bb9f244ba02ffd286366	06c1885f7ea1e736da5c949b29817fa7106fc5d3	
+symbol	app/code/Acme/Products/Block/ProductsList.php	acme\\products\\block\\productslist::$_template	Acme\\Products\\Block\\ProductsList::$_template	property	acme\\products\\block\\productslist	7-7		6fa7c2a36066123feba7ae1015ef478aed5239b2	
+symbol	app/code/Acme/Products/registration.php	file:app/code/Acme/Products/registration.php	app/code/Acme/Products/registration.php	file	-	1-5		9969793409892d06506d3a886e7211c74e6ecb08	
+symbol	app/design/frontend/Acme/shop/registration.php	file:app/design/frontend/Acme/shop/registration.php	app/design/frontend/Acme/shop/registration.php	file	-	1-5		3c7035b76f6a52f3cf1f2028b419324e8baefeb1	
+symbol	app/etc/config.php	file:app/etc/config.php	app/etc/config.php	file	-	1-2		dacdaa75273d4af87c993628d3da525bf1cdced4	
+symbol	lib/internal/Magento/Framework/View/Element/Template.php	file:lib/internal/Magento/Framework/View/Element/Template.php	lib/internal/Magento/Framework/View/Element/Template.php	file	-	1-7		95ac8d878ee5bdd406c3120c321bab7337add064	
+symbol	lib/internal/Magento/Framework/View/Element/Template.php	magento\\framework\\view\\element\\template	Magento\\Framework\\View\\Element\\Template	class	-	5-7	d862ed122f8c3058dad132c4cde95709672e3d4d	0aa603fed0475f9064e44c0da5900c6a8d970778	
+edge	app/code/Acme/Menu/registration.php	5	file:app/code/Acme/Menu/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Menu/registration.php	5	file:app/code/Acme/Menu/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/code/Acme/Products/Block/ProductsList.php	5	acme\\products\\block\\productslist	extends	proven	*	magento\\framework\\view\\element\\template	-
+edge	app/code/Acme/Products/registration.php	5	file:app/code/Acme/Products/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::MODULE	-
+edge	app/code/Acme/Products/registration.php	5	file:app/code/Acme/Products/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+edge	app/design/frontend/Acme/shop/registration.php	5	file:app/design/frontend/Acme/shop/registration.php	const_fetch	proven	*	magento\\framework\\component\\componentregistrar::THEME	-
+edge	app/design/frontend/Acme/shop/registration.php	5	file:app/design/frontend/Acme/shop/registration.php	static_call	proven	*	magento\\framework\\component\\componentregistrar::register()	-
+config	app/code/Acme/Menu/etc/module.xml	3	module_declaration	global	Acme_Menu			{"sequence":[]}
+config	app/code/Acme/Menu/registration.php	5	registration	global	Acme_Menu		module	{"root":"app/code/Acme/Menu"}
+config	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	9	js_component	frontend			Acme_Menu/js/view/summary	{}
+config	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	11	ko_template	frontend			Acme_Menu/summary	{}
+config	app/code/Acme/Menu/view/frontend/layout/default.xml	4	layout_block	frontend		acme.menu.init	Magento\\Framework\\View\\Element\\Template	{"element":"block"}
+config	app/code/Acme/Menu/view/frontend/layout/default.xml	4	layout_template	frontend		acme.menu.init	Acme_Menu::init.phtml	{"element":"block","class":"Magento\\\\Framework\\\\View\\\\Element\\\\Template"}
+config	app/code/Acme/Menu/view/frontend/requirejs-config.js	4	requirejs_map	global	*	acmeMenu	Acme_Menu/js/menu	{}
+config	app/code/Acme/Menu/view/frontend/templates/init.phtml	3	js_component	global		x-magento-init	acmeMenu	{}
+config	app/code/Acme/Menu/view/frontend/web/js/menu.js	1	js_dependency	global			jquery	{}
+config	app/code/Acme/Menu/view/frontend/web/js/view/summary.js	2	js_dependency	global			uiComponent	{}
+config	app/code/Acme/Menu/view/frontend/web/js/view/summary.js	3	js_dependency	global			../model/totals	{}
+config	app/code/Acme/Products/Block/ProductsList.php	7	php_template	global	Acme\\Products\\Block\\ProductsList		Acme_Products::product/widget/grid.phtml	{"kind":"property"}
+config	app/code/Acme/Products/etc/module.xml	3	module_declaration	global	Acme_Products			{"sequence":[]}
+config	app/code/Acme/Products/etc/widget.xml	8	widget_template	global	Acme\\Products\\Block\\ProductsList	acme_products_list	Acme_Products::product/widget/grid.phtml	{"label":"Acme Products List"}
+config	app/code/Acme/Products/registration.php	5	registration	global	Acme_Products		module	{"root":"app/code/Acme/Products"}
+config	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	3	js_component	global		x-magento-init	Acme_Products/js/product-grid	{}
+config	app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js	1	js_dependency	global			jquery	{}
+config	app/design/frontend/Acme/shop/registration.php	5	registration	global	frontend/Acme/shop		theme	{"root":"app/design/frontend/Acme/shop"}
+config	app/design/frontend/Acme/shop/requirejs-config.js	5	requirejs_mixin	global	Acme_Menu/js/menu		Acme_Menu/js/menu-mixin	{}
+config	app/etc/config.php	1	module_config	global	app/etc/config.php		ok	{}
+config	app/etc/config.php	2	module_status	global	Acme_Menu		1	{"position":0}
+config	app/etc/config.php	2	module_status	global	Acme_Products		1	{"position":1}
+derived	magento	magento-derived@5
+derived_edge	magento	js_component	file:app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	frontend	file:app/code/Acme/Menu/view/frontend/web/js/view/summary.js	proven	jsLayout component Acme_Menu/js/view/summary	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	9	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	app/code/Acme/Menu/view/frontend/web/js/view/summary.js
+derived_edge	magento	js_component	file:app/code/Acme/Menu/view/frontend/templates/init.phtml	frontend	file:app/code/Acme/Menu/view/frontend/web/js/menu.js	inferred	template x-magento-init acmeMenu; map acmeMenu → Acme_Menu/js/menu (app/code/Acme/Menu/view/frontend/requirejs-config.js:4)	app/code/Acme/Menu/view/frontend/templates/init.phtml	3	app/code/Acme/Menu/view/frontend/templates/init.phtml	app/code/Acme/Menu/view/frontend/web/js/menu.js
+derived_edge	magento	js_component	file:app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	frontend	file:app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js	inferred	template x-magento-init Acme_Products/js/product-grid; theme frontend/Acme/shop overrides it	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	3	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js
+derived_edge	magento	js_dependency	file:app/code/Acme/Menu/view/frontend/web/js/view/summary.js	frontend	file:app/code/Acme/Menu/view/frontend/web/js/model/totals.js	proven	script requires ../model/totals	app/code/Acme/Menu/view/frontend/web/js/view/summary.js	3	app/code/Acme/Menu/view/frontend/web/js/view/summary.js	app/code/Acme/Menu/view/frontend/web/js/model/totals.js
+derived_edge	magento	ko_template	file:app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	frontend	file:app/code/Acme/Menu/view/frontend/web/template/summary.html	proven	layout Knockout template Acme_Menu/summary	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	11	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	app/code/Acme/Menu/view/frontend/web/template/summary.html
+derived_edge	magento	layout_file	layout:frontend:checkout_index_index	frontend	file:app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	proven	module Acme_Menu layout file of handle checkout_index_index	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	1	layout handle checkout_index_index	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml
+derived_edge	magento	layout_file	layout:frontend:default	frontend	file:app/code/Acme/Menu/view/frontend/layout/default.xml	proven	module Acme_Menu layout file of handle default	app/code/Acme/Menu/view/frontend/layout/default.xml	1	layout handle default	app/code/Acme/Menu/view/frontend/layout/default.xml
+derived_edge	magento	requirejs_config	layout:frontend:default	frontend	file:app/code/Acme/Menu/view/frontend/requirejs-config.js	inferred	merged into the requirejs-config.js every page of the area loads	app/code/Acme/Menu/view/frontend/requirejs-config.js	1	layout handle default	app/code/Acme/Menu/view/frontend/requirejs-config.js
+derived_edge	magento	requirejs_config	layout:frontend:default	frontend	file:app/design/frontend/Acme/shop/requirejs-config.js	inferred	merged into the requirejs-config.js every page of the area loads	app/design/frontend/Acme/shop/requirejs-config.js	1	layout handle default	app/design/frontend/Acme/shop/requirejs-config.js
+derived_edge	magento	requirejs_mixin	file:app/code/Acme/Menu/view/frontend/web/js/menu.js	frontend	file:app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js	inferred	Acme_Menu/js/menu-mixin is a mixin of Acme_Menu/js/menu (app/design/frontend/Acme/shop/requirejs-config.js:5); theme frontend/Acme/shop file	app/design/frontend/Acme/shop/requirejs-config.js	5	app/code/Acme/Menu/view/frontend/web/js/menu.js	app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js
+derived_edge	magento	template	acme\\products\\block\\productslist::$_template	frontend	file:app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml	proven	$_template = 'Acme_Products::product/widget/grid.phtml' in Acme\\Products\\Block\\ProductsList	app/code/Acme/Products/Block/ProductsList.php	7	Acme\\Products\\Block\\ProductsList::$_template	app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml
+derived_edge	magento	template	acme\\products\\block\\productslist::$_template	frontend	file:app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	inferred	$_template = 'Acme_Products::product/widget/grid.phtml' in Acme\\Products\\Block\\ProductsList; theme frontend/Acme/shop overrides it	app/code/Acme/Products/Block/ProductsList.php	7	Acme\\Products\\Block\\ProductsList::$_template	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml
+derived_edge	magento	template	file:app/code/Acme/Menu/view/frontend/layout/default.xml	frontend	file:app/code/Acme/Menu/view/frontend/templates/init.phtml	proven	block "acme.menu.init" template Acme_Menu::init.phtml	app/code/Acme/Menu/view/frontend/layout/default.xml	4	app/code/Acme/Menu/view/frontend/layout/default.xml	app/code/Acme/Menu/view/frontend/templates/init.phtml
+derived_edge	magento	theme_style	layout:frontend:default	frontend	file:app/code/Acme/Menu/view/frontend/web/css/source/_module.less	inferred	module styles compiled into styles-m.css/styles-l.css of every frontend theme, which every page loads	app/code/Acme/Menu/view/frontend/web/css/source/_module.less	1	layout handle default	app/code/Acme/Menu/view/frontend/web/css/source/_module.less
+derived_edge	magento	theme_style	layout:frontend:default	frontend	file:app/design/frontend/Acme/shop/web/css/source/_extend.less	inferred	compiled into styles-m.css/styles-l.css of theme frontend/Acme/shop, which every page of the theme loads	app/design/frontend/Acme/shop/web/css/source/_extend.less	1	layout handle default	app/design/frontend/Acme/shop/web/css/source/_extend.less
+derived_edge	magento	widget_template	acme\\products\\block\\productslist::$_template	frontend	file:app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml	inferred	template of widget "Acme Products List" (acme_products_list, app/code/Acme/Products/etc/widget.xml)	app/code/Acme/Products/etc/widget.xml	8	Acme\\Products\\Block\\ProductsList::$_template	app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml
+derived_edge	magento	widget_template	acme\\products\\block\\productslist::$_template	frontend	file:app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	inferred	template of widget "Acme Products List" (acme_products_list, app/code/Acme/Products/etc/widget.xml); theme frontend/Acme/shop overrides it	app/code/Acme/Products/etc/widget.xml	8	Acme\\Products\\Block\\ProductsList::$_template	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml
+entry_point	magento	ep:layout:frontend:checkout_index_index	layout:frontend:checkout_index_index	layout	frontend	layout handle checkout_index_index	inferred	pages with layout handle checkout_index_index	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	1
+entry_point	magento	ep:layout:frontend:default	layout:frontend:default	layout	frontend	layout handle default	inferred	pages with layout handle default	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/default.xml	1
+entry_point	magento	ep:layout:frontend:default	magento\\framework\\view\\element\\template	layout	frontend	Magento\\Framework\\View\\Element\\Template	inferred	module Acme_Menu block "acme.menu.init" in default	Acme_Menu	app/code/Acme/Menu/view/frontend/layout/default.xml	4
+module	magento	module	Acme_Menu	enabled	0	app/code/Acme/Menu	app/code/Acme/Menu/registration.php	5
+module	magento	module	Acme_Products	enabled	1	app/code/Acme/Products	app/code/Acme/Products/registration.php	5
+module	magento	theme	frontend/Acme/shop	registered	-1	app/design/frontend/Acme/shop	app/design/frontend/Acme/shop/registration.php	5

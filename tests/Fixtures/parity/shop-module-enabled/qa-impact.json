@@ -1,0 +1,1054 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v2",
+            "commit": "97d4a2ee938e743b88523ef7747c37d1458416e1"
+        },
+        "head": {
+            "ref": "v3",
+            "commit": "8529d1152659cdddb8955d5a71aff135c9a357cf"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "php": 1
+        },
+        "seeds": 13,
+        "visited_states": 72,
+        "unresolved_on_paths": 2,
+        "possible_caller_sites": 2,
+        "vendor": {
+            "base": "tracked",
+            "head": "tracked"
+        },
+        "configuration_compared": "with_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 6,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/etc/config.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": null
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:app/etc/config.php",
+            "change": "file_level",
+            "kind": "file",
+            "symbol": "app/etc/config.php",
+            "base": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/etc/config.php",
+                "start_line": 6,
+                "end_line": 6
+            },
+            "head": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/etc/config.php",
+                "start_line": 6,
+                "end_line": 6
+            }
+        }
+    ],
+    "config_changes": [
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@global,adminhtml,webapi_rest,webapi_soap,graphql,crontab:removed",
+            "change": "removed",
+            "kind": "di_preference",
+            "source": "Acme\\Greeting\\Api\\GreeterInterface",
+            "target": "Acme\\Greeting\\Model\\DefaultGreeter",
+            "areas": ["global","adminhtml","webapi_rest","webapi_soap","graphql","crontab"],
+            "via": null,
+            "via_before": null,
+            "side": "base",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@global,adminhtml,webapi_rest,webapi_soap,graphql,crontab:added",
+            "change": "added",
+            "kind": "di_preference",
+            "source": "Acme\\Greeting\\Api\\GreeterInterface",
+            "target": "Acme\\Legacy\\Model\\LegacyGreeter",
+            "areas": ["global","adminhtml","webapi_rest","webapi_soap","graphql","crontab"],
+            "via": null,
+            "via_before": null,
+            "side": "head",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        }
+    ],
+    "seeds": [
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@adminhtml:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "adminhtml",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@crontab:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "crontab",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@global:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "global",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@graphql:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "graphql",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_rest:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "webapi_rest",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_soap:removed",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_removed",
+            "side": "base",
+            "area": "webapi_soap",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@adminhtml:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "adminhtml",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@crontab:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "crontab",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@global:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "global",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@graphql:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "graphql",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_rest:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "webapi_rest",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_soap:added",
+            "origin": "configuration",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface",
+            "change": "di_preference_added",
+            "side": "head",
+            "area": "webapi_soap",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/di.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        },
+        {
+            "id": "ep:ep:rest:GET:/V1/acme/legacy@head",
+            "origin": "entry_point",
+            "symbol": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+            "change": "entry_point_added",
+            "side": "head",
+            "area": "webapi_rest",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:cron:acme_checkout_reminder",
+            "kind": "cron",
+            "area": "crontab",
+            "target": "Acme\\Checkout\\Cron\\Reminder::execute()",
+            "module": "Acme_Checkout",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@crontab:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:acme_checkout_reminder",
+                            "to": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $adder",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Checkout/Cron/Reminder.php",
+                            "line": 15
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@crontab:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:cron:acme_checkout_reminder",
+                            "to": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "crontab",
+                            "via": null,
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Checkout/etc/crontab.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Checkout\\Cron\\Reminder::execute()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $adder",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Checkout/Cron/Reminder.php",
+                            "line": 15
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:GET:/V1/acme/greeting",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_rest:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:GET:/V1/acme/greeting",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_rest:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:GET:/V1/acme/greeting",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:GET:/V1/acme/legacy",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+            "module": "Acme_Legacy",
+            "declared_at": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Legacy/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "proven",
+            "hops": 1,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "ep:ep:rest:GET:/V1/acme/legacy@head",
+                    "change": "entry_point_added",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 1,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:GET:/V1/acme/legacy",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Legacy/etc/webapi.xml",
+                            "line": 3
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_rest:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:GET:/V1/acme/legacy",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Legacy/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:rest:POST:/V1/acme/cart/items",
+            "kind": "rest",
+            "area": "webapi_rest",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_rest:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\Adder",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_rest:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:rest:POST:/V1/acme/cart/items",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "webapi_rest",
+                            "via": null,
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\Adder",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "kind": "soap",
+            "area": "webapi_soap",
+            "target": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+            "module": "Acme_Cart",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/etc/webapi.xml",
+                "start_line": 3,
+                "end_line": 3
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_soap:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\Adder",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_soap:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+                            "to": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/etc/webapi.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Api\\CartItemManagementInterface::add()",
+                            "to": "Acme\\Cart\\Model\\Adder::add()",
+                            "kind": "di_preference",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "preference Acme\\Cart\\Api\\CartItemManagementInterface → Acme\\Cart\\Model\\Adder",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/etc/di.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "Acme\\Cart\\Model\\Adder::add()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $greeter",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Cart/Model/Adder.php",
+                            "line": 19
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+            "kind": "soap",
+            "area": "webapi_soap",
+            "target": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+            "module": "Acme_Greeting",
+            "declared_at": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                "start_line": 4,
+                "end_line": 4
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["base","head"],
+            "paths": [
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_soap:removed",
+                    "change": "di_preference_removed",
+                    "side": "base",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                },
+                {
+                    "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Legacy\\Model\\LegacyGreeter@webapi_soap:added",
+                    "change": "di_preference_added",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "webapi_soap",
+                            "via": "SOAP exposes the webapi.xml service",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/etc/webapi.xml",
+                            "line": 4
+                        },
+                        {
+                            "from": "Acme\\Greeting\\Api\\GreeterInterface::greet()",
+                            "to": "Acme\\Greeting\\Api\\GreeterInterface",
+                            "kind": "member",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "method of Acme\\Greeting\\Api\\GreeterInterface",
+                            "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                            "path": "app/code/Acme/Greeting/Api/GreeterInterface.php",
+                            "line": 7
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:rest:GET:/V1/acme/legacy","ep:cron:acme_checkout_reminder","ep:rest:GET:/V1/acme/greeting","ep:rest:POST:/V1/acme/cart/items","ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add","ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet"],
+    "questions": [
+        {
+            "id": "q:ep:rest:GET:/V1/acme/legacy",
+            "entry_point": "ep:rest:GET:/V1/acme/legacy",
+            "seed": "ep:ep:rest:GET:/V1/acme/legacy@head",
+            "text": "The definition of REST `GET /V1/acme/legacy` changed (added, `app/code/Acme/Legacy/etc/webapi.xml:3`). No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:cron:acme_checkout_reminder",
+            "entry_point": "ep:cron:acme_checkout_reminder",
+            "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@crontab:removed",
+            "text": "`GreeterInterface` changed (di preference removed, `app/code/Acme/Greeting/etc/di.xml:4`) and cron `acme_checkout_reminder` reaches it in 4 hop(s), inferred evidence, through its handler `Reminder::execute()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:rest:GET:/V1/acme/greeting",
+            "entry_point": "ep:rest:GET:/V1/acme/greeting",
+            "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_rest:removed",
+            "text": "`GreeterInterface` changed (di preference removed, `app/code/Acme/Greeting/etc/di.xml:4`) and REST `GET /V1/acme/greeting` reaches it in 2 hop(s), inferred evidence, through its handler `GreeterInterface::greet()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:rest:POST:/V1/acme/cart/items",
+            "entry_point": "ep:rest:POST:/V1/acme/cart/items",
+            "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_rest:removed",
+            "text": "`GreeterInterface` changed (di preference removed, `app/code/Acme/Greeting/etc/di.xml:4`) and REST `POST /V1/acme/cart/items` reaches it in 4 hop(s), inferred evidence, through its handler `CartItemManagementInterface::add()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "entry_point": "ep:soap:Acme\\Cart\\Api\\CartItemManagementInterface::add",
+            "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_soap:removed",
+            "text": "`GreeterInterface` changed (di preference removed, `app/code/Acme/Greeting/etc/di.xml:4`) and SOAP `Acme\\Cart\\Api\\CartItemManagementInterface::add` reaches it in 4 hop(s), inferred evidence, through its handler `CartItemManagementInterface::add()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+            "entry_point": "ep:soap:Acme\\Greeting\\Api\\GreeterInterface::greet",
+            "seed": "cfg:di_preference:Acme\\Greeting\\Api\\GreeterInterface→Acme\\Greeting\\Model\\DefaultGreeter@webapi_soap:removed",
+            "text": "`GreeterInterface` changed (di preference removed, `app/code/Acme/Greeting/etc/di.xml:4`) and SOAP `Acme\\Greeting\\Api\\GreeterInterface::greet` reaches it in 2 hop(s), inferred evidence, through its handler `GreeterInterface::greet()`. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Cart",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "Acme_Checkout",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["reached","entry_point"]
+        },
+        {
+            "name": "Acme_Greeting",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached","entry_point"]
+        },
+        {
+            "name": "Acme_Legacy",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","entry_point"]
+        }
+    ],
+    "unresolved": [
+        {
+            "id": "unr:base:app/code/Acme/Cart/Model/Adder.php:17:dynamic_method_name",
+            "symbol": "Acme\\Cart\\Model\\Adder::add()",
+            "reason": "dynamic_method_name",
+            "detail": "$this->$handler()",
+            "side": "base",
+            "location": {
+                "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                "path": "app/code/Acme/Cart/Model/Adder.php",
+                "start_line": 17,
+                "end_line": 17
+            }
+        },
+        {
+            "id": "unr:head:app/code/Acme/Cart/Model/Adder.php:17:dynamic_method_name",
+            "symbol": "Acme\\Cart\\Model\\Adder::add()",
+            "reason": "dynamic_method_name",
+            "detail": "$this->$handler()",
+            "side": "head",
+            "location": {
+                "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                "path": "app/code/Acme/Cart/Model/Adder.php",
+                "start_line": 17,
+                "end_line": 17
+            }
+        }
+    ],
+    "possible_callers": [
+        {
+            "member": "greet",
+            "side": "base",
+            "traced_methods": ["Acme\\Greeting\\Api\\GreeterInterface::greet()"],
+            "sites": 1,
+            "sample": [
+                {
+                    "symbol": "Acme\\Cart\\Model\\Notifier::notify()",
+                    "expression": "$greeter->greet($name)",
+                    "reason": "unknown_receiver_type",
+                    "location": {
+                        "rev": "97d4a2ee938e743b88523ef7747c37d1458416e1",
+                        "path": "app/code/Acme/Cart/Model/Notifier.php",
+                        "start_line": 9,
+                        "end_line": 9
+                    }
+                }
+            ]
+        },
+        {
+            "member": "greet",
+            "side": "head",
+            "traced_methods": ["Acme\\Greeting\\Api\\GreeterInterface::greet()"],
+            "sites": 1,
+            "sample": [
+                {
+                    "symbol": "Acme\\Cart\\Model\\Notifier::notify()",
+                    "expression": "$greeter->greet($name)",
+                    "reason": "unknown_receiver_type",
+                    "location": {
+                        "rev": "8529d1152659cdddb8955d5a71aff135c9a357cf",
+                        "path": "app/code/Acme/Cart/Model/Notifier.php",
+                        "start_line": 9,
+                        "end_line": 9
+                    }
+                }
+            ]
+        }
+    ],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}

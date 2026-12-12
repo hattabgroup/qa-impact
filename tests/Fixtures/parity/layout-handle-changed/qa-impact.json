@@ -1,0 +1,222 @@
+{
+    "schema_version": "1.1",
+    "tool": {
+        "name": "qa-impact",
+        "version": "@QA_IMPACT_VERSION@",
+        "adapters": {
+            "magento": "5"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "156898f3766c2be8e5491188cf8a824879422938"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "b99f81d1aafd751ed0d57a46fc50624b95bff75a"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "407423e8cfbf2fc780ec11897b3ed8706a969b91"
+        },
+        "catalogs": [],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 1,
+        "files_by_kind": {
+            "configuration": 1
+        },
+        "seeds": 1,
+        "visited_states": 3,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 0,
+        "scenarios_matched": 0,
+        "uncovered_entry_points": 2,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+            "old_path": null,
+            "status": "M",
+            "kind": "configuration",
+            "module": "Acme_Menu"
+        }
+    ],
+    "changed_symbols": [],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml@head",
+            "origin": "file",
+            "symbol": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                "path": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                "start_line": 4,
+                "end_line": 4
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:layout:frontend:customer_account",
+            "kind": "layout",
+            "area": "frontend",
+            "target": "layout handle customer_account",
+            "module": "Acme_Menu",
+            "declared_at": {
+                "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                "path": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                "start_line": 1,
+                "end_line": 1
+            },
+            "strength": "inferred",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:customer_account",
+                            "to": "layout handle customer_account",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle customer_account",
+                            "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle customer_account",
+                            "to": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                            "kind": "layout_file",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "module Acme_Menu layout file of handle customer_account",
+                            "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                            "line": 1
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:layout:frontend:customer_account_index",
+            "kind": "layout",
+            "area": "frontend",
+            "target": "layout handle customer_account_index",
+            "module": "Acme_Menu",
+            "declared_at": {
+                "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                "path": "app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml",
+                "start_line": 1,
+                "end_line": 1
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:layout:frontend:customer_account_index",
+                            "to": "layout handle customer_account_index",
+                            "kind": "entry_point",
+                            "strength": "inferred",
+                            "area": "frontend",
+                            "via": "pages with layout handle customer_account_index",
+                            "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml",
+                            "line": 1
+                        },
+                        {
+                            "from": "layout handle customer_account_index",
+                            "to": "layout handle customer_account",
+                            "kind": "layout_update",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "handle customer_account_index includes customer_account",
+                            "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/customer_account_index.xml",
+                            "line": 3
+                        },
+                        {
+                            "from": "layout handle customer_account",
+                            "to": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                            "kind": "layout_file",
+                            "strength": "proven",
+                            "area": "frontend",
+                            "via": "module Acme_Menu layout file of handle customer_account",
+                            "rev": "b99f81d1aafd751ed0d57a46fc50624b95bff75a",
+                            "path": "app/code/Acme/Menu/view/frontend/layout/customer_account.xml",
+                            "line": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [],
+    "uncovered_entry_points": ["ep:layout:frontend:customer_account","ep:layout:frontend:customer_account_index"],
+    "questions": [
+        {
+            "id": "q:ep:layout:frontend:customer_account",
+            "entry_point": "ep:layout:frontend:customer_account",
+            "seed": "file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml@head",
+            "text": "`app/code/Acme/Menu/view/frontend/layout/customer_account.xml` changed (file changed, `app/code/Acme/Menu/view/frontend/layout/customer_account.xml:4`) and page layout `frontend customer_account` reaches it in 2 hop(s), inferred evidence. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:layout:frontend:customer_account_index",
+            "entry_point": "ep:layout:frontend:customer_account_index",
+            "seed": "file:app/code/Acme/Menu/view/frontend/layout/customer_account.xml@head",
+            "text": "`app/code/Acme/Menu/view/frontend/layout/customer_account.xml` changed (file changed, `app/code/Acme/Menu/view/frontend/layout/customer_account.xml:4`) and page layout `frontend customer_account_index` reaches it in 3 hop(s), inferred evidence. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [
+        {
+            "name": "Acme_Menu",
+            "type": "module",
+            "status": "enabled",
+            "reasons": ["changed","reached","entry_point"]
+        }
+    ],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-01-01T00:00:00Z"
+    }
+}
