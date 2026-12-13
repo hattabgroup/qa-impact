@@ -14,6 +14,12 @@ final readonly class PhpAnalysisFeatures
     public function __construct(
         /** Each closure and arrow function is a symbol, `closure:<parent>@<anchor>` (ADR 0004) */
         public bool $namedClosures = false,
+        /**
+         * `app(X::class)`, `resolve(X::class)`, `app()->make(X::class)`, `App::make(X::class)` and
+         * `$this->app->make(X::class)` evaluate to an X; a computed id is unresolved
+         * (`container_resolution`)
+         */
+        public bool $containerResolution = false,
     ) {}
 
     /** What any of the adapters in use turns on. */
@@ -21,12 +27,13 @@ final readonly class PhpAnalysisFeatures
     {
         return new self(
             namedClosures: [] !== array_filter($features, static fn(self $f): bool => $f->namedClosures),
+            containerResolution: [] !== array_filter($features, static fn(self $f): bool => $f->containerResolution),
         );
     }
 
-    /** Appended to the PHP extractor id, e.g. "+closures"; empty when every feature is off. */
+    /** Appended to the PHP extractor id, e.g. "+closures+container"; empty when every feature is off. */
     public function suffix(): string
     {
-        return $this->namedClosures ? '+closures' : '';
+        return ($this->namedClosures ? '+closures' : '') . ($this->containerResolution ? '+container' : '');
     }
 }
