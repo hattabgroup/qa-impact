@@ -27,7 +27,8 @@ use QaImpact\Adapter\SelectorSyntax;
  *   entry_point: "ep:…"          any entry point id as the JSON result writes it
  *   event: "sales_order_place_after"                             a traced event
  *   symbol: 'Acme\Cart\Model\Adder::add' or 'Acme\Cart\Model\Adder' (the class or any of its members)
- *   module: "Acme_Cart"          a module the change touches or whose entry point it reaches
+ *   module: "Acme_Cart"          a component the change touches or whose entry point it reaches, in an
+ *                                adapter's componentPattern (Magento's Vendor_Module)
  */
 final readonly class Selector
 {
@@ -56,7 +57,7 @@ final readonly class Selector
             'entry_point' => str_starts_with($value, 'ep:') ? $value : throw new \InvalidArgumentException(\sprintf('entry_point "%s" must be an entry point id starting with "ep:"', $value)),
             'event' => 'event:' . self::name($kind, $value),
             'symbol' => self::symbolText($value),
-            'module' => 1 === preg_match('/^[A-Za-z0-9*]+_[A-Za-z0-9_*]+$/', $value) ? $value : throw new \InvalidArgumentException(\sprintf('module "%s" must be a module name such as Acme_Cart', $value)),
+            'module' => self::component($kinds, $value),
             default => throw new \InvalidArgumentException(\sprintf('unknown selector "%s"; use one of: %s', $kind, implode(', ', self::kinds($kinds)))),
         };
         $regex = self::regex($glob);
@@ -91,6 +92,22 @@ final readonly class Selector
     public function matches(string $subject): bool
     {
         return 1 === preg_match($this->pattern, $subject);
+    }
+
+    /** A component name in the form of one of the adapters' componentPattern, e.g. Magento's Acme_Cart. */
+    private static function component(KindRegistry $kinds, string $value): string
+    {
+        foreach ($kinds->descriptors as $descriptor) {
+            if (1 === preg_match('/' . $descriptor->componentPattern . '/', $value)) {
+                return $value;
+            }
+        }
+        if ([] === $kinds->descriptors) {
+            return $value;
+        }
+        $forms = array_map(static fn(AdapterDescriptor $d): string => \sprintf('a %s name such as %s', $d->componentNoun, $d->componentExample), $kinds->descriptors);
+
+        throw new \InvalidArgumentException(\sprintf('module "%s" must be %s', $value, implode(' or ', $forms)));
     }
 
     private static function entryPoint(EntryPointKind $kind, string $value): string
