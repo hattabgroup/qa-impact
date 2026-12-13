@@ -33,7 +33,7 @@ v0.1 ships one framework adapter, Magento 2. v0.2 adds **Laravel**, and makes th
 | L6 | Blade, Livewire and Inertia | [l06-views.md](l06-views.md) | Done |
 | L7 | Filament (detected level) | [l07-filament.md](l07-filament.md) | Done |
 | L8 | Example, fixtures and repro | [l08-example-fixtures.md](l08-example-fixtures.md) | Done |
-| L9 | GitHub Actions | [l09-github-actions.md](l09-github-actions.md) | Not started |
+| L9 | GitHub Actions | [l09-github-actions.md](l09-github-actions.md) | In progress |
 | L10 | Validation on public apps | [l10-validation.md](l10-validation.md) | Not started |
 | L11 | Docs and release | [l11-docs-release.md](l11-docs-release.md) | Not started |
 
