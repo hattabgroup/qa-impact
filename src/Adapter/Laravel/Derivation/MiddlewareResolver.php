@@ -25,11 +25,13 @@ final readonly class MiddlewareResolver
      * @param list<string>                $global
      * @param array<string, list<string>> $groups
      * @param array<string, string>       $aliases
+     * @param array<string, array{path: string, line: int}> $locations the first declaration of each group's middleware ('' for the global middleware)
      */
     public function __construct(
         public array $global,
         public array $groups,
         public array $aliases,
+        public array $locations = [],
     ) {}
 
     /**
@@ -38,14 +40,19 @@ final readonly class MiddlewareResolver
     public static function fromFacts(array $facts, ?int $major): self
     {
         $bySource = ['kernel' => [], 'bootstrap' => [], 'router' => []];
-        foreach ($facts as ['fact' => $fact]) {
+        $locations = [];
+        foreach ($facts as ['path' => $path, 'fact' => $fact]) {
             if (LaravelFacts::MIDDLEWARE === $fact->type || LaravelFacts::MIDDLEWARE_ALIAS === $fact->type) {
                 $bySource[$fact->string('source', 'bootstrap')][] = $fact;
             }
+            if (LaravelFacts::MIDDLEWARE === $fact->type) {
+                $locations[$fact->subject] ??= ['path' => $path, 'line' => $fact->line];
+            }
         }
         $resolver = [] !== $bySource['kernel'] ? self::kernel($bySource['kernel']) : self::configured($bySource['bootstrap'], FrameworkDefaults::major($major));
+        $resolver = $resolver->withRouter($bySource['router']);
 
-        return $resolver->withRouter($bySource['router']);
+        return new self($resolver->global, $resolver->groups, $resolver->aliases, $locations);
     }
 
     /**

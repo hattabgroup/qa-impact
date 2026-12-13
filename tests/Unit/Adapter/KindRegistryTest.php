@@ -67,8 +67,9 @@ final class KindRegistryTest extends TestCase
     {
         $registry = KindRegistry::builtIn();
 
-        self::assertSame(['magento'], array_map(static fn(AdapterDescriptor $d): string => $d->adapter, $registry->descriptors));
+        self::assertSame(['magento', 'laravel'], array_map(static fn(AdapterDescriptor $d): string => $d->adapter, $registry->descriptors));
         self::assertSame('REST', $registry->entryPointKind('rest')?->label);
+        self::assertSame('route', $registry->entryPointKind('route')?->label);
         self::assertSame($registry, KindRegistry::builtIn());
     }
 

@@ -272,14 +272,14 @@ final class RouteCollector extends NodeVisitorAbstract
     /**
      * The action of a route, and the name and middleware an action array (`['uses' => …, 'as' => …]`) adds.
      *
-     * @return array{array<string, string>, string, list<string>, bool}
+     * @return array{array<string, mixed>, string, list<string>, bool}
      */
     private function action(?Node $expr, RouteContext $context): array
     {
         if ($expr instanceof Expr\Closure || $expr instanceof Expr\ArrowFunction) {
             $symbol = PhpAst::closureName($expr);
 
-            return [null === $symbol ? ['type' => 'unresolved'] : ['type' => 'closure', 'symbol' => (string) $symbol], '', [], false];
+            return [null === $symbol ? ['type' => 'unresolved'] : ['type' => 'closure', 'symbol' => (string) $symbol, 'parameters' => ParameterCollector::parameters($expr)], '', [], false];
         }
         if ($expr instanceof Expr\Array_) {
             return $this->arrayAction($expr, $context);
@@ -312,7 +312,7 @@ final class RouteCollector extends NodeVisitorAbstract
     /**
      * `[C::class, 'method']`, `[C::class]`, or `['uses' => …, 'as' => …, 'middleware' => …]`.
      *
-     * @return array{array<string, string>, string, list<string>, bool}
+     * @return array{array<string, mixed>, string, list<string>, bool}
      */
     private function arrayAction(Expr\Array_ $array, RouteContext $context): array
     {
