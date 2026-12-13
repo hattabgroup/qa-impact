@@ -7,6 +7,7 @@ namespace QaImpact\Adapter\Laravel;
 use QaImpact\Adapter\AdapterDescriptor;
 use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
+use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
@@ -70,8 +71,14 @@ final class LaravelAdapter implements FrameworkAdapter
     {
         $routes = RouteDerivation::derive($view);
         $facts = RouteEntryPoints::derive($view, $routes);
+        $commands = CommandEntryPoints::derive($view);
 
-        return new DerivedFacts($facts->edges, $facts->entryPoints, $facts->components, [...$facts->issues, ...RouteIssues::derive($view, $routes)]);
+        return new DerivedFacts(
+            $facts->edges,
+            [...$facts->entryPoints, ...$commands->entryPoints],
+            $facts->components,
+            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues],
+        );
     }
 
     public function frameworkDispatchedMethods(): array

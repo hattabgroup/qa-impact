@@ -400,6 +400,63 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['only'], $f->data['except'], $f->data['source']], $facts));
     }
 
+    public function testReadsArtisanCommands(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Console\Commands;
+
+            use Illuminate\Console\Command;
+            use Illuminate\Support\Facades\Artisan;
+            use Symfony\Component\Console\Attribute\AsCommand;
+
+            #[AsCommand(name: 'ignored:name')]
+            class SendInvoices extends Command
+            {
+                protected $signature = 'invoices:send
+                    {customer? : Only this customer}
+                    {--dry-run}';
+
+                protected $name = 'ignored:too';
+            }
+
+            class Prune extends BaseCommand
+            {
+                protected static $name = 'static:ignored';
+
+                protected $name = 'app:prune';
+            }
+
+            #[AsCommand('|hidden:task|alias')]
+            abstract class Hidden extends Command
+            {
+            }
+
+            class Computed extends Command
+            {
+                protected $signature = self::PREFIX . ':run';
+            }
+
+            Artisan::command('shop:about {--json}', function () {
+                $this->info('A shop.');
+            })->purpose('About the shop');
+            Artisan::command($name, fn () => 1);
+            PHP, 'app/Console/Commands/SendInvoices.php'), LaravelFacts::COMMAND);
+
+        self::assertSame([
+            ['App\Console\Commands\SendInvoices', 'invoices:send', 'signature', 'Illuminate\Console\Command', false, false],
+            ['App\Console\Commands\Prune', 'app:prune', 'name', 'App\Console\Commands\BaseCommand', false, false],
+            ['App\Console\Commands\Hidden', 'hidden:task', 'attribute', 'Illuminate\Console\Command', true, false],
+            ['App\Console\Commands\Computed', '', 'signature', 'Illuminate\Console\Command', false, true],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->data['source'], $f->data['extends'] ?? null, $f->bool('abstract'), $f->bool('name_dynamic')], \array_slice($facts, 0, 4)));
+        self::assertStringStartsWith("invoices:send\n", $facts[0]->value, 'the whole signature, for the definition');
+
+        [$about, $computed] = \array_slice($facts, 4);
+        self::assertSame(['shop:about', 'shop:about {--json}', 'closure'], [$about->name, $about->value, $about->data['source']]);
+        self::assertStringStartsWith('closure:', $about->subject);
+        self::assertSame(['', true], [$computed->name, $computed->bool('name_dynamic')]);
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'

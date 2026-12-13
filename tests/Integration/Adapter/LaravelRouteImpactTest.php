@@ -223,7 +223,7 @@ final class LaravelRouteImpactTest extends TestCase
         [$entryPoints] = self::index($repo);
         $app = array_values(array_filter(array_map(
             static fn(EntryPoint $ep): string => $ep->id . ' → ' . $ep->target->display . ' (' . $ep->strength->value . ')',
-            $entryPoints,
+            array_filter($entryPoints, static fn(EntryPoint $ep): bool => str_starts_with($ep->kind, 'route')),
         ), static fn(string $line): bool => !str_contains($line, '→ Illuminate\\')));
 
         self::assertSame([
