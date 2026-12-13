@@ -39,7 +39,7 @@ final class LaravelPhpExtractorTest extends TestCase
             ['put', '', 'settings', []],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['middleware']], self::ofType($facts, LaravelFacts::ROUTE)));
         $routes = self::ofType($facts, LaravelFacts::ROUTE);
-        self::assertSame(['type' => 'closure', 'symbol' => "closure:routes/web.php@get('/')"], $routes[0]->data['action']);
+        self::assertSame(['type' => 'closure', 'symbol' => "closure:routes/web.php@get('/')", 'parameters' => []], $routes[0]->data['action']);
         self::assertSame(['GET', 'HEAD'], $routes[0]->data['methods']);
         self::assertSame(['verified'], $routes[2]->data['without_middleware']);
         self::assertSame('{account}.example.com', $routes[4]->data['domain']);
@@ -79,7 +79,7 @@ final class LaravelPhpExtractorTest extends TestCase
             ['type' => 'controller', 'class' => $controller, 'method' => 'index'],
             ['type' => 'invokable', 'class' => 'App\Http\Controllers\ShowDashboard'],
             ['type' => 'controller', 'class' => $controller, 'method' => 'edit', 'relative' => 'true'],
-            ['type' => 'closure', 'symbol' => "closure:routes/web.php@get('d')"],
+            ['type' => 'closure', 'symbol' => "closure:routes/web.php@get('d')", 'parameters' => []],
             ['type' => 'controller', 'class' => $controller, 'method' => 'store'],
             ['type' => 'controller', 'class' => $controller, 'method' => 'list', 'relative' => 'true'],
             ['type' => 'controller', 'class' => $controller, 'method' => 'old', 'relative' => 'true'],

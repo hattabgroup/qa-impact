@@ -25,7 +25,7 @@ final class LaravelFacts
      * (null for none), and when set: uri_dynamic, name_dynamic, middleware_dynamic, methods_dynamic
      * (`match()` with computed methods), class (the class the code is in, e.g. a service provider).
      *
-     * action: {type: controller, class, method} | {type: invokable, class} | {type: closure, symbol}
+     * action: {type: controller, class, method} | {type: invokable, class} | {type: closure, symbol, parameters}
      * (`relative: "true"` on a controller or invokable class written as a string without a leading `\`)
      * | {type: view, view} | {type: redirect, to} | {type: health} | {type: unresolved}
      */
@@ -70,4 +70,10 @@ final class LaravelFacts
      * `has_middleware`, `constructor`).
      */
     public const string CONTROLLER_MIDDLEWARE = 'laravel_controller_middleware';
+
+    /**
+     * The class-typed parameters of a controller's public method: subject the class, name the
+     * method. Data: parameters, a list of [name, class]. (A closure route's are in its action.)
+     */
+    public const string PARAMETERS = 'laravel_parameters';
 }

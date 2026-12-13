@@ -70,7 +70,7 @@ final class LaravelAdapterTest extends TestCase
         self::assertSame('ep:route_group:web', Selector::parse('route_group', 'web', 1, $registry)->glob);
         self::assertSame('module', Selector::parse('module', 'acme/billing', 1, $registry)->kind);
         self::assertSame('+closures+container', $descriptor->phpFeatures->suffix());
-        self::assertCount(2, KindRegistry::of([...AdapterRegistry::create(AdapterRegistry::NAMES), new LaravelAdapter()])->descriptors, 'no clash with Magento');
+        self::assertCount(2, KindRegistry::of(AdapterRegistry::create(AdapterRegistry::NAMES))->descriptors, 'no clash with Magento');
     }
 
     public function testTheIndexReadsComposerAndLeavesBladeAndStorageOut(): void

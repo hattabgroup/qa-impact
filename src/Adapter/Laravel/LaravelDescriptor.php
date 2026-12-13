@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace QaImpact\Adapter\Laravel;
 
 use QaImpact\Adapter\AdapterDescriptor;
+use QaImpact\Adapter\EdgeKind;
+use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
+use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Php\PhpAnalysisFeatures;
 
@@ -24,10 +27,16 @@ final class LaravelDescriptor
                 // ep:route:<METHOD>:<uri>. The definition (middleware, name, domain) is its `via`, so a
                 // change of the middleware alone makes the route `changed`.
                 new EntryPointKind('route', 'route', 10, true, SelectorSyntax::MethodPath, '"METHOD /uri" or "/uri", e.g. "GET /users/{user}"', compareDefinition: true),
-                // ep:route_group:global|web|api: every route of a middleware group (D18).
-                new EntryPointKind('route_group', 'route group', 20, false, SelectorSyntax::Name, 'web', specialNames: ['global' => 'every route', 'web' => 'every web route', 'api' => 'every API route']),
+                // ep:route_group:global|web|api|…: every route of a middleware group (D18). Its
+                // definition is the group's middleware, so adding or removing one makes it `changed`.
+                new EntryPointKind('route_group', 'route group', 20, false, SelectorSyntax::Name, 'web', specialNames: ['global' => 'every route', 'web' => 'every web route', 'api' => 'every API route'], compareDefinition: true),
             ],
-            edgeKinds: [],
+            edgeKinds: [
+                // A controller method → the hooks of the FormRequest Laravel validates before calling it.
+                new EdgeKind(RouteEntryPoints::FORM_REQUEST, EdgeRole::Call),
+                // A controller method → the route binding methods of a model its URI binds.
+                new EdgeKind(RouteEntryPoints::ROUTE_BINDING, EdgeRole::Call),
+            ],
             areas: [],
             componentNoun: 'package',
             componentPattern: '^[a-z0-9*_.-]+\/[a-z0-9*_.-]+$',
