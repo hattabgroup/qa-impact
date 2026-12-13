@@ -30,7 +30,7 @@ abstract class SnapshotCommand extends TargetCommand
     }
 
     /**
-     * @return array{IndexReader, Revision, Snapshot}
+     * @return array{IndexReader, Revision, Snapshot, IndexService}
      */
     protected function openSnapshot(InputInterface $input, OutputInterface $output): array
     {
@@ -40,7 +40,7 @@ abstract class SnapshotCommand extends TargetCommand
         $revision = $service->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
         $snapshot = $service->snapshotFor($revision, $timeout);
 
-        return [$service->reader(), $revision, $snapshot];
+        return [$service->reader(), $revision, $snapshot, $service];
     }
 
     protected function format(InputInterface $input): string
