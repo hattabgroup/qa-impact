@@ -82,6 +82,29 @@ final class MagentoCommandsTest extends TestCase
         self::assertStringContainsString('observer', $this->cli(['index:callers', 'Acme\Audit\Observer\LogGreeting::execute()', ...self::$common])->getOutput());
     }
 
+    public function testEntryPointsGroupsByKindWithTheAdaptersLabels(): void
+    {
+        $all = $this->cli(['entry-points', ...self::$common])->getOutput();
+        self::assertStringStartsWith('8 entry point(s) at v1', $all);
+        preg_match_all('/^(\S.*) \((\d+)\)$/m', $all, $groups);
+        self::assertSame(['REST', 'SOAP', 'GraphQL', 'HTTP', 'consumer', 'cron'], $groups[1], 'report order and the descriptor labels');
+        self::assertSame(['1', '1', '1', '3', '1', '1'], $groups[2]);
+        self::assertStringContainsString('ep:rest:GET:/V1/acme/greeting', $all);
+
+        $cron = $this->cli(['entry-points', '--kind=cron', ...self::$common])->getOutput();
+        self::assertStringStartsWith('1 entry point(s) at v1', $cron);
+        self::assertStringContainsString("\ncron (1)\n  ep:cron:acme_greeting_cleanup", $cron);
+
+        $json = json_decode($this->cli(['entry-points', '--component=Acme_Greeting', '--format=json', ...self::$common])->getOutput(), true);
+        self::assertSame(['Acme_Greeting'], array_values(array_unique(array_column($json['entry_points'], 'module'))));
+        self::assertCount(8, $json['entry_points']);
+        self::assertStringStartsWith('0 entry point(s) at v1', $this->cli(['entry-points', '--component=Acme_Audit', ...self::$common])->getOutput());
+        self::assertSame(['id' => 'rest', 'label' => 'REST'], $json['kinds'][0]);
+
+        $unknown = $this->cli(['entry-points', '--kind=route', ...self::$common], ExitCode::InvalidInput->value);
+        self::assertStringContainsString('Unknown --kind "route". The adapters in use (magento) declare: rest, soap, graphql, http, layout, consumer, cron.', $unknown->getErrorOutput());
+    }
+
     public function testInvalidOptionsExit2(): void
     {
         foreach ([

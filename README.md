@@ -48,7 +48,7 @@ bin/qa-impact index:build --repo=/path/to/your/project --rev=HEAD
 bin/qa-impact index:callers 'Acme\Shop\Model\Cart::save()' --repo=/path/to/your/project
 bin/qa-impact magento:modules --repo=/path/to/your/project
 bin/qa-impact magento:bindings 'Magento\Catalog\Api\ProductRepositoryInterface' --repo=/path/to/your/project
-bin/qa-impact magento:entry-points --kind=rest --repo=/path/to/your/project
+bin/qa-impact entry-points --kind=rest --repo=/path/to/your/project
 bin/qa-impact index:issues --repo=/path/to/your/project
 bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 --out=qa-impact-out
 bin/qa-impact analyze --repo=/path/to/your/project --deployed --environment=dev --state-file=/var/lib/qa-impact/dev --head=<deployed commit> --out=qa-impact-out

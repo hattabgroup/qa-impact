@@ -8,6 +8,7 @@ use QaImpact\Cli\Command\AnalyzeCommand;
 use QaImpact\Cli\Command\ChangesCommand;
 use QaImpact\Cli\Command\ConfigDumpCommand;
 use QaImpact\Cli\Command\DashboardCommand;
+use QaImpact\Cli\Command\EntryPointsCommand;
 use QaImpact\Cli\Command\IndexBuildCommand;
 use QaImpact\Cli\Command\IndexCallersCommand;
 use QaImpact\Cli\Command\IndexGcCommand;
@@ -64,6 +65,7 @@ final class Application extends ConsoleApplication
             new IndexCallersCommand($loader),
             new IndexGcCommand($loader),
             new IndexIssuesCommand($loader),
+            new EntryPointsCommand($loader),
             new MagentoModulesCommand($loader),
             new MagentoBindingsCommand($loader),
             new MagentoEntryPointsCommand($loader),
