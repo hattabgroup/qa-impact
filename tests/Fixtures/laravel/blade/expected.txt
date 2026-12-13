@@ -1,0 +1,3 @@
+status: complete
+ep:route:GET:/dashboard  proven
+ep:route:GET:/profile  proven

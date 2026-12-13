@@ -7,4 +7,7 @@ parameters:
     paths:
         - src
         - tests
+    excludePaths:
+        # An application's source for the Laravel fixture tests; its framework classes are not installed.
+        - tests/Fixtures/laravel
     tmpDir: .phpstan.cache

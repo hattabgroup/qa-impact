@@ -1,0 +1,5 @@
+status: complete
+ep:route:GET:/count  inferred
+ep:route:GET:/shop/orders  inferred
+ep:route:GET:/shop/orders/{order}  inferred
+ep:route:POST:/shop/orders  inferred

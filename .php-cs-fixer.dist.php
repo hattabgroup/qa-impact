@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 $finder = (new PhpCsFixer\Finder())
     // bin/qa-impact is excluded on purpose: it must stay parseable by PHP < 8.3 to print a clear version error.
-    ->in([__DIR__ . '/src', __DIR__ . '/tests']);
+    ->in([__DIR__ . '/src', __DIR__ . '/tests'])
+    // The Laravel fixtures are an application's source as written (Blade templates included), not the tool's code.
+    ->exclude('Fixtures/laravel');
 
 return (new PhpCsFixer\Config())
     ->setRiskyAllowed(true)
