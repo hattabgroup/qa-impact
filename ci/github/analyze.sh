@@ -3,15 +3,19 @@
 #
 # Modes (QA_IMPACT_ACTION_MODE; empty: pr on pull_request events, push otherwise):
 #   pr        what the pull request changes: --mr --target=origin/<base branch> --head=<the PR's head commit>.
-#             The checkout needs the base branch and the history: actions/checkout with fetch-depth: 0.
+#             A checkout without the base branch fetches it; fetch-depth: 0 saves the extra fetches.
 #   push      the pushed range: --base=<the commit before the push> --head=<the pushed commit>.
 #   deployed  the last deployed commit (QA_IMPACT_STATE_FILE, which action.yml keeps with actions/cache;
 #             on the first run, the commit before the push) against the deployed one, split by pull request.
 #
 # The tool runs as `qa-impact` when it is on the PATH, otherwise as `docker run $QA_IMPACT_ACTION_IMAGE`.
 # Every QA_IMPACT_* variable reaches it, so any configuration key can be set in the workflow's env.
-# Writes exit-code, status and report-dir to $GITHUB_OUTPUT, and exits with the tool's exit code:
-# 0 complete · 3 partial (the report is written) · 2 bad input · 4 Git history missing · 5 index lock timeout · 1 bug.
+# Exit codes: 3 (partial: the report is written) is a warning and the step passes; 4 (Git history
+# missing) fetches all of it and runs again, once; 5 (another process was writing the index) runs again
+# after QA_IMPACT_ACTION_RETRY_DELAY seconds (default 10), up to twice. Otherwise the step exits with
+# the tool's code: 2 bad input, 1 bug. With QA_IMPACT_ACTION_SAVE_INDEX=true (the default branch, whose
+# index action.yml saves in the Actions cache), old snapshots are deleted first: index:gc --keep=10.
+# Writes exit-code (the tool's), status (complete, partial, failed) and report-dir to $GITHUB_OUTPUT.
 set -uo pipefail
 
 fail() { # fail <message>: bad input, exit code 2
@@ -45,8 +49,11 @@ case "$mode" in
     [ -n "${GITHUB_BASE_REF:-}" ] || fail "mode pr runs on pull_request events: GITHUB_BASE_REF is not set. Use mode push or deployed for other events."
     head=${QA_IMPACT_ACTION_PR_HEAD:-$head}
     target="origin/$GITHUB_BASE_REF"
-    git rev-parse --verify --quiet "$target^{commit}" >/dev/null \
-      || fail "$target is not in the checkout. Check out with actions/checkout and fetch-depth: 0."
+    if ! git rev-parse --verify --quiet "$target^{commit}" >/dev/null; then
+      echo "Fetching $target, which the checkout doesn't have (actions/checkout with fetch-depth: 0 includes it)."
+      git fetch --quiet --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$target" \
+        || fail "Could not fetch $target. Check out with actions/checkout and fetch-depth: 0."
+    fi
     args=(--mr --target="$target" --head="$head")
     ;;
   push|deployed)
@@ -69,10 +76,6 @@ case "$mode" in
     ;;
 esac
 
-# Same commit, same report: the report's date is the analysed commit's date.
-SOURCE_DATE_EPOCH=$(git log -1 --format=%ct "$head" 2>/dev/null || date +%s)
-export SOURCE_DATE_EPOCH
-
 qa_impact() {
   if command -v qa-impact >/dev/null 2>&1; then
     qa-impact "$@"
@@ -88,9 +91,38 @@ qa_impact() {
   docker run --rm -u "$(id -u):$(id -g)" "${envs[@]}" "${mounts[@]}" -w "$repo" "$image" qa-impact "$@"
 }
 
+# One run; exit code 4 (history missing) fetches all of it and runs again, once.
+analyze() {
+  local status=0
+  # Same commit, same report: the report's date is the analysed commit's date.
+  SOURCE_DATE_EPOCH=$(git log -1 --format=%ct "$head" 2>/dev/null || date +%s)
+  export SOURCE_DATE_EPOCH
+  qa_impact analyze --repo="$repo" "${args[@]}" --out="$out" || status=$?
+  if [ "$status" -eq 4 ]; then
+    echo "Git history is missing; fetching all of it and running again."
+    if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+      git fetch --quiet --unshallow origin || true
+    else
+      git fetch --quiet origin || true
+    fi
+    SOURCE_DATE_EPOCH=$(git log -1 --format=%ct "$head" 2>/dev/null || date +%s)
+    status=0
+    qa_impact analyze --repo="$repo" "${args[@]}" --out="$out" || status=$?
+  fi
+  return "$status"
+}
+
 echo "Reproduce locally: qa-impact analyze --repo=. ${args[*]} --out=${QA_IMPACT_ACTION_OUT:-qa-impact-out}"
 status=0
-qa_impact analyze --repo="$repo" "${args[@]}" --out="$out" || status=$?
+analyze || status=$?
+# Exit code 5: another process was writing the index.
+for attempt in 1 2; do
+  [ "$status" -eq 5 ] || break
+  echo "Another process was writing the index; running again in ${QA_IMPACT_ACTION_RETRY_DELAY:-10}s (retry $attempt of 2)."
+  sleep "${QA_IMPACT_ACTION_RETRY_DELAY:-10}"
+  status=0
+  analyze || status=$?
+done
 
 case "$status" in
   0) result=complete ;;
@@ -102,4 +134,20 @@ esac
   echo "status=$result"
   echo "report-dir=$out"
 } >> "${GITHUB_OUTPUT:-/dev/null}"
+
+case "$status" in
+  0|3)
+    if [ "$status" -eq 3 ]; then
+      echo "::warning title=QA Impact::The result is partial: some changes could not be followed to the end. The report is written and lists why (partial reasons in ${QA_IMPACT_ACTION_OUT:-qa-impact-out}/qa-impact.md)."
+    fi
+    if [ "${QA_IMPACT_ACTION_SAVE_INDEX:-false}" = true ]; then
+      qa_impact index:gc --repo="$repo" --keep=10 || echo "::warning title=QA Impact::index:gc failed; the index is saved as it is."
+    fi
+    exit 0
+    ;;
+  2) echo "::error title=QA Impact::Bad input (exit code 2): see the message above." ;;
+  4) echo "::error title=QA Impact::Git history is missing (exit code 4), even after fetching all of it." ;;
+  5) echo "::error title=QA Impact::Another process kept the index locked (exit code 5) after 2 retries." ;;
+  *) echo "::error title=QA Impact::QA Impact failed with exit code $status. This is a bug: please report it." ;;
+esac
 exit "$status"

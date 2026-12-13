@@ -2,7 +2,7 @@
 #
 #   - uses: actions/checkout@v4
 #     with:
-#       fetch-depth: 0
+#       fetch-depth: 0     # optional: without it, the action fetches what it needs
 #   - uses: hattabgroup/qa-impact@v0.2
 #
 # It runs the image ghcr.io/hattabgroup/qa-impact:0.2 with Docker, so the job needs a Linux runner.
@@ -45,7 +45,7 @@ inputs:
 
 outputs:
   exit-code:
-    description: "The tool's exit code: 0 complete, 3 partial, 2 bad input, 4 Git history missing, 5 index lock timeout, 1 bug"
+    description: "The tool's exit code: 0 complete, 3 partial (the step passes with a warning), 2 bad input, 4 Git history missing, 5 index lock timeout, 1 bug"
     value: ${{ steps.analyze.outputs.exit-code }}
   status:
     description: complete, partial or failed
@@ -57,6 +57,18 @@ outputs:
 runs:
   using: composite
   steps:
+    # The index: restored from the Actions cache, keyed on composer.lock (the dependencies the index
+    # holds facts for), then on any lock. Only the default branch saves it (last step): its caches are
+    # the ones every branch and pull request can read.
+    - name: Restore the QA Impact index
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/qa-impact-cache
+        key: qa-impact-index-${{ runner.os }}-${{ hashFiles(format('{0}/composer.lock', inputs.working-directory)) }}-${{ github.sha }}
+        restore-keys: |
+          qa-impact-index-${{ runner.os }}-${{ hashFiles(format('{0}/composer.lock', inputs.working-directory)) }}-
+          qa-impact-index-${{ runner.os }}-
+
     # deployed: the last deployed commit is a file kept in the Actions cache. A cache entry can't be
     # overwritten, so each run saves a new one and the next run restores the latest by its prefix.
     - name: Restore the last deployed commit
@@ -81,11 +93,21 @@ runs:
         QA_IMPACT_ACTION_STATE_FILE: ${{ runner.temp }}/qa-impact-state/${{ inputs.environment }}
         QA_IMPACT_ACTION_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         QA_IMPACT_ACTION_BEFORE: ${{ github.event.before }}
+        QA_IMPACT_ACTION_SAVE_INDEX: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        QA_IMPACT_CACHE_DIR: ${{ runner.temp }}/qa-impact-cache
       run: '"$GITHUB_ACTION_PATH/ci/github/analyze.sh"'
 
+    # A partial result (exit code 3) passes the step with a warning: the report is written, so both are saved.
     - name: Record the deployed commit
-      if: always() && inputs.mode == 'deployed' && (steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')
+      if: inputs.mode == 'deployed' && (steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/qa-impact-state
         key: qa-impact-state-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Save the QA Impact index
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/qa-impact-cache
+        key: qa-impact-index-${{ runner.os }}-${{ hashFiles(format('{0}/composer.lock', inputs.working-directory)) }}-${{ github.sha }}
