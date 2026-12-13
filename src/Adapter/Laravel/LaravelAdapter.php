@@ -13,6 +13,7 @@ use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
+use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\LivewireComponents;
 use QaImpact\Adapter\Laravel\Derivation\LivewireDerivation;
@@ -23,11 +24,13 @@ use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScopeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ScriptDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ViewDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ViewFiles;
 use QaImpact\Adapter\Laravel\Extractor\BladeExtractor;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
+use QaImpact\Adapter\Laravel\Extractor\ScriptExtractor;
 use QaImpact\Adapter\RepositoryTree;
 use QaImpact\Index\Derived\DerivedFacts;
 use QaImpact\Index\SnapshotView;
@@ -77,7 +80,7 @@ final class LaravelAdapter implements FrameworkAdapter
 
     public function fileExtractors(): array
     {
-        return [new ComposerExtractor(), new LaravelPhpExtractor(), new BladeExtractor()];
+        return [new ComposerExtractor(), new LaravelPhpExtractor(), new BladeExtractor(), new ScriptExtractor()];
     }
 
     public function environmentFiles(): array
@@ -92,8 +95,9 @@ final class LaravelAdapter implements FrameworkAdapter
         $commands = CommandEntryPoints::derive($view, $chain);
         $views = ViewFiles::read($view);
         $livewire = LivewireComponents::read($view, $chain);
+        $pages = InertiaDerivation::pages($view);
         $parts = [
-            RouteEntryPoints::derive($view, $routes, $views, $livewire),
+            RouteEntryPoints::derive($view, $routes, $views, $livewire, $pages),
             new DerivedFacts([], [], [], RouteIssues::derive($view, $routes)),
             $commands,
             JobDerivation::derive($view, $chain),
@@ -107,6 +111,8 @@ final class LaravelAdapter implements FrameworkAdapter
             HintDerivation::derive($view, $chain, $routes),
             ViewDerivation::derive($view, $views),
             LivewireDerivation::derive($view, $chain, $livewire, $views),
+            InertiaDerivation::derive($view, $pages, $routes),
+            ScriptDerivation::derive($view),
         ];
 
         return new DerivedFacts(

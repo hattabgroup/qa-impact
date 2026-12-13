@@ -13,6 +13,7 @@ use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
+use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\LivewireDerivation;
 use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
@@ -20,6 +21,7 @@ use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScopeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ScriptDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ViewDerivation;
 use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Php\PhpAnalysisFeatures;
@@ -27,7 +29,7 @@ use QaImpact\Php\PhpAnalysisFeatures;
 /**
  * What the Laravel adapter adds (ADR 0002). Laravel has no areas, and its components are the
  * Composer packages. Stage L3 declares the HTTP entry points, L4 the console, and L5 queued jobs
- * and the edges of the container, jobs and events; L6 views and Livewire; later stages add Filament (L7).
+ * and the edges of the container, jobs and events; L6 views, Livewire and Inertia; later stages add Filament (L7).
  */
 final class LaravelDescriptor
 {
@@ -91,6 +93,10 @@ final class LaravelDescriptor
                 new EdgeKind(LivewireDerivation::COMPONENT, EdgeRole::Call),
                 // A class component's __invoke() → render() and its public methods, which a request may run.
                 new EdgeKind(LivewireDerivation::METHOD, EdgeRole::Call),
+                // Code that renders an Inertia page → file:<the page> (resources/js/Pages/X.vue).
+                new EdgeKind(InertiaDerivation::KIND, EdgeRole::Call),
+                // A front-end file → a file it imports; a template → a file it loads with @vite.
+                new EdgeKind(ScriptDerivation::KIND, EdgeRole::Call),
             ],
             areas: [],
             componentNoun: 'package',

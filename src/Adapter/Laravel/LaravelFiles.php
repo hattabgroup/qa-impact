@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace QaImpact\Adapter\Laravel;
 
 use QaImpact\Adapter\AdapterFiles;
+use QaImpact\Adapter\Laravel\Extractor\ScriptExtractor;
 use QaImpact\Index\Derived\Component;
 use QaImpact\Index\IndexReader;
 use QaImpact\Index\Snapshot;
 
 /**
- * Laravel's file rules. Blade templates end in `.php` but are not PHP code: they are views (L6.1).
- * Configuration, migrations and translations get their partial reasons in L6.4.
+ * Laravel's file rules. Blade templates end in `.php` but are not PHP code: they are views (L6.1),
+ * as are the scripts, single-file components and styles under resources/ (L6.3). Configuration, migrations and translations get their partial reasons in L6.4.
  */
 final class LaravelFiles implements AdapterFiles
 {
@@ -21,7 +22,8 @@ final class LaravelFiles implements AdapterFiles
     public function indexedExtensions(): array
     {
         // composer.json and composer.lock (ComposerExtractor); other JSON files are listed with their SHA only.
-        return ['json', 'lock'];
+        // Front-end files: ScriptExtractor reads those under resources/.
+        return ['json', 'lock', ...ScriptExtractor::SCRIPTS, ...ScriptExtractor::STYLES];
     }
 
     public function defaultExcludes(): array
@@ -50,10 +52,10 @@ final class LaravelFiles implements AdapterFiles
         return false;
     }
 
-    /** Blade templates (L6.1). */
+    /** Blade templates (L6.1), and scripts and styles under resources/ (L6.3). */
     public function isView(string $path): bool
     {
-        return str_ends_with(strtolower($path), '.blade.php');
+        return str_ends_with(strtolower($path), '.blade.php') || (new ScriptExtractor())->supports($path);
     }
 
     public function untracedFile(string $path): ?string
@@ -71,6 +73,8 @@ final class LaravelFiles implements AdapterFiles
             1 === preg_match('#^resources/views/errors/(\d{3}|[45]xx)\.blade\.php$#', $path, $m) => \sprintf('Changed view reaches no entry point: Laravel renders it for HTTP %s errors. Cause such an error to test it.', $m[1]),
             1 === preg_match('#^resources/views/vendor/(mail|notifications)/#', $path) => 'Changed view reaches no entry point: it overrides a view the framework renders for e-mails. Send the e-mails and notifications that use it.',
             str_starts_with($path, 'resources/views/vendor/pagination/') => 'Changed view reaches no entry point: it overrides the pagination links the framework renders. Test the paginated lists.',
+            1 === preg_match('#^resources/(js|ts)/(Pages|pages)/#', $path) => 'Changed Inertia page reaches no entry point: no controller or route the index knows renders it (Inertia::render(), inertia(), Route::inertia()). Find the pages that show it and test them by hand.',
+            !str_ends_with(strtolower($path), '.blade.php') => 'Changed front-end file reaches no entry point: no Inertia page or template the index knows imports it or loads it with @vite, directly or through other files (computed imports and import.meta.glob() are not followed). Find the pages that use it and test them by hand.',
             default => 'Changed view reaches no entry point: no route, controller, mailable, component or other view the index knows renders it. Find the pages that show it and test them by hand.',
         };
     }

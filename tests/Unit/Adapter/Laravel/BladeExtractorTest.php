@@ -128,6 +128,22 @@ final class BladeExtractorTest extends TestCase
         ], $calls, '@php blocks keep their lines');
     }
 
+    public function testReadsWhatViteLoads(): void
+    {
+        $facts = self::extract(<<<'BLADE'
+            @viteReactRefresh
+            @vite(['resources/css/app.css', 'resources/js/app.js'])
+            @vite('resources/js/admin.js')
+            @vite($entry)
+            BLADE);
+
+        self::assertSame([
+            ['vite', 'resources/css/app.css', 2],
+            ['vite', 'resources/js/app.js', 2],
+            ['vite', 'resources/js/admin.js', 3],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, $f->line], $facts), 'a computed entry is skipped');
+    }
+
     public function testAVoltComponentIsASingleFileComponent(): void
     {
         $facts = self::extract(<<<'BLADE'

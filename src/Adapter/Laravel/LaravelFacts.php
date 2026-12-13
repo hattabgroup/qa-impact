@@ -209,11 +209,26 @@ final class LaravelFacts
     public const string LIVEWIRE_COMPONENT = 'laravel_livewire_component';
 
     /**
+     * An Inertia page a PHP symbol renders: subject the symbol around the call (display), name how
+     * (`Inertia::render`, `inertia()`, `inertia()->render`), value the page (`Users/Show`; '' with
+     * data.dynamic, data.expression and data.prefix, as for VIEW).
+     */
+    public const string INERTIA = 'laravel_inertia';
+
+    /**
+     * What a front-end file under resources/ imports (ScriptExtractor; the fact's path is the
+     * importing file): name how (`import`, `export`, `import()`, `require()`, `@import`), value the
+     * specifier as written (`./Button.vue`, `@/Layouts/App.vue`, `vue`).
+     */
+    public const string SCRIPT_IMPORT = 'laravel_script_import';
+
+    /**
      * What a Blade template uses (BladeExtractor; the fact's path is the template): subject
      * `layout` (`@extends`), `include` (`@include*`, `@each`), `component_view` (`@component`),
      * `component` (`<x-alert>`) or `livewire` (`@livewire`, `<livewire:counter>`); name the
      * directive or tag as written; value the view or component name ('' with data.dynamic and
-     * data.expression). Subject `livewire_sfc` (name and value '') marks a Livewire single-file
+     * data.expression). Subject `vite` (`@vite('resources/js/app.js')`): value the file it loads,
+     * one fact per file. Subject `livewire_sfc` (name and value '') marks a Livewire single-file
      * component: the template's PHP block declares `new class extends Component` (or uses Volt).
      */
     public const string BLADE = 'laravel_blade';

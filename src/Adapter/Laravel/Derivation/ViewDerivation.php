@@ -61,11 +61,12 @@ final class ViewDerivation
                 continue;
             }
             $blade = LaravelFacts::BLADE === $fact->type;
-            if ($blade && \in_array($fact->subject, ['livewire', 'livewire_sfc'], true)) {
+            // Livewire is LivewireDerivation's, @vite ScriptDerivation's.
+            if ($blade && 'component' !== $fact->subject && !isset(self::BLADE_KINDS[$fact->subject])) {
                 continue;
             }
             $source = $blade ? SymbolId::file($path) : SymbolId::fromDisplay($fact->subject);
-            $kind = $blade ? self::BLADE_KINDS[$fact->subject] ?? self::INCLUDE : self::VIEW;
+            $kind = $blade ? self::BLADE_KINDS[$fact->subject] ?? self::COMPONENT : self::VIEW;
             if ($fact->bool('dynamic')) {
                 // A name with a literal start may be any view under it: each is inferred.
                 $candidates = '' === $fact->string('prefix') ? [] : $files->withPrefix($fact->string('prefix'));

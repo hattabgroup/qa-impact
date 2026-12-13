@@ -20,7 +20,8 @@ use QaImpact\Php\PhpFileAnalyzer;
  * What a Blade template uses (v0.2 stage L6.1), as LaravelFacts::BLADE facts: its layout
  * (`@extends`), the views it includes (`@include`, `@includeIf`, `@includeWhen`, `@includeUnless`,
  * `@includeFirst`, `@each`, `@component`), its component tags (`<x-alert>`, `<x-forms.input>`,
- * `<x-blog::card>`) and Livewire components (`@livewire('counter')`, `<livewire:counter />`).
+ * `<x-blog::card>`), Livewire components (`@livewire('counter')`, `<livewire:counter />`) and the
+ * scripts and styles it loads with `@vite` (L6.3).
  *
  * The arguments of a directive are read as PHP; only literal names count. A computed name
  * (`@include($view)`, `<x-dynamic-component>`) is recorded with data.dynamic, and with data.prefix
@@ -45,6 +46,7 @@ final class BladeExtractor implements FileExtractor
         'each' => ['include', 0],
         'component' => ['component_view', 0],
         'livewire' => ['livewire', 0],
+        'vite' => ['vite', 0],
     ];
     private const array DYNAMIC_TAGS = ['x-dynamic-component', 'livewire:dynamic-component', 'livewire:is'];
 
@@ -68,7 +70,7 @@ final class BladeExtractor implements FileExtractor
     {
         $code = self::blankIgnored($content);
         $facts = [];
-        preg_match_all('/(?<![\w@])@(extends|include(?:If|When|Unless|First)?|each|component|livewire)\s*\(/i', $code, $matches, \PREG_OFFSET_CAPTURE | \PREG_SET_ORDER);
+        preg_match_all('/(?<![\w@])@(extends|include(?:If|When|Unless|First)?|each|component|livewire|vite)\s*\(/i', $code, $matches, \PREG_OFFSET_CAPTURE | \PREG_SET_ORDER);
         foreach ($matches as $match) {
             $directive = $match[1][0];
             $arguments = self::balanced($code, $match[0][1] + \strlen($match[0][0]));
@@ -124,6 +126,12 @@ final class BladeExtractor implements FileExtractor
         $arg = $args[$position] ?? null;
         /** @param array<string, mixed> $data */
         $fact = static fn(string $name, array $data = []): ConfigFact => new ConfigFact(LaravelFacts::BLADE, '*', $kind, $written, $name, $data, $line);
+        if ('vite' === strtolower($directive)) {
+            // @vite('resources/js/app.js') or @vite(['resources/css/app.css', 'resources/js/app.js'])
+            $files = $arg instanceof Expr\Array_ ? array_map(static fn(Node\ArrayItem $i): ?string => Values::string($i->value), $arg->items) : [Values::string($arg)];
+
+            return array_values(array_map(static fn(string $f): ConfigFact => $fact($f), array_filter($files, static fn(?string $f): bool => null !== $f && '' !== $f)));
+        }
         if ('includefirst' === strtolower($directive)) {
             $names = $arg instanceof Expr\Array_ ? array_map(static fn(Node\ArrayItem $i): ?string => Values::string($i->value), $arg->items) : [];
             $names = array_values(array_filter($names, static fn(?string $n): bool => null !== $n && '' !== $n));
