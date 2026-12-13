@@ -8,6 +8,7 @@ use QaImpact\Adapter\AdapterDescriptor;
 use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
+use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
 use QaImpact\Adapter\RepositoryTree;
 use QaImpact\Index\Derived\DerivedFacts;
 use QaImpact\Index\SnapshotView;
@@ -16,7 +17,8 @@ use QaImpact\Index\SnapshotView;
  * Laravel 12 and 13; 11 works; 10 and older best effort (D22). Read statically: the app is never
  * booted, and `php artisan route:list` is not an input (D19).
  *
- * Stage L3.1: the adapter, its detection, file rules and version. It joins AdapterRegistry (and so
+ * Stages L3.1–L3.2: the adapter, its detection, file rules and version, and the facts of its
+ * Composer files and of routes and middleware. It joins AdapterRegistry (and so
  * `adapters: auto`) once it derives routes (L3.3).
  */
 final class LaravelAdapter implements FrameworkAdapter
@@ -55,7 +57,7 @@ final class LaravelAdapter implements FrameworkAdapter
 
     public function fileExtractors(): array
     {
-        return [new ComposerExtractor()];
+        return [new ComposerExtractor(), new LaravelPhpExtractor()];
     }
 
     public function environmentFiles(): array

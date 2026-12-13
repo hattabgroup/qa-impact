@@ -1,0 +1,298 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Adapter\Laravel\Extractor;
+
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
+use PhpParser\NodeVisitorAbstract;
+use QaImpact\Adapter\Laravel\LaravelFacts;
+use QaImpact\Index\Extraction\ConfigFact;
+
+/**
+ * Global and group middleware and aliases, from the HTTP Kernel (Laravel 10 and before) and from
+ * `withMiddleware()` of bootstrap/app.php (11+); and the middleware controllers declare: the
+ * `#[Middleware]` and `#[Authorize]` attributes, `HasMiddleware::middleware()`, and
+ * `$this->middleware()` in a constructor. See LaravelFacts.
+ *
+ * @internal
+ */
+final class MiddlewareCollector extends NodeVisitorAbstract
+{
+    private const string HTTP_KERNEL = 'illuminate\foundation\http\kernel';
+
+    /** @var list<ConfigFact> */
+    public array $facts = [];
+
+    public function enterNode(Node $node): null
+    {
+        if ($node instanceof Stmt\Class_ && null !== $node->namespacedName) {
+            $name = $node->namespacedName->toString();
+            if (null !== $node->extends && self::HTTP_KERNEL === strtolower($node->extends->toString())) {
+                $this->kernel($node);
+            }
+            $this->controller($node, $name);
+        } elseif ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier && 'withmiddleware' === $node->name->toLowerString()) {
+            $this->withMiddleware($node);
+        }
+
+        return null;
+    }
+
+    /** `$middleware`, `$middlewareGroups`, `$middlewareAliases` (`$routeMiddleware` before 10). */
+    private function kernel(Stmt\Class_ $class): void
+    {
+        foreach ($class->getProperties() as $property) {
+            foreach ($property->props as $prop) {
+                $default = $prop->default;
+                if (!$default instanceof Expr\Array_) {
+                    continue;
+                }
+                match ($prop->name->toString()) {
+                    'middleware' => $this->list('', 'set', $default, 'kernel'),
+                    'middlewareGroups' => $this->groups($default),
+                    'middlewareAliases', 'routeMiddleware' => $this->aliases($default, 'kernel'),
+                    default => null,
+                };
+            }
+        }
+    }
+
+    private function groups(Expr\Array_ $groups): void
+    {
+        foreach ($groups->items as $item) {
+            $group = Values::string($item->key);
+            if (null !== $group && $item->value instanceof Expr\Array_) {
+                $this->list($group, 'set', $item->value, 'kernel');
+            }
+        }
+    }
+
+    private function aliases(Expr\Array_ $aliases, string $source): void
+    {
+        foreach ($aliases->items as $item) {
+            $alias = Values::string($item->key);
+            $class = Values::className($item->value);
+            if (null !== $alias && null !== $class) {
+                $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE_ALIAS, '*', $alias, '', $class, ['source' => $source], $item->getStartLine());
+            }
+        }
+    }
+
+    private function list(string $group, string $operation, Expr $middleware, string $source): void
+    {
+        [$entries] = Values::middleware([new Node\Arg($middleware)]);
+        foreach ($entries as $index => $entry) {
+            $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', $group, $operation, $entry, ['index' => $index, 'source' => $source], $middleware->getStartLine());
+        }
+    }
+
+    /**
+     * `->withMiddleware(function (Middleware $middleware) { $middleware->web(append: […]); … })`:
+     * the calls on the closure's parameter.
+     */
+    private function withMiddleware(Expr\MethodCall $call): void
+    {
+        $closure = $call->getArgs()[0]->value ?? null;
+        if (!($closure instanceof Expr\Closure || $closure instanceof Expr\ArrowFunction) || !isset($closure->params[0]) || !$closure->params[0]->var instanceof Expr\Variable || !\is_string($closure->params[0]->var->name)) {
+            return;
+        }
+        $variable = $closure->params[0]->var->name;
+        $calls = (new NodeFinder())->find($closure->getStmts(), static fn(Node $n): bool => $n instanceof Expr\MethodCall
+            && $n->var instanceof Expr\Variable && $variable === $n->var->name && $n->name instanceof Node\Identifier);
+        foreach ($calls as $configure) {
+            \assert($configure instanceof Expr\MethodCall && $configure->name instanceof Node\Identifier);
+            $this->configure($configure->name->toLowerString(), $configure->getArgs(), $configure->getStartLine());
+        }
+    }
+
+    /**
+     * One call on Illuminate\Foundation\Configuration\Middleware.
+     *
+     * @param array<Node\Arg> $args
+     */
+    private function configure(string $method, array $args, int $line): void
+    {
+        switch ($method) {
+            case 'append':
+            case 'prepend':
+            case 'remove':
+                $this->entries('', $method, $args, $line);
+                break;
+            case 'use':
+                $this->entries('', 'set', $args, $line);
+                break;
+            case 'replace':
+                $this->replace('', $args[0]->value ?? null, $args[1]->value ?? null, $line);
+                break;
+            case 'web':
+            case 'api':
+                foreach (['append', 'prepend', 'remove'] as $position => $operation) {
+                    $arg = Values::arg($args, $position, $operation);
+                    null === $arg ? null : $this->entries($method, $operation, [$arg], $line);
+                }
+                $replace = Values::arg($args, 3, 'replace')?->value;
+                foreach ($replace instanceof Expr\Array_ ? $replace->items : [] as $item) {
+                    $this->replace($method, $item->key, $item->value, $line);
+                }
+                break;
+            case 'group':
+            case 'appendtogroup':
+            case 'prependtogroup':
+            case 'removefromgroup':
+                $group = Values::string($args[0]->value ?? null);
+                $operation = ['group' => 'set', 'appendtogroup' => 'append', 'prependtogroup' => 'prepend', 'removefromgroup' => 'remove'][$method];
+                null === $group ? null : $this->entries($group, $operation, \array_slice($args, 1), $line);
+                break;
+            case 'replaceingroup':
+                $group = Values::string($args[0]->value ?? null);
+                null === $group ? null : $this->replace($group, $args[1]->value ?? null, $args[2]->value ?? null, $line);
+                break;
+            case 'alias':
+                $aliases = $args[0]->value ?? null;
+                $aliases instanceof Expr\Array_ ? $this->aliases($aliases, 'bootstrap') : null;
+                break;
+            case 'statefulapi':
+                $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', 'api', 'prepend', 'Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful', ['index' => 0, 'source' => 'bootstrap'], $line);
+                break;
+            case 'throttleapi':
+                $limiter = isset($args[0]) ? Values::string($args[0]->value) : 'api';
+                null === $limiter ? null : $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', 'api', 'append', 'throttle:' . $limiter, ['index' => 0, 'source' => 'bootstrap'], $line);
+                break;
+        }
+    }
+
+    /**
+     * @param array<Node\Arg> $args
+     */
+    private function entries(string $group, string $operation, array $args, int $line): void
+    {
+        [$entries] = Values::middleware($args);
+        foreach ($entries as $index => $entry) {
+            $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', $group, $operation, $entry, ['index' => $index, 'source' => 'bootstrap'], $line);
+        }
+    }
+
+    private function replace(string $group, ?Node $old, ?Node $new, int $line): void
+    {
+        $old = null === $old ? null : Values::oneMiddleware($old);
+        $new = null === $new ? null : Values::oneMiddleware($new);
+        if (null !== $old && null !== $new) {
+            $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', $group, 'replace', $old, ['index' => 0, 'source' => 'bootstrap', 'with' => $new], $line);
+        }
+    }
+
+    private function controller(Stmt\Class_ $class, string $name): void
+    {
+        $this->attributes($class->attrGroups, $name, '');
+        foreach ($class->getMethods() as $method) {
+            $this->attributes($method->attrGroups, $name, $method->name->toString());
+            $lower = $method->name->toLowerString();
+            if ('middleware' === $lower && $method->isStatic()) {
+                $this->hasMiddleware($method, $name);
+            } elseif ('__construct' === $lower) {
+                $this->constructor($method, $name);
+            }
+        }
+    }
+
+    /**
+     * `#[Middleware('auth', only: ['edit'])]` and `#[Authorize('update', 'post')]` (Laravel 13).
+     *
+     * @param array<Node\AttributeGroup> $groups
+     */
+    private function attributes(array $groups, string $class, string $method): void
+    {
+        foreach ($groups as $group) {
+            foreach ($group->attrs as $attribute) {
+                if (!str_starts_with(strtolower($attribute->name->toString()), 'illuminate\\')) {
+                    continue;
+                }
+                $kind = $attribute->name->getLast();
+                $args = $attribute->args;
+                if ('Middleware' === $kind) {
+                    $middleware = Values::arg($args, 0, 'middleware');
+                    [$entries] = null === $middleware ? [[]] : Values::middleware([$middleware]);
+                } elseif ('Authorize' === $kind) {
+                    $abilities = Values::strings(array_values(array_filter($args, static fn(Node\Arg $a): bool => null === $a->name || !\in_array($a->name->toString(), ['only', 'except'], true))));
+                    $entries = null === $abilities || [] === $abilities ? [] : ['can:' . implode(',', $abilities)];
+                } else {
+                    continue;
+                }
+                // Only Middleware takes only and except by position.
+                $position = 'Middleware' === $kind ? 1 : -2;
+                $this->controllerFacts($class, $method, $entries, self::methods(Values::arg($args, $position, 'only')), self::methods(Values::arg($args, $position + 1, 'except')), 'attribute', $attribute->getStartLine());
+            }
+        }
+    }
+
+    /** `public static function middleware(): array { return ['auth', new Middleware('log', only: ['index'])]; }` */
+    private function hasMiddleware(Stmt\ClassMethod $method, string $class): void
+    {
+        $returns = (new NodeFinder())->findInstanceOf($method->stmts ?? [], Stmt\Return_::class);
+        foreach ($returns as $return) {
+            foreach ($return->expr instanceof Expr\Array_ ? $return->expr->items : [] as $item) {
+                $value = $item->value;
+                if ($value instanceof Expr\New_ && $value->class instanceof Node\Name && 'Middleware' === $value->class->getLast()) {
+                    $args = $value->getArgs();
+                    $middleware = Values::arg($args, 0, 'middleware');
+                    [$entries] = null === $middleware ? [[]] : Values::middleware([$middleware]);
+                    $this->controllerFacts($class, '', $entries, self::methods(Values::arg($args, 1, 'only')), self::methods(Values::arg($args, 2, 'except')), 'has_middleware', $item->getStartLine());
+                } else {
+                    $entry = Values::oneMiddleware($value);
+                    $this->controllerFacts($class, '', null === $entry ? [] : [$entry], [], [], 'has_middleware', $item->getStartLine());
+                }
+            }
+        }
+    }
+
+    /** `$this->middleware('auth')->only(['edit'])` in a constructor (Laravel 10 and before). */
+    private function constructor(Stmt\ClassMethod $method, string $class): void
+    {
+        foreach ($method->stmts ?? [] as $stmt) {
+            if (!$stmt instanceof Stmt\Expression) {
+                continue;
+            }
+            $only = [];
+            $except = [];
+            for ($call = $stmt->expr; $call instanceof Expr\MethodCall && $call->name instanceof Node\Identifier; $call = $call->var) {
+                $name = $call->name->toLowerString();
+                if ('only' === $name || 'except' === $name) {
+                    $list = Values::strings($call->getArgs()) ?? [];
+                    'only' === $name ? $only = $list : $except = $list;
+                    continue;
+                }
+                if ('middleware' === $name && $call->var instanceof Expr\Variable && 'this' === $call->var->name) {
+                    [$entries] = Values::middleware($call->getArgs());
+                    $this->controllerFacts($class, '', $entries, $only, $except, 'constructor', $call->getStartLine());
+                }
+                break;
+            }
+        }
+    }
+
+    /**
+     * The methods of `only:` or `except:`; empty (every method) when absent, null, or not readable.
+     *
+     * @return list<string>
+     */
+    private static function methods(?Node\Arg $arg): array
+    {
+        return null === $arg ? [] : Values::strings([$arg]) ?? [];
+    }
+
+    /**
+     * @param list<string> $entries
+     * @param list<string> $only
+     * @param list<string> $except
+     */
+    private function controllerFacts(string $class, string $method, array $entries, array $only, array $except, string $source, int $line): void
+    {
+        foreach ($entries as $entry) {
+            $this->facts[] = new ConfigFact(LaravelFacts::CONTROLLER_MIDDLEWARE, '*', $class, $method, $entry, ['only' => $only, 'except' => $except, 'source' => $source], $line);
+        }
+    }
+}

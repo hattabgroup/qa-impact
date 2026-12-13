@@ -1,0 +1,435 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Tests\Unit\Adapter\Laravel;
+
+use PHPUnit\Framework\TestCase;
+use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
+use QaImpact\Adapter\Laravel\LaravelFacts;
+use QaImpact\Index\Extraction\ConfigFact;
+
+final class LaravelPhpExtractorTest extends TestCase
+{
+    public function testReadsRoutesWithTheAttributesOfTheirGroups(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            use App\Http\Controllers\UserController;
+            use Illuminate\Support\Facades\Route;
+
+            Route::get('/', fn () => view('welcome'));
+            Route::middleware(['auth', 'verified'])->prefix('/admin/')->name('admin.')->group(function () {
+                Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show')->middleware('can:view,user');
+                Route::prefix('reports')->group(function () {
+                    Route::get('/', [UserController::class, 'reports'])->name('reports')->withoutMiddleware('verified');
+                });
+                Route::delete('/users/{user}', [UserController::class, 'destroy'])->can('delete', 'user');
+            });
+            Route::domain('{account}.example.com')->group(function () {
+                Route::put('settings', [UserController::class, 'update']);
+            });
+            PHP);
+
+        self::assertSame([
+            ['get', '', '/', []],
+            ['get', 'admin.users.show', 'admin/users/{user}', ['auth', 'verified', 'can:view,user']],
+            ['get', 'admin.reports', 'admin/reports', ['auth', 'verified']],
+            ['delete', 'admin.', 'admin/users/{user}', ['auth', 'verified', 'can:delete,user']],
+            ['put', '', 'settings', []],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['middleware']], self::ofType($facts, LaravelFacts::ROUTE)));
+        $routes = self::ofType($facts, LaravelFacts::ROUTE);
+        self::assertSame(['type' => 'closure', 'symbol' => "closure:routes/web.php@get('/')"], $routes[0]->data['action']);
+        self::assertSame(['GET', 'HEAD'], $routes[0]->data['methods']);
+        self::assertSame(['verified'], $routes[2]->data['without_middleware']);
+        self::assertSame('{account}.example.com', $routes[4]->data['domain']);
+        self::assertSame(7, $routes[1]->line, 'the line of the verb');
+    }
+
+    public function testReadsEachFormOfAction(): void
+    {
+        $routes = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Routes;
+
+            use App\Http\Controllers\UserController;
+            use App\Http\Controllers\ShowDashboard;
+            use Illuminate\Support\Facades\Route;
+
+            Route::get('a', [UserController::class, 'index']);
+            Route::get('b', ShowDashboard::class);
+            Route::get('c', 'App\Http\Controllers\UserController@edit');
+            Route::get('d', function () {});
+            Route::controller(UserController::class)->group(function () {
+                Route::get('e', 'store');
+            });
+            Route::get('f', ['uses' => 'App\Http\Controllers\UserController@list', 'as' => 'users', 'middleware' => ['auth']]);
+            Route::namespace('App\Http\Controllers')->group(function () {
+                Route::get('g', 'UserController@old');
+            });
+            Route::namespace($this->namespace)->group(function () {
+                Route::get('h', 'UserController@older');
+            });
+            Route::get('i', $action);
+            PHP), LaravelFacts::ROUTE);
+
+        $actions = array_map(static fn(ConfigFact $f): array => $f->data['action'], $routes);
+        $controller = 'App\Http\Controllers\UserController';
+        self::assertSame([
+            ['type' => 'controller', 'class' => $controller, 'method' => 'index'],
+            ['type' => 'invokable', 'class' => 'App\Http\Controllers\ShowDashboard'],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'edit'],
+            ['type' => 'closure', 'symbol' => "closure:routes/web.php@get('d')"],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'store'],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'list'],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'old'],
+            ['type' => 'unresolved'],
+            ['type' => 'unresolved'],
+        ], $actions);
+        self::assertSame('users', $routes[5]->name, 'the name of an action array');
+        self::assertSame(['auth'], $routes[5]->data['middleware']);
+    }
+
+    public function testReadsTheMethodsOfEachRegistration(): void
+    {
+        $routes = self::ofType(self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Support\Facades\Route;
+
+            Route::match(['get', 'post'], '/search', fn () => 1);
+            Route::any('/hook', fn () => 1);
+            Route::view('/about', 'pages.about');
+            Route::redirect('/here', '/there');
+            Route::permanentRedirect('/old', '/new');
+            Route::fallback(fn () => 1);
+            Route::options('/x', fn () => 1);
+            PHP), LaravelFacts::ROUTE);
+
+        self::assertSame([
+            ['match', 'search', 'GET|POST|HEAD'],
+            ['any', 'hook', 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS'],
+            ['view', 'about', 'GET|HEAD'],
+            ['redirect', 'here', 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS'],
+            ['permanentRedirect', 'old', 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS'],
+            ['fallback', '{fallback}', 'GET|HEAD'],
+            ['options', 'x', 'OPTIONS'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, implode('|', $f->data['methods'])], $routes));
+        self::assertSame(['type' => 'view', 'view' => 'pages.about'], $routes[2]->data['action']);
+        self::assertSame(['type' => 'redirect', 'to' => '/there'], $routes[3]->data['action']);
+    }
+
+    public function testReadsResourcesWithTheirOptions(): void
+    {
+        $resources = self::ofType(self::extract(<<<'PHP'
+            <?php
+            use App\Http\Controllers\PhotoController;
+            use App\Http\Controllers\CommentController;
+            use App\Http\Controllers\ProfileController;
+            use Illuminate\Support\Facades\Route;
+
+            Route::middleware('auth')->prefix('me')->name('me.')->group(function () {
+                Route::resource('photos', PhotoController::class)->only(['index', 'show'])->names(['index' => 'gallery'])->middleware('verified');
+            });
+            Route::apiResources(['photos.comments' => CommentController::class], ['except' => ['destroy']]);
+            Route::singleton('profile', ProfileController::class)->creatable()->parameter('profile', 'me');
+            Route::resource('things', $controller);
+            PHP), LaravelFacts::RESOURCE);
+
+        self::assertSame([
+            ['resource', 'photos', 'App\Http\Controllers\PhotoController', ['only' => ['index', 'show'], 'names' => ['index' => 'gallery']]],
+            ['apiResource', 'photos.comments', 'App\Http\Controllers\CommentController', ['except' => ['destroy']]],
+            ['singleton', 'profile', 'App\Http\Controllers\ProfileController', ['creatable' => true, 'parameters' => ['profile' => 'me']]],
+            ['resource', 'things', '', []],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['options']], $resources));
+        self::assertSame(['me', 'me.', ['auth', 'verified']], [$resources[0]->data['prefix'], $resources[0]->data['name_prefix'], $resources[0]->data['middleware']]);
+        self::assertTrue($resources[3]->data['action_dynamic'] ?? false);
+    }
+
+    public function testFlagsWhatCannotBeRead(): void
+    {
+        $routes = self::ofType(self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Support\Facades\Route;
+
+            Route::get($uri, fn () => 1);
+            Route::prefix($tenant)->group(function () {
+                Route::get('/home', fn () => 1);
+            });
+            Route::get('/a', fn () => 1)->name($name)->middleware($middleware);
+            Route::match($methods, '/b', fn () => 1);
+            PHP), LaravelFacts::ROUTE);
+
+        self::assertSame([
+            ['', ['uri_dynamic' => true]],
+            ['', ['uri_dynamic' => true]],
+            ['a', ['name_dynamic' => true, 'middleware_dynamic' => true]],
+            ['b', ['methods_dynamic' => true]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->value, array_filter($f->data, static fn($v, $k): bool => str_ends_with($k, '_dynamic'), \ARRAY_FILTER_USE_BOTH)], $routes));
+    }
+
+    public function testReadsTheFilesOfRoutesAndHowTheyAreLoaded(): void
+    {
+        $modern = self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Foundation\Application;
+            use Illuminate\Support\Facades\Route;
+
+            return Application::configure(basePath: dirname(__DIR__))
+                ->withRouting(
+                    web: [__DIR__.'/../routes/web.php', __DIR__.'/../routes/shop.php'],
+                    api: __DIR__.'/../routes/api.php',
+                    commands: __DIR__.'/../routes/console.php',
+                    health: '/up',
+                    apiPrefix: 'api/v1',
+                    then: function () {
+                        Route::middleware('web')->prefix('webhooks')->group(base_path('routes/webhooks.php'));
+                    },
+                )
+                ->create();
+            PHP, 'bootstrap/app.php');
+
+        self::assertSame([
+            ['routes/web.php', 'web', 'with_routing', ['web'], ''],
+            ['routes/shop.php', 'web', 'with_routing', ['web'], ''],
+            ['routes/api.php', 'api', 'with_routing', ['api'], 'api/v1'],
+            ['routes/console.php', 'commands', 'with_routing', [], ''],
+            ['routes/webhooks.php', '', 'group', ['web'], 'webhooks'],
+        ], self::files($modern));
+        $health = self::ofType($modern, LaravelFacts::ROUTE);
+        self::assertSame([['health', 'up', ['type' => 'health']]], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, $f->data['action']], $health));
+
+        $provider = self::extract(<<<'PHP'
+            <?php
+            namespace App\Providers;
+
+            use Illuminate\Support\Facades\Route;
+
+            class RouteServiceProvider extends \Illuminate\Foundation\Support\Providers\RouteServiceProvider
+            {
+                public function boot(): void
+                {
+                    $this->routes(function () {
+                        Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
+                        Route::group(['middleware' => 'web', 'as' => 'web.'], base_path('routes/web.php'));
+                    });
+                    $this->loadRoutesFrom(__DIR__.'/../../routes/extra.php');
+                    Route::group(['middleware' => 'web'], $file);
+                }
+            }
+            PHP, 'app/Providers/RouteServiceProvider.php');
+
+        self::assertSame([
+            ['routes/api.php', '', 'group', ['api'], 'api'],
+            ['routes/web.php', '', 'group', ['web'], ''],
+            ['routes/extra.php', '', 'load_routes_from', [], ''],
+            ['', '', 'group', ['web'], ''],
+        ], self::files($provider));
+        $files = self::ofType($provider, LaravelFacts::ROUTE_FILE);
+        self::assertSame('web.', $files[1]->data['name_prefix']);
+        self::assertSame('App\Providers\RouteServiceProvider', $files[0]->data['class']);
+        self::assertTrue($files[3]->data['path_dynamic'] ?? false);
+
+        $package = self::extract("<?php\nclass P extends \\Illuminate\\Support\\ServiceProvider {\n    public function boot() { \$this->loadRoutesFrom(__DIR__.'/../routes/web.php'); }\n}\n", 'vendor/acme/blog/src/P.php');
+        self::assertSame([['vendor/acme/blog/routes/web.php', '', 'load_routes_from', [], '']], self::files($package));
+    }
+
+    public function testReadsRequiredFilesOnlyInRouteFiles(): void
+    {
+        $web = self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Support\Facades\Route;
+
+            Route::get('/', fn () => 1);
+            require __DIR__.'/auth.php';
+            Route::middleware('auth')->group(function () {
+                require base_path('routes/account.php');
+            });
+            PHP);
+        self::assertSame([
+            ['routes/auth.php', '', 'require', [], ''],
+            ['routes/account.php', '', 'require', ['auth'], ''],
+        ], self::files($web));
+
+        $index = self::extract("<?php\nrequire __DIR__.'/../vendor/autoload.php';\n\$app = require_once __DIR__.'/../bootstrap/app.php';\n\$router = \$app->make('router');\n", 'public/index.php');
+        self::assertSame([], $index, 'no routes, so the requires are not route files');
+    }
+
+    public function testRecordsUnknownRouteCallsAndRouterMiddleware(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Support\Facades\Route;
+
+            Route::auth();
+            Route::bind('user', fn ($value) => $value);
+            Route::aliasMiddleware('admin', \App\Http\Middleware\Admin::class);
+            Route::pushMiddlewareToGroup('web', \App\Http\Middleware\Locale::class);
+            if (Route::has('home')) {
+            }
+            PHP);
+
+        self::assertSame([
+            [LaravelFacts::ROUTE_MACRO, 'auth', '', ''],
+            [LaravelFacts::MIDDLEWARE_ALIAS, 'admin', '', 'App\Http\Middleware\Admin'],
+            [LaravelFacts::MIDDLEWARE, 'web', 'append', 'App\Http\Middleware\Locale'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->type, $f->subject, $f->name, $f->value], $facts));
+    }
+
+    public function testReadsTheMiddlewareOfAnHttpKernel(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Http;
+
+            use Illuminate\Foundation\Http\Kernel as HttpKernel;
+
+            class Kernel extends HttpKernel
+            {
+                protected $middleware = [
+                    \Illuminate\Http\Middleware\HandleCors::class,
+                    Middleware\TrimStrings::class,
+                ];
+
+                protected $middlewareGroups = [
+                    'web' => [\Illuminate\Session\Middleware\StartSession::class],
+                    'api' => ['throttle:api', \Illuminate\Routing\Middleware\SubstituteBindings::class],
+                ];
+
+                protected $routeMiddleware = [
+                    'auth' => \App\Http\Middleware\Authenticate::class,
+                ];
+            }
+            PHP, 'app/Http/Kernel.php');
+
+        self::assertSame([
+            [LaravelFacts::MIDDLEWARE, '', 'set', 'Illuminate\Http\Middleware\HandleCors', 0],
+            [LaravelFacts::MIDDLEWARE, '', 'set', 'App\Http\Middleware\TrimStrings', 1],
+            [LaravelFacts::MIDDLEWARE, 'web', 'set', 'Illuminate\Session\Middleware\StartSession', 0],
+            [LaravelFacts::MIDDLEWARE, 'api', 'set', 'throttle:api', 0],
+            [LaravelFacts::MIDDLEWARE, 'api', 'set', 'Illuminate\Routing\Middleware\SubstituteBindings', 1],
+            [LaravelFacts::MIDDLEWARE_ALIAS, 'auth', '', 'App\Http\Middleware\Authenticate', null],
+        ], array_map(static fn(ConfigFact $f): array => [$f->type, $f->subject, $f->name, $f->value, $f->data['index'] ?? null], $facts));
+    }
+
+    public function testReadsWithMiddleware(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Foundation\Application;
+            use Illuminate\Foundation\Configuration\Middleware;
+
+            return Application::configure(basePath: dirname(__DIR__))
+                ->withMiddleware(function (Middleware $mw): void {
+                    $mw->append(\App\Http\Middleware\Audit::class);
+                    $mw->web(append: [\App\Http\Middleware\Locale::class], remove: ['csrf'], replace: [\Old::class => \New_::class]);
+                    $mw->api(prepend: 'auth:sanctum');
+                    $mw->alias(['admin' => \App\Http\Middleware\Admin::class]);
+                    $mw->group('partner', [\App\Http\Middleware\Partner::class, 'throttle:60,1']);
+                    $mw->appendToGroup('partner', \App\Http\Middleware\Signed::class);
+                    $mw->statefulApi();
+                    $mw->redirectGuestsTo('/login');
+                })
+                ->create();
+            PHP, 'bootstrap/app.php');
+
+        self::assertSame([
+            ['', 'append', 'App\Http\Middleware\Audit'],
+            ['web', 'append', 'App\Http\Middleware\Locale'],
+            ['web', 'remove', 'csrf'],
+            ['web', 'replace', 'Old'],
+            ['api', 'prepend', 'auth:sanctum'],
+            ['admin', '', 'App\Http\Middleware\Admin'],
+            ['partner', 'set', 'App\Http\Middleware\Partner'],
+            ['partner', 'set', 'throttle:60,1'],
+            ['partner', 'append', 'App\Http\Middleware\Signed'],
+            ['api', 'prepend', 'Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value], $facts));
+        self::assertSame('New_', $facts[3]->data['with']);
+    }
+
+    public function testReadsTheMiddlewareControllersDeclare(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Http\Controllers;
+
+            use Illuminate\Routing\Attributes\Controllers\Authorize;
+            use Illuminate\Routing\Attributes\Controllers\Middleware;
+            use Illuminate\Routing\Controllers\HasMiddleware;
+            use Illuminate\Routing\Controllers\Middleware as RouteMiddleware;
+
+            #[Middleware('auth')]
+            class PostController implements HasMiddleware
+            {
+                public static function middleware(): array
+                {
+                    return ['verified', new RouteMiddleware('log', only: ['store']), new RouteMiddleware(\App\Http\Middleware\Audit::class, except: ['index'])];
+                }
+
+                #[Authorize('update', 'post')]
+                public function update() {}
+            }
+
+            class LegacyController
+            {
+                public function __construct()
+                {
+                    $this->middleware('auth')->except(['index', 'show']);
+                    $this->middleware(['throttle:10,1'])->only('store');
+                }
+            }
+            PHP, 'app/Http/Controllers/PostController.php');
+
+        self::assertSame([
+            ['App\Http\Controllers\PostController', '', 'auth', [], [], 'attribute'],
+            ['App\Http\Controllers\PostController', '', 'verified', [], [], 'has_middleware'],
+            ['App\Http\Controllers\PostController', '', 'log', ['store'], [], 'has_middleware'],
+            ['App\Http\Controllers\PostController', '', 'App\Http\Middleware\Audit', [], ['index'], 'has_middleware'],
+            ['App\Http\Controllers\PostController', 'update', 'can:update,post', [], [], 'attribute'],
+            ['App\Http\Controllers\LegacyController', '', 'auth', [], ['index', 'show'], 'constructor'],
+            ['App\Http\Controllers\LegacyController', '', 'throttle:10,1', ['store'], [], 'constructor'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['only'], $f->data['except'], $f->data['source']], $facts));
+    }
+
+    public function testReadsNothingFromBladeUnparsableOrUnrelatedFiles(): void
+    {
+        $extractor = new LaravelPhpExtractor();
+        self::assertTrue($extractor->supports('routes/web.php'));
+        self::assertFalse($extractor->supports('resources/views/welcome.blade.php'));
+        self::assertFalse($extractor->supports('composer.json'));
+        self::assertSame([], self::extract("<?php\nRoute::get('/', fn () => 1\n"));
+        self::assertSame([], self::extract("<?php\nfunction add(int \$a, int \$b): int { return \$a + \$b; }\n"));
+        self::assertSame([], self::extract("<?php\nnamespace App;\nclass Route { public static function get() {} }\nRoute::get('/x');\n", 'app/Route.php'), 'App\Route is not the facade');
+    }
+
+    /**
+     * @return list<ConfigFact>
+     */
+    private static function extract(string $code, string $path = 'routes/web.php'): array
+    {
+        $facts = (new LaravelPhpExtractor())->extract($code, 'c0ffee', $path);
+        self::assertSame([], $facts->parseErrors);
+
+        return $facts->config;
+    }
+
+    /**
+     * @param list<ConfigFact> $facts
+     *
+     * @return list<ConfigFact>
+     */
+    private static function ofType(array $facts, string $type): array
+    {
+        return array_values(array_filter($facts, static fn(ConfigFact $f): bool => $type === $f->type));
+    }
+
+    /**
+     * @param list<ConfigFact> $facts
+     *
+     * @return list<array{string, string, string, mixed, mixed}>
+     */
+    private static function files(array $facts): array
+    {
+        return array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['middleware'], $f->data['prefix']], self::ofType($facts, LaravelFacts::ROUTE_FILE));
+    }
+}

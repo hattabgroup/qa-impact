@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Adapter\Laravel\Extractor;
+
+use PhpParser\NodeTraverser;
+use QaImpact\Index\Extraction\ConfigFact;
+use QaImpact\Index\Extraction\FileExtractor;
+use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Php\Ast\PhpAst;
+use QaImpact\Php\Ast\ScopeTracker;
+
+/**
+ * What Laravel declares in PHP, read statically from the syntax tree the PHP extractor shares
+ * (PhpAst): routes and their groups (RouteCollector), and middleware (MiddlewareCollector). Facts
+ * are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
+ */
+final class LaravelPhpExtractor implements FileExtractor
+{
+    /** Files that mention none of these declare nothing this extractor reads, and are not parsed again. */
+    private const array MARKERS = ['route', 'middleware', 'authorize'];
+
+    public function id(): string
+    {
+        return 'laravel-php@1';
+    }
+
+    public function supports(string $path): bool
+    {
+        return str_ends_with(strtolower($path), '.php') && !str_ends_with(strtolower($path), '.blade.php');
+    }
+
+    public function extract(string $content, string $commit, string $path): FileFacts
+    {
+        if (!self::mentionsAny($content)) {
+            return new FileFacts();
+        }
+        $ast = PhpAst::parse($content, $path);
+        if (!$ast->ok()) {
+            return new FileFacts();
+        }
+        $scope = new ScopeTracker($path);
+        $routes = new RouteCollector($path, $scope);
+        $middleware = new MiddlewareCollector();
+        (new NodeTraverser($scope, $routes, $middleware))->traverse($ast->stmts);
+
+        $facts = [...$routes->facts(), ...$middleware->facts];
+        usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
+
+        return new FileFacts(config: $facts);
+    }
+
+    private static function mentionsAny(string $content): bool
+    {
+        foreach (self::MARKERS as $marker) {
+            if (false !== stripos($content, $marker)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

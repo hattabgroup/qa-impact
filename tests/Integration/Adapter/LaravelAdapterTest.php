@@ -11,6 +11,7 @@ use QaImpact\Adapter\KindRegistry;
 use QaImpact\Adapter\Laravel\ComposerFacts;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\LaravelAdapter;
+use QaImpact\Adapter\Laravel\LaravelFacts;
 use QaImpact\Adapter\Laravel\LaravelVersion;
 use QaImpact\Adapter\Magento\MagentoAdapter;
 use QaImpact\Adapter\RepositoryTree;
@@ -24,8 +25,9 @@ use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
 
 /**
- * The Laravel adapter's skeleton (v0.2 stage L3.1): detection, file rules, Composer facts and the
- * Laravel version. Routes come in L3.2–L3.4, and with them the adapter contract suite.
+ * The Laravel adapter (v0.2 stages L3.1–L3.2): detection, file rules, Composer facts, the Laravel
+ * version, and the route and middleware facts of both structures. Routes become entry points in
+ * L3.3–L3.5, and with them comes the adapter contract suite.
  */
 #[RequiresPhpExtension('pdo_sqlite')]
 final class LaravelAdapterTest extends TestCase
@@ -87,6 +89,29 @@ final class LaravelAdapterTest extends TestCase
         self::assertSame(4, $lock[0]['fact']->line, 'the line of the package in composer.lock');
     }
 
+    public function testTheIndexReadsRoutesAndMiddlewareOfEitherStructure(): void
+    {
+        $types = [LaravelFacts::ROUTE, LaravelFacts::ROUTE_FILE, LaravelFacts::MIDDLEWARE, LaravelFacts::MIDDLEWARE_ALIAS];
+        $line = static fn(array $f): string => $f['location']->path . ' ' . $f['fact']->type . ' ' . $f['fact']->subject . ' ' . $f['fact']->value;
+
+        self::assertSame([
+            'bootstrap/app.php laravel_route health up',
+            'bootstrap/app.php laravel_route_file routes/console.php with_routing',
+            'bootstrap/app.php laravel_route_file routes/web.php with_routing',
+            'routes/web.php laravel_route get /',
+        ], self::sorted(array_map($line, self::facts(LaravelSkeleton::modern(), $types))));
+
+        self::assertSame([
+            'app/Http/Kernel.php laravel_middleware  Illuminate\Http\Middleware\HandleCors',
+            'app/Http/Kernel.php laravel_middleware api Illuminate\Routing\Middleware\SubstituteBindings',
+            'app/Http/Kernel.php laravel_middleware web Illuminate\Session\Middleware\StartSession',
+            'app/Http/Kernel.php laravel_middleware_alias auth App\Http\Middleware\Authenticate',
+            'app/Providers/RouteServiceProvider.php laravel_route_file routes/api.php group',
+            'app/Providers/RouteServiceProvider.php laravel_route_file routes/web.php group',
+            'routes/web.php laravel_route get /',
+        ], self::sorted(array_map($line, self::facts(LaravelSkeleton::classic(), $types))));
+    }
+
     public function testTheVersionComesFromTheLockThenTheConstraint(): void
     {
         $fact = static fn(string $type, string $value, string $path): array => ['path' => $path, 'fact' => new ConfigFact($type, '*', ComposerFacts::FRAMEWORK, '', $value, [], 1)];
@@ -110,6 +135,19 @@ final class LaravelAdapterTest extends TestCase
         self::assertCount(1, $facts->parseErrors);
         self::assertStringStartsWith('Invalid JSON', $facts->parseErrors[0]->message);
         self::assertFalse((new ComposerExtractor())->supports('vendor/acme/billing/composer.json'), 'only the root files');
+    }
+
+    /**
+     * @param list<string> $types
+     *
+     * @return list<array{location: \QaImpact\Model\SourceLocation, fact: ConfigFact}>
+     */
+    private static function facts(TempGitRepo $repo, array $types): array
+    {
+        $repo->commit('v1');
+        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new LaravelAdapter()]));
+
+        return $service->reader()->configFacts($service->snapshotFor($service->resolve('HEAD')), $types);
     }
 
     /**

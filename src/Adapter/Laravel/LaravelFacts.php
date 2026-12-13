@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Adapter\Laravel;
+
+/**
+ * The config fact types LaravelPhpExtractor records, read statically from PHP (the app is never
+ * booted). Area is always `*`. A group's prefix, name prefix, middleware and domain are already
+ * applied to the routes inside it, within one file; what a loader adds (withRouting's `web`
+ * middleware, a RouteServiceProvider's prefix) is in the ROUTE_FILE fact, and the derivation (L3.3)
+ * applies it.
+ *
+ * A URI is written as `route:list` writes it: no leading or trailing slash, `/` for the root.
+ * Middleware is written as in the source: an alias (`auth`, `throttle:api`) or a class, with
+ * parameters after `:`.
+ */
+final class LaravelFacts
+{
+    /**
+     * A route: subject the registration (`get`, `post`, `match`, `any`, `view`, `redirect`,
+     * `permanentRedirect`, `fallback`, `health`), name the route name ('' for none), value the URI ('' when
+     * uri_dynamic).
+     * Data: methods (list, HEAD added to GET), action, middleware, without_middleware, domain
+     * (null for none), and when set: uri_dynamic, name_dynamic, middleware_dynamic, methods_dynamic
+     * (`match()` with computed methods), class (the class the code is in, e.g. a service provider).
+     *
+     * action: {type: controller, class, method} | {type: invokable, class} | {type: closure, symbol}
+     * | {type: view, view} | {type: redirect, to} | {type: health} | {type: unresolved}
+     */
+    public const string ROUTE = 'laravel_route';
+
+    /**
+     * A resource registration, expanded by the derivation: subject `resource`, `apiResource`,
+     * `singleton` or `apiSingleton`, name the resource name (`photos.comments`), value the
+     * controller class ('' when it can't be read). Data: prefix, name_prefix, middleware,
+     * without_middleware, domain, options (only, except, names, parameters, shallow, creatable,
+     * destroyable, scoped; only what the source sets), and when set: uri_dynamic, name_dynamic,
+     * middleware_dynamic, action_dynamic (the controller can't be read), class.
+     */
+    public const string RESOURCE = 'laravel_route_resource';
+
+    /**
+     * A file of routes loaded from here: subject its path in the repository ('' when it can't be
+     * read), name the withRouting key (`web`, `api`, `commands`, `channels`, `pages`) or '', value
+     * how (`with_routing`, `group`, `require`, `load_routes_from`). Data: prefix, name_prefix,
+     * middleware, without_middleware, domain, and when set: path_dynamic, uri_dynamic,
+     * middleware_dynamic, class.
+     */
+    public const string ROUTE_FILE = 'laravel_route_file';
+
+    /** A `Route::` call that is neither a route nor known router API, e.g. a macro: subject the method. Data: class when set. */
+    public const string ROUTE_MACRO = 'laravel_route_macro';
+
+    /**
+     * Global or group middleware: subject the group ('' for global), name the operation (`set`:
+     * the Kernel or a `group()` call defines the whole list; `append`, `prepend`, `remove`,
+     * `replace`), value the middleware. Data: index (position in its list), source (`kernel`,
+     * `bootstrap`, `router`), and `with` for replace.
+     */
+    public const string MIDDLEWARE = 'laravel_middleware';
+
+    /** A middleware alias: subject the alias, value the class. Data: source. */
+    public const string MIDDLEWARE_ALIAS = 'laravel_middleware_alias';
+
+    /**
+     * Middleware a controller declares: subject the class, name the method ('' for the whole
+     * class), value the middleware. Data: only, except (lists, empty for all), source (`attribute`,
+     * `has_middleware`, `constructor`).
+     */
+    public const string CONTROLLER_MIDDLEWARE = 'laravel_controller_middleware';
+}
