@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace QaImpact\Adapter\Magento\Extractor;
 
-use PhpParser\ErrorHandler\Collecting;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\NodeVisitorAbstract;
-use PhpParser\Parser;
-use PhpParser\ParserFactory;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Php\Ast\PhpAst;
 
 /**
  * Blocks a template creates in its PHP code, read statically. Facts `phtml_block`, with the block
@@ -30,13 +27,6 @@ use QaImpact\Index\Extraction\FileFacts;
  */
 final class PhtmlBlockExtractor implements FileExtractor
 {
-    private readonly Parser $parser;
-
-    public function __construct()
-    {
-        $this->parser = (new ParserFactory())->createForNewestSupportedVersion();
-    }
-
     public function id(): string
     {
         return 'magento-phtml-block@1';
@@ -52,9 +42,8 @@ final class PhtmlBlockExtractor implements FileExtractor
         if (false === stripos($content, 'createblock')) {
             return new FileFacts();
         }
-        $errors = new Collecting();
-        $ast = $this->parser->parse($content, $errors);
-        if (null === $ast || $errors->hasErrors()) {
+        $ast = PhpAst::parse($content, $path);
+        if (!$ast->ok()) {
             return new FileFacts();
         }
         $collector = new class extends NodeVisitorAbstract {
@@ -120,9 +109,8 @@ final class PhtmlBlockExtractor implements FileExtractor
                 return 1 === preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)+$/', $class) ? $class : null;
             }
         };
-        // Names first: the collector reads a call's arguments before a shared traversal would resolve them.
-        $ast = (new NodeTraverser(new NameResolver()))->traverse($ast);
-        (new NodeTraverser($collector))->traverse($ast);
+        // PhpAst resolved the names first: the collector reads a call's arguments before a shared traversal would resolve them.
+        (new NodeTraverser($collector))->traverse($ast->stmts);
 
         return new FileFacts(config: $collector->facts);
     }

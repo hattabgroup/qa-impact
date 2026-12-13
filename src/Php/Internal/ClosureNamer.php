@@ -7,9 +7,9 @@ namespace QaImpact\Php\Internal;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Name;
-use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeVisitorAbstract;
+use QaImpact\Php\Ast\Literal;
 use QaImpact\Php\SymbolId;
 
 /**
@@ -21,19 +21,18 @@ use QaImpact\Php\SymbolId;
  * <parent> is the symbol around it: the file's path at top level, else a method, a function or
  * another closure. <anchor> is the call chain the closure is an argument of, with literal
  * arguments kept and the others dropped: `Route::prefix('admin')->get('/users', fn …)` gives
- * `prefix('admin')/get('/users')`. A closure that is not an argument is anchored by what holds it:
+ * `prefix('admin')/get('/users')`, `Route::middleware(['auth'])->group(fn …)` gives
+ * `middleware(['auth'])/group()` (Literal::render()). A closure that is not an argument is anchored by what holds it:
  * `$name` (assigned), `['key']` (an array item), `return`, else `closure`. The second closure with
  * the same parent and anchor gets `#2`, and so on, in source order.
  *
- * Runs after NameResolver and before the collectors, in the same traversal.
+ * PhpAst runs it after NameResolver on every file it parses.
  *
  * @internal
  */
 final class ClosureNamer extends NodeVisitorAbstract
 {
     public const string ATTRIBUTE = 'qaImpactClosure';
-
-    private const int MAX_LITERAL = 60;
 
     /** @var list<SymbolId> the symbol around the code being visited (the file at the bottom) */
     private array $parents;
@@ -65,7 +64,7 @@ final class ClosureNamer extends NodeVisitorAbstract
         } elseif ($node instanceof Expr\Assign && self::isClosure($node->expr)) {
             $this->name($node->expr, $node->var instanceof Expr\Variable && \is_string($node->var->name) ? '$' . $node->var->name : 'closure');
         } elseif ($node instanceof Node\ArrayItem && self::isClosure($node->value)) {
-            $key = null === $node->key ? null : self::literal($node->key);
+            $key = null === $node->key ? null : Literal::render($node->key);
             $this->name($node->value, null === $key ? 'closure' : '[' . $key . ']');
         } elseif ($node instanceof Stmt\Return_ && null !== $node->expr && self::isClosure($node->expr)) {
             $this->name($node->expr, 'return');
@@ -151,23 +150,9 @@ final class ClosureNamer extends NodeVisitorAbstract
             $name instanceof Name => $name->getLast(),
             default => '?',
         };
-        $literals = array_values(array_filter(array_map(static fn(Node\Arg $arg): ?string => self::literal($arg->value), $args), static fn(?string $l): bool => null !== $l));
+        $literals = array_values(array_filter(array_map(static fn(Node\Arg $arg): ?string => Literal::render($arg->value), $args), static fn(?string $l): bool => null !== $l));
 
         return $text . '(' . implode(', ', $literals) . ')';
-    }
-
-    /** A literal argument as written, short: 'x', 42, true, X::class; null for anything else. */
-    private static function literal(Expr $expr): ?string
-    {
-        $text = match (true) {
-            $expr instanceof Scalar\String_ => "'" . addcslashes($expr->value, "'\\") . "'",
-            $expr instanceof Scalar\Int_, $expr instanceof Scalar\Float_ => (string) $expr->value,
-            $expr instanceof Expr\ConstFetch && \in_array(strtolower($expr->name->toString()), ['true', 'false', 'null'], true) => strtolower($expr->name->toString()),
-            $expr instanceof Expr\ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Node\Identifier && 'class' === strtolower($expr->name->toString()) => $expr->class->getLast() . '::class',
-            default => null,
-        };
-
-        return null !== $text && \strlen($text) > self::MAX_LITERAL ? substr($text, 0, self::MAX_LITERAL - 4) . "…'" : $text;
     }
 
     private static function isClosure(?Node $node): bool
