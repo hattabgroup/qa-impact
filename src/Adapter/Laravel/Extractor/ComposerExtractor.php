@@ -53,7 +53,8 @@ final class ComposerExtractor implements FileExtractor
                 $name = \is_array($package) ? ($package['name'] ?? null) : null;
                 $version = \is_array($package) ? ($package['version'] ?? null) : null;
                 if (\is_string($name) && \is_string($version)) {
-                    $facts[] = new ConfigFact(ComposerFacts::PACKAGE, '*', $name, '', $version, ['dev' => $dev], self::line($content, '/"name"\s*:\s*"' . preg_quote($name, '/') . '"/'));
+                    $providers = self::providers($package);
+                    $facts[] = new ConfigFact(ComposerFacts::PACKAGE, '*', $name, '', $version, ['dev' => $dev, ...[] === $providers ? [] : ['providers' => $providers]], self::line($content, '/"name"\s*:\s*"' . preg_quote($name, '/') . '"/'));
                 }
             }
         }
@@ -76,6 +77,12 @@ final class ComposerExtractor implements FileExtractor
                 }
             }
         }
+        $extra = \is_array($data['extra'] ?? null) && \is_array($data['extra']['laravel'] ?? null) ? $data['extra']['laravel'] : [];
+        foreach (\is_array($extra['dont-discover'] ?? null) ? $extra['dont-discover'] : [] as $package) {
+            if (\is_string($package)) {
+                $facts[] = new ConfigFact(ComposerFacts::DONT_DISCOVER, '*', $package, '', '', [], self::line($content, '/"dont-discover"\s*:/'));
+            }
+        }
         foreach (['autoload' => false, 'autoload-dev' => true] as $key => $dev) {
             $psr4 = \is_array($data[$key] ?? null) && \is_array($data[$key]['psr-4'] ?? null) ? $data[$key]['psr-4'] : [];
             foreach ($psr4 as $namespace => $paths) {
@@ -87,6 +94,20 @@ final class ComposerExtractor implements FileExtractor
         }
 
         return $facts;
+    }
+
+    /**
+     * The service providers Laravel discovers in a package (`extra.laravel.providers`).
+     *
+     * @param array<mixed> $package
+     *
+     * @return list<string>
+     */
+    private static function providers(array $package): array
+    {
+        $laravel = \is_array($package['extra'] ?? null) && \is_array($package['extra']['laravel'] ?? null) ? $package['extra']['laravel'] : [];
+
+        return array_values(array_filter(\is_array($laravel['providers'] ?? null) ? $laravel['providers'] : [], 'is_string'));
     }
 
     /** The line of the first match, or 1. */
