@@ -10,6 +10,7 @@ use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ClassChain;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
@@ -27,7 +28,7 @@ use QaImpact\Index\SnapshotView;
  * booted, and `php artisan route:list` is not an input (D19).
  *
  * Stage L3: routes and their middleware become `route` and `route_group` entry points; L4 commands
- * and scheduled tasks; L5 the container's bindings, facades and jobs.
+ * and scheduled tasks; L5 the container's bindings, facades, jobs and events.
  */
 final class LaravelAdapter implements FrameworkAdapter
 {
@@ -83,12 +84,13 @@ final class LaravelAdapter implements FrameworkAdapter
         $bindings = BindingDerivation::derive($view);
         $facades = FacadeDerivation::derive($view, $chain);
         $jobs = JobDerivation::derive($view, $chain);
+        $events = EventDerivation::derive($view, $chain);
 
         return new DerivedFacts(
-            [...$facts->edges, ...$bindings->edges, ...$facades->edges, ...$jobs->edges],
+            [...$facts->edges, ...$bindings->edges, ...$facades->edges, ...$jobs->edges, ...$events->edges],
             [...$facts->entryPoints, ...$commands->entryPoints, ...$jobs->entryPoints, ...$schedule->entryPoints],
             $facts->components,
-            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues, ...$schedule->issues, ...$bindings->issues, ...$facades->issues, ...$jobs->issues],
+            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues, ...$schedule->issues, ...$bindings->issues, ...$facades->issues, ...$jobs->issues, ...$events->issues],
         );
     }
 

@@ -331,6 +331,7 @@ final class LaravelPhpExtractorTest extends TestCase
                 })
                 ->create();
             PHP, 'bootstrap/app.php');
+        $facts = array_values(array_filter($facts, static fn(ConfigFact $f): bool => LaravelFacts::EVENT_DISCOVERY !== $f->type));
 
         self::assertSame([
             ['', 'append', 'App\Http\Middleware\Audit'],
@@ -343,7 +344,7 @@ final class LaravelPhpExtractorTest extends TestCase
             ['partner', 'set', 'throttle:60,1'],
             ['partner', 'append', 'App\Http\Middleware\Signed'],
             ['api', 'prepend', 'Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful'],
-        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value], $facts));
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value], $facts), 'Application::configure() also turns on event discovery');
         self::assertSame('New_', $facts[3]->data['with']);
     }
 
@@ -656,6 +657,95 @@ final class LaravelPhpExtractorTest extends TestCase
             ['App\Http\Controllers\ThreadsController::store()', 'dispatch', '', ['dynamic' => true]],
             ['App\Http\Controllers\ThreadsController::make()', 'dispatch_sync', 'App\Http\Controllers\ThreadsController', []],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'a queued closure and a browser event are not jobs');
+    }
+
+    public function testReadsListenersAndDispatchedEvents(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Providers;
+
+            use App\Events\OrderShipped;
+            use App\Events\PaymentFailed;
+            use App\Listeners\Audit;
+            use Illuminate\Support\Facades\Event;
+
+            class EventServiceProvider extends \Illuminate\Foundation\Support\Providers\EventServiceProvider
+            {
+                protected $listen = [
+                    OrderShipped::class => [Audit::class, 'App\Listeners\Mailer@send'],
+                    'user.login' => Audit::class,
+                ];
+
+                protected $subscribe = [\App\Subscribers\Users::class];
+
+                public function boot(): void
+                {
+                    Event::listen([OrderShipped::class, PaymentFailed::class], [Audit::class, 'record']);
+                    Event::listen(queueable(function (OrderShipped|PaymentFailed $event) {
+                    }));
+                    Event::listen($this->event, Audit::class);
+                    Event::dispatch(new PaymentFailed());
+                    app('events')->until('orders.paid');
+                    broadcast(OrderShipped::make());
+                }
+            }
+            PHP, 'app/Providers/EventServiceProvider.php');
+
+        $listeners = array_map(static fn(ConfigFact $f): array => [$f->subject, str_starts_with($f->name, 'closure:') ? 'closure' : $f->name, $f->value, $f->data], self::ofType($facts, LaravelFacts::LISTENER));
+        self::assertSame([
+            ['App\Events\OrderShipped', 'App\Listeners\Audit', '', ['source' => '$listen']],
+            ['App\Events\OrderShipped', 'App\Listeners\Mailer', 'send', ['source' => '$listen']],
+            ['user.login', 'App\Listeners\Audit', '', ['source' => '$listen']],
+            ['App\Events\OrderShipped', 'App\Listeners\Audit', 'record', ['source' => 'Event::listen']],
+            ['App\Events\PaymentFailed', 'App\Listeners\Audit', 'record', ['source' => 'Event::listen']],
+            ['App\Events\OrderShipped', 'closure', '', ['source' => 'Event::listen', 'closure' => true, 'queued' => true]],
+            ['App\Events\PaymentFailed', 'closure', '', ['source' => 'Event::listen', 'closure' => true, 'queued' => true]],
+            ['', 'App\Listeners\Audit', '', ['source' => 'Event::listen', 'event_dynamic' => true]],
+        ], $listeners);
+        self::assertSame(['App\Subscribers\Users'], array_map(static fn(ConfigFact $f): string => $f->subject, self::ofType($facts, LaravelFacts::EVENT_SUBSCRIBER)));
+        self::assertSame([
+            ['Event::dispatch', 'App\Events\PaymentFailed', []],
+            ['events->until', 'orders.paid', ['name' => true]],
+            ['broadcast', 'App\Events\OrderShipped', ['factory' => true]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data], self::ofType($facts, LaravelFacts::EVENT)));
+    }
+
+    public function testReadsListenerCandidatesAndDiscoveryPaths(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            use App\Events\OrderShipped;
+
+            return Application::configure(basePath: dirname(__DIR__))
+                ->withEvents(discover: [__DIR__ . '/../app/Domain/Listeners'])
+                ->create();
+
+            abstract class ShipmentListener
+            {
+                public function handleShipped(OrderShipped $event): void
+                {
+                }
+
+                public function __invoke(?OrderShipped $event): void
+                {
+                }
+
+                public function handle(string $name): void
+                {
+                }
+
+                protected function handlePrivate(OrderShipped $event): void
+                {
+                }
+            }
+            PHP, 'bootstrap/app.php');
+
+        self::assertSame([['app/Domain/Listeners', 'path']], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name], self::ofType($facts, LaravelFacts::EVENT_DISCOVERY)));
+        self::assertSame([
+            ['App\Events\OrderShipped', 'ShipmentListener', 'handleShipped', true],
+            ['App\Events\OrderShipped', 'ShipmentListener', '__invoke', true],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->bool('abstract')], self::ofType($facts, LaravelFacts::LISTENER)), 'a public handle*() or __invoke() typed with a class');
     }
 
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void

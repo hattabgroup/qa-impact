@@ -121,4 +121,32 @@ final class LaravelFacts
      * from the PHP index.
      */
     public const string DISPATCH = 'laravel_dispatch';
+
+    /**
+     * A listener of an event: subject the event class or name ('' with data.event_dynamic), name
+     * the listener class or closure ('' with data.dynamic), value its method ('' for `handle()`,
+     * else `__invoke()`). Data: source (`$listen`, `Event::listen`, `subscriber` with data.subscriber,
+     * `discovery` for a method event discovery would register, with data.abstract), closure, queued.
+     */
+    public const string LISTENER = 'laravel_listener';
+
+    /**
+     * An event dispatched: subject the symbol that dispatches it, name the dispatcher (`event`,
+     * `broadcast`, `Event::dispatch`, `events->dispatch` …), value the event class, or its name
+     * with data.name ('' with data.dynamic). Data: factory when a static method of the event class
+     * builds it. `Event::dispatch()` on an event class (its Dispatchable trait) has no fact: the
+     * derivation reads those calls from the PHP index.
+     */
+    public const string EVENT = 'laravel_event';
+
+    /** An event subscriber registered (`$subscribe`, `Event::subscribe()`): subject the class. */
+    public const string EVENT_SUBSCRIBER = 'laravel_event_subscriber';
+
+    /**
+     * Event discovery: name `default` (`Application::configure()`, which discovers app/Listeners),
+     * `provider` (a provider's `shouldDiscoverEvents()` returns true), `path` from
+     * `withEvents(discover: […])` with subject the directory ('' with data.dynamic), or `off`
+     * (`withEvents(discover: false)`).
+     */
+    public const string EVENT_DISCOVERY = 'laravel_event_discovery';
 }

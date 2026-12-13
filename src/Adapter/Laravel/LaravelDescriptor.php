@@ -10,6 +10,7 @@ use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
@@ -19,8 +20,8 @@ use QaImpact\Php\PhpAnalysisFeatures;
 
 /**
  * What the Laravel adapter adds (ADR 0002). Laravel has no areas, and its components are the
- * Composer packages. Stage L3 declares the HTTP entry points, L4 the console and L5 queued jobs;
- * later stages add events (L5), views (L6) and Filament (L7).
+ * Composer packages. Stage L3 declares the HTTP entry points, L4 the console, and L5 queued jobs
+ * and the edges of the container, jobs and events; later stages add views (L6) and Filament (L7).
  */
 final class LaravelDescriptor
 {
@@ -57,6 +58,10 @@ final class LaravelDescriptor
                 new EdgeKind(FacadeDerivation::KIND, EdgeRole::Binding),
                 // Code that dispatches a job (`Job::dispatch()`, `new Job`) → the method the job runs.
                 new EdgeKind(JobDerivation::DISPATCH, EdgeRole::Call),
+                // Code that dispatches an event → event:<class or name>.
+                new EdgeKind(EventDerivation::DISPATCH, EdgeRole::Call),
+                // event:<class or name> → a listener's method, like Magento's observer.
+                new EdgeKind(EventDerivation::LISTENER, EdgeRole::Subscription, comparedAsConfiguration: true),
             ],
             areas: [],
             componentNoun: 'package',
