@@ -1,0 +1,619 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Adapter\Laravel\Extractor;
+
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\NodeVisitorAbstract;
+use QaImpact\Adapter\Laravel\LaravelFacts;
+use QaImpact\Index\Extraction\ConfigFact;
+use QaImpact\Php\Ast\PhpAst;
+use QaImpact\Php\Ast\ScopeTracker;
+
+/**
+ * Routes, resources and the files of routes a PHP file declares through the `Route` facade (or
+ * `$router` in a route file), with the attributes of the groups around them; `withRouting()` of
+ * bootstrap/app.php; `loadRoutesFrom()` of a provider; `require` in a route file. See LaravelFacts.
+ *
+ * Runs after a ScopeTracker in the same traversal.
+ *
+ * @internal
+ */
+final class RouteCollector extends NodeVisitorAbstract
+{
+    private const array ANY = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+
+    private const array VERBS = [
+        'get' => ['GET', 'HEAD'],
+        'post' => ['POST'],
+        'put' => ['PUT'],
+        'patch' => ['PATCH'],
+        'delete' => ['DELETE'],
+        'options' => ['OPTIONS'],
+        'any' => self::ANY,
+        'match' => [],
+        'view' => ['GET', 'HEAD'],
+        'redirect' => self::ANY,
+        'permanentredirect' => self::ANY,
+        'fallback' => ['GET', 'HEAD'],
+    ];
+
+    /** Registrations of one resource, by the lower-case method; and of several, to the one they repeat. */
+    private const array RESOURCES = ['resource' => 'resource', 'apiresource' => 'apiResource', 'singleton' => 'singleton', 'apisingleton' => 'apiSingleton'];
+    private const array RESOURCE_LISTS = ['resources' => 'resource', 'apiresources' => 'apiResource', 'singletons' => 'singleton', 'apisingletons' => 'apiSingleton'];
+
+    /** Router methods that register no route. Any other unknown method is recorded as a macro. */
+    private const array ROUTER_API = [
+        'bind', 'model', 'pattern', 'patterns', 'macro', 'mixin', 'hasmacro', 'flushmacros', 'current', 'currentroutename',
+        'currentroutenamed', 'currentrouteaction', 'currentrouteuses', 'is', 'has', 'getroutes', 'getcurrentroute',
+        'getcurrentrequest', 'input', 'substitutebindings', 'substituteimplicitbindings', 'getmiddleware',
+        'getmiddlewaregroups', 'hasmiddlewaregroup', 'flushmiddlewaregroups', 'removemiddlewarefromgroup', 'dispatch',
+        'dispatchtoroute', 'respondwithroute', 'toresponse', 'setroutes', 'setcompiledroutes', 'resourceparameters',
+        'resourceverbs', 'singularresourceparameters', 'uses', 'gatherroutemiddleware', 'resolvemiddleware',
+        'getlastgroupprefix', 'hasgroupstack', 'getgroupstack', 'mergewithlastgroup', 'getpatterns', 'matched', 'before',
+        'after', 'middlewarepriority', 'getfacaderoot', 'swap', 'shouldreceive', 'spy', 'partialmock', 'fake',
+    ];
+
+    /** @var list<ConfigFact> */
+    private array $facts = [];
+
+    /** @var list<array{ConfigFact, bool}> `require`d files, and whether inside a group: kept if the file declares routes */
+    private array $requires = [];
+
+    /** Whether the file declares routes, groups or files of routes. */
+    private bool $routed = false;
+
+    /** @var array<int, RouteContext> closures of route groups (object id) → their context */
+    private array $groups = [];
+
+    /** @var list<array{RouteContext, bool}> the context of each closure being visited, and whether it is a group's */
+    private array $stack = [];
+
+    /** @var array<int, true> calls already read as part of a chain (object id) */
+    private array $consumed = [];
+
+    public function __construct(private readonly string $path, private readonly ScopeTracker $scope) {}
+
+    /**
+     * @return list<ConfigFact>
+     */
+    public function facts(): array
+    {
+        $facts = $this->facts;
+        foreach ($this->requires as [$fact, $inGroup]) {
+            if ($this->routed || $inGroup) {
+                $facts[] = $fact;
+            }
+        }
+
+        return $facts;
+    }
+
+    public function enterNode(Node $node): null
+    {
+        if ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction) {
+            // A closure inherits the context it runs in: Laravel's group stack is a runtime stack.
+            $group = $this->groups[spl_object_id($node)] ?? null;
+            $this->stack[] = [$group ?? $this->context(), null !== $group || $this->inGroup()];
+        } elseif ($node instanceof Expr\Include_) {
+            $this->requireFile($node);
+        } elseif (($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall)
+            && !isset($this->consumed[spl_object_id($node)])) {
+            $steps = $this->chain($node);
+            if (null !== $steps) {
+                $this->route($steps);
+            } elseif ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier) {
+                match ($node->name->toLowerString()) {
+                    'withrouting' => $this->withRouting($node),
+                    'loadroutesfrom' => $node->var instanceof Expr\Variable && 'this' === $node->var->name ? $this->loadRoutesFrom($node) : null,
+                    default => null,
+                };
+            }
+        }
+
+        return null;
+    }
+
+    public function leaveNode(Node $node): null
+    {
+        if ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction) {
+            array_pop($this->stack);
+        }
+
+        return null;
+    }
+
+    private function context(): RouteContext
+    {
+        return [] === $this->stack ? new RouteContext() : $this->stack[\count($this->stack) - 1][0];
+    }
+
+    private function inGroup(): bool
+    {
+        return [] !== $this->stack && $this->stack[\count($this->stack) - 1][1];
+    }
+
+    /**
+     * The calls of a chain that starts at `Route::` (or `$router->`), innermost first; null for any
+     * other call.
+     *
+     * @return ?list<array{string, array<Node\Arg>, int}> method, arguments, line of the method name
+     */
+    private function chain(Expr $call): ?array
+    {
+        $steps = [];
+        $calls = [];
+        while (true) {
+            if (!($call instanceof Expr\MethodCall || $call instanceof Expr\NullsafeMethodCall || $call instanceof Expr\StaticCall) || !$call->name instanceof Node\Identifier) {
+                return null;
+            }
+            $steps[] = [$call->name->toString(), $call->getArgs(), $call->name->getStartLine()];
+            $calls[] = $call;
+            if ($call instanceof Expr\StaticCall) {
+                if (!$call->class instanceof Node\Name || !\in_array(strtolower($call->class->toString()), ['route', 'illuminate\support\facades\route'], true)) {
+                    return null;
+                }
+                break;
+            }
+            if ($call->var instanceof Expr\Variable && 'router' === $call->var->name) {
+                break;
+            }
+            $call = $call->var;
+        }
+        foreach ($calls as $consumed) {
+            $this->consumed[spl_object_id($consumed)] = true;
+        }
+
+        return array_reverse($steps);
+    }
+
+    /**
+     * @param list<array{string, array<Node\Arg>, int}> $steps
+     */
+    private function route(array $steps): void
+    {
+        $context = $this->context();
+        foreach ($steps as $i => [$method, $args, $line]) {
+            $lower = strtolower($method);
+            $rest = \array_slice($steps, $i + 1);
+            if (isset(self::VERBS[$lower])) {
+                $this->verb($lower, $args, $line, $context, $rest);
+
+                return;
+            }
+            if (isset(self::RESOURCES[$lower])) {
+                $this->resource(self::RESOURCES[$lower], Values::string(Values::arg($args, 0, 'name')?->value), Values::arg($args, 1, 'controller')?->value, Values::arg($args, 2, 'options')?->value, $line, $context, $rest);
+
+                return;
+            }
+            if (isset(self::RESOURCE_LISTS[$lower])) {
+                $this->resources(self::RESOURCE_LISTS[$lower], $args, $line, $context);
+
+                return;
+            }
+            if ('group' === $lower) {
+                $this->group($args, $line, $context);
+
+                return;
+            }
+            if ($this->routerMiddleware($lower, $args, $line)) {
+                return;
+            }
+            $next = $context->apply($lower, $args);
+            if (null !== $next) {
+                $context = $next;
+                continue;
+            }
+            if (!\in_array($lower, self::ROUTER_API, true)) {
+                $this->routed = true;
+                $this->facts[] = new ConfigFact(LaravelFacts::ROUTE_MACRO, '*', $method, '', '', $this->classData(), $line);
+            }
+
+            return;
+        }
+    }
+
+    /**
+     * @param array<Node\Arg>                             $args
+     * @param list<array{string, array<Node\Arg>, int}> $rest the calls chained on the route
+     */
+    private function verb(string $verb, array $args, int $line, RouteContext $context, array $rest): void
+    {
+        $methods = self::VERBS[$verb];
+        $offset = 0;
+        $flags = [];
+        if ('match' === $verb) {
+            $offset = 1;
+            $methodsArg = Values::arg($args, 0, 'methods');
+            $methods = null === $methodsArg ? [] : Values::strings([$methodsArg]) ?? [];
+            $methods = array_values(array_unique(array_map('strtoupper', $methods)));
+            if (\in_array('GET', $methods, true) && !\in_array('HEAD', $methods, true)) {
+                $methods[] = 'HEAD';
+            }
+            if ([] === $methods) {
+                $flags['methods_dynamic'] = true;
+            }
+        }
+        $uri = 'fallback' === $verb ? '{fallback}' : Values::string(Values::arg($args, $offset, 'uri')?->value);
+        [$action, $name, $middleware, $middlewareDynamic] = match ($verb) {
+            'view' => [['type' => 'view', 'view' => Values::string(Values::arg($args, 1, 'view')?->value) ?? ''], '', [], false],
+            'redirect', 'permanentredirect' => [['type' => 'redirect', 'to' => Values::string(Values::arg($args, 1, 'destination')?->value) ?? ''], '', [], false],
+            default => $this->action(Values::arg($args, 'fallback' === $verb ? 0 : $offset + 1, 'action')?->value, $context),
+        };
+        if (null === $uri) {
+            $context = $context->with(uriDynamic: true);
+        }
+        $context = $context->withName($name)->withMiddleware($middleware, $middlewareDynamic);
+        foreach ($rest as [$modifier, $modifierArgs]) {
+            $context = match (strtolower($modifier)) {
+                'name' => $context->withName(Values::string($modifierArgs[0]->value ?? null)),
+                'middleware' => $context->withMiddleware(...Values::middleware($modifierArgs)),
+                'withoutmiddleware' => $context->withoutMiddleware(...Values::middleware($modifierArgs)),
+                'domain' => $context->apply('domain', $modifierArgs) ?? $context,
+                'can' => $this->can($context, $modifierArgs),
+                default => $context,
+            };
+        }
+        $this->routed = true;
+        $this->facts[] = new ConfigFact(LaravelFacts::ROUTE, '*', 'permanentredirect' === $verb ? 'permanentRedirect' : $verb, $context->name, $context->uriDynamic ? '' : RouteContext::joinUri($context->prefix, $uri ?? ''), [
+            'methods' => $methods,
+            'action' => $action,
+            'middleware' => $context->middleware,
+            'without_middleware' => $context->withoutMiddleware,
+            'domain' => $context->domain,
+            ...$flags,
+            ...$context->flags(),
+            ...$this->classData(),
+        ], $line);
+    }
+
+    /**
+     * The action of a route, and the name and middleware an action array (`['uses' => …, 'as' => …]`) adds.
+     *
+     * @return array{array<string, string>, string, list<string>, bool}
+     */
+    private function action(?Node $expr, RouteContext $context): array
+    {
+        if ($expr instanceof Expr\Closure || $expr instanceof Expr\ArrowFunction) {
+            $symbol = PhpAst::closureName($expr);
+
+            return [null === $symbol ? ['type' => 'unresolved'] : ['type' => 'closure', 'symbol' => (string) $symbol], '', [], false];
+        }
+        if ($expr instanceof Expr\Array_) {
+            return $this->arrayAction($expr, $context);
+        }
+        if ($expr instanceof Expr\ClassConstFetch) {
+            $invokable = Values::className($expr);
+
+            return [null === $invokable ? ['type' => 'unresolved'] : ['type' => 'invokable', 'class' => $invokable], '', [], false];
+        }
+        $string = Values::string($expr);
+        if (null === $string || '' === $string) {
+            return [['type' => 'unresolved'], '', [], false];
+        }
+        if (str_contains($string, '@')) {
+            [$controller, $method] = explode('@', $string, 2);
+            $controller = $this->qualify($controller, $context);
+
+            return [null === $controller ? ['type' => 'unresolved'] : ['type' => 'controller', 'class' => $controller, 'method' => $method], '', [], false];
+        }
+        if (null !== $context->controller) {
+            return [['type' => 'controller', 'class' => $context->controller, 'method' => $string], '', [], false];
+        }
+        $invokable = $this->qualify($string, $context);
+
+        return [null === $invokable ? ['type' => 'unresolved'] : ['type' => 'invokable', 'class' => $invokable], '', [], false];
+    }
+
+    /**
+     * `[C::class, 'method']`, `[C::class]`, or `['uses' => …, 'as' => …, 'middleware' => …]`.
+     *
+     * @return array{array<string, string>, string, list<string>, bool}
+     */
+    private function arrayAction(Expr\Array_ $array, RouteContext $context): array
+    {
+        $items = $array->items;
+        if (\count($items) <= 2 && [] !== $items && null === $items[0]->key && (!isset($items[1]) || null === $items[1]->key)) {
+            $class = Values::className($items[0]->value);
+            $method = isset($items[1]) ? Values::string($items[1]->value) : '__invoke';
+            if ($items[0]->value instanceof Expr\Closure || $items[0]->value instanceof Expr\ArrowFunction) {
+                return $this->action($items[0]->value, $context);
+            }
+            if (null === $class || null === $method) {
+                return [['type' => 'unresolved'], '', [], false];
+            }
+
+            return [isset($items[1]) ? ['type' => 'controller', 'class' => $class, 'method' => $method] : ['type' => 'invokable', 'class' => $class], '', [], false];
+        }
+        $action = ['type' => 'unresolved'];
+        $name = '';
+        $middleware = [];
+        $dynamic = false;
+        foreach ($items as $item) {
+            $key = null === $item->key ? null : Values::string($item->key);
+            if ('uses' === $key || (null === $item->key && ($item->value instanceof Expr\Closure || $item->value instanceof Expr\ArrowFunction))) {
+                [$action] = $this->action($item->value, $context);
+            } elseif ('as' === $key) {
+                $name = Values::string($item->value) ?? '';
+            } elseif ('middleware' === $key) {
+                [$middleware, $dynamic] = Values::middleware([new Node\Arg($item->value)]);
+            }
+        }
+
+        return [$action, $name, $middleware, $dynamic];
+    }
+
+    /** A controller of a string action, with the group's namespace (before Laravel 8); null when that namespace is not known. */
+    private function qualify(string $class, RouteContext $context): ?string
+    {
+        if (str_starts_with($class, '\\') || null === $context->namespace || '' === $context->namespace) {
+            return ltrim($class, '\\');
+        }
+
+        return '?' === $context->namespace ? null : $context->namespace . '\\' . $class;
+    }
+
+    /**
+     * `->can('update', 'post')`: the `can:update,post` middleware.
+     *
+     * @param array<Node\Arg> $args
+     */
+    private function can(RouteContext $context, array $args): RouteContext
+    {
+        $params = [];
+        foreach ($args as $arg) {
+            $param = Values::string($arg->value);
+            if (null === $param) {
+                return $context->with(middlewareDynamic: true);
+            }
+            $params[] = $param;
+        }
+
+        return $context->withMiddleware([] === $params ? [] : ['can:' . implode(',', $params)]);
+    }
+
+    /**
+     * @param list<array{string, array<Node\Arg>, int}> $rest
+     */
+    private function resource(string $kind, ?string $name, ?Node $controller, ?Node $options, int $line, RouteContext $context, array $rest): void
+    {
+        $settings = [];
+        if ($options instanceof Expr\Array_) {
+            foreach ($options->items as $item) {
+                $key = Values::string($item->key);
+                if (\in_array($key, ['middleware', 'excluded_middleware', 'without_middleware'], true)) {
+                    $context = 'middleware' === $key ? $context->withMiddleware(...Values::middleware([new Node\Arg($item->value)])) : $context->withoutMiddleware(...Values::middleware([new Node\Arg($item->value)]));
+                } elseif (null !== $key) {
+                    $settings = $this->resourceOption($settings, $key, [new Node\Arg($item->value)]);
+                }
+            }
+        }
+        foreach ($rest as [$modifier, $args]) {
+            $lower = strtolower($modifier);
+            if ('middleware' === $lower) {
+                $context = $context->withMiddleware(...Values::middleware($args));
+            } elseif ('withoutmiddleware' === $lower) {
+                $context = $context->withoutMiddleware(...Values::middleware($args));
+            } elseif ('name' === $lower) {
+                $method = Values::string($args[0]->value ?? null);
+                $routeName = Values::string($args[1]->value ?? null);
+                null === $method || null === $routeName ? $context = $context->with(nameDynamic: true) : $settings['names'] = [...\is_array($settings['names'] ?? null) ? $settings['names'] : [], $method => $routeName];
+            } elseif ('parameter' === $lower) {
+                $previous = Values::string($args[0]->value ?? null);
+                $parameter = Values::string($args[1]->value ?? null);
+                if (null !== $previous && null !== $parameter) {
+                    $settings['parameters'] = [...\is_array($settings['parameters'] ?? null) ? $settings['parameters'] : [], $previous => $parameter];
+                }
+            } else {
+                $settings = $this->resourceOption($settings, $lower, $args);
+            }
+        }
+        $this->resourceFact($kind, $name, Values::className($controller), $settings, $line, $context);
+    }
+
+    /**
+     * @param array<Node\Arg> $args
+     */
+    private function resources(string $kind, array $args, int $line, RouteContext $context): void
+    {
+        $list = Values::arg($args, 0, 'resources')?->value;
+        $options = Values::arg($args, 1, 'options')?->value;
+        if (!$list instanceof Expr\Array_) {
+            $this->resourceFact($kind, null, null, [], $line, $context);
+
+            return;
+        }
+        foreach ($list->items as $item) {
+            $this->resource($kind, Values::string($item->key), $item->value, $options, $line, $context, []);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     * @param array<Node\Arg>       $args
+     *
+     * @return array<string, mixed>
+     */
+    private function resourceOption(array $settings, string $option, array $args): array
+    {
+        $first = $args[0]->value ?? null;
+        switch (strtolower($option)) {
+            case 'only':
+            case 'except':
+                $settings[strtolower($option)] = Values::strings($args) ?? ['?'];
+                break;
+            case 'names':
+            case 'parameters':
+                $settings[$option] = Values::stringMap($first) ?? Values::string($first) ?? '?';
+                break;
+            case 'shallow':
+            case 'creatable':
+            case 'destroyable':
+                $settings[$option] = null === $first ? true : (Values::bool($first) ?? true);
+                break;
+            case 'scoped':
+                $settings['scoped'] = Values::stringMap($first) ?? [];
+                break;
+        }
+
+        return $settings;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function resourceFact(string $kind, ?string $name, ?string $controller, array $options, int $line, RouteContext $context): void
+    {
+        if (null === $name) {
+            $context = $context->with(nameDynamic: true, uriDynamic: true);
+        }
+        $data = [...$context->data(), 'options' => $options, ...$this->classData()];
+        if (null === $controller) {
+            $data['action_dynamic'] = true;
+        }
+        $this->routed = true;
+        $this->facts[] = new ConfigFact(LaravelFacts::RESOURCE, '*', $kind, $name ?? '', $controller ?? '', $data, $line);
+    }
+
+    /**
+     * `Route::group([attributes], routes)` or `Route::prefix(…)->group(routes)`: routes are a
+     * closure (visited with the group's context) or a file.
+     *
+     * @param array<Node\Arg> $args
+     */
+    private function group(array $args, int $line, RouteContext $context): void
+    {
+        $this->routed = true;
+        $routes = Values::arg($args, 0, 'attributes')?->value;
+        if (isset($args[1]) || $routes instanceof Expr\Array_) {
+            if ($routes instanceof Expr\Array_) {
+                $context = $context->applyArray($routes);
+            }
+            $routes = Values::arg($args, 1, 'routes')?->value;
+        }
+        if ($routes instanceof Expr\Closure || $routes instanceof Expr\ArrowFunction) {
+            $this->groups[spl_object_id($routes)] = $context;
+        } elseif (null !== $routes) {
+            $this->routeFile($routes, '', 'group', $line, $context);
+        }
+    }
+
+    /**
+     * `Route::aliasMiddleware()`, `middlewareGroup()`, `pushMiddlewareToGroup()`,
+     * `prependMiddlewareToGroup()`, as a package's provider calls them.
+     *
+     * @param array<Node\Arg> $args
+     */
+    private function routerMiddleware(string $method, array $args, int $line): bool
+    {
+        $operation = ['middlewaregroup' => 'set', 'pushmiddlewaretogroup' => 'append', 'prependmiddlewaretogroup' => 'prepend'][$method] ?? null;
+        if ('aliasmiddleware' === $method) {
+            $alias = Values::string($args[0]->value ?? null);
+            $class = Values::className($args[1]->value ?? null);
+            if (null !== $alias && null !== $class) {
+                $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE_ALIAS, '*', $alias, '', $class, ['source' => 'router'], $line);
+            }
+
+            return true;
+        }
+        if (null === $operation) {
+            return false;
+        }
+        $group = Values::string($args[0]->value ?? null);
+        if (null === $group) {
+            return true;
+        }
+        [$middleware] = Values::middleware(\array_slice($args, 1));
+        foreach ($middleware as $index => $entry) {
+            $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', $group, $operation, $entry, ['index' => $index, 'source' => 'router'], $line);
+        }
+
+        return true;
+    }
+
+    /**
+     * bootstrap/app.php (Laravel 11+): `withRouting(web: …, api: …, commands: …, channels: …,
+     * pages: …, health: '/up', apiPrefix: 'api')`. The `using` and `then` closures are read as any
+     * other code.
+     */
+    private function withRouting(Expr\MethodCall $call): void
+    {
+        $args = $call->getArgs();
+        $root = $this->context();
+        $apiPrefixArg = Values::arg($args, 7, 'apiPrefix');
+        $apiPrefix = null === $apiPrefixArg ? 'api' : Values::string($apiPrefixArg->value);
+        $loaders = [
+            'web' => [1, $root->withMiddleware(['web'])],
+            'api' => [2, $root->withMiddleware(['api'])->withPrefix($apiPrefix)],
+            'commands' => [3, $root],
+            'channels' => [4, $root],
+            'pages' => [5, $root],
+        ];
+        foreach ($loaders as $key => [$position, $context]) {
+            $arg = Values::arg($args, $position, $key);
+            if (null === $arg) {
+                continue;
+            }
+            $files = $arg->value instanceof Expr\Array_ ? array_map(static fn(Node\ArrayItem $item): Expr => $item->value, $arg->value->items) : [$arg->value];
+            foreach ($files as $file) {
+                $this->routeFile($file, $key, 'with_routing', $file->getStartLine(), $context);
+            }
+        }
+        $health = Values::arg($args, 6, 'health');
+        if (null !== $health) {
+            $uri = Values::string($health->value);
+            $context = null === $uri ? $root->with(uriDynamic: true) : $root;
+            $this->facts[] = new ConfigFact(LaravelFacts::ROUTE, '*', 'health', '', null === $uri ? '' : RouteContext::joinUri('', $uri), [
+                'methods' => ['GET', 'HEAD'],
+                'action' => ['type' => 'health'],
+                'middleware' => $context->middleware,
+                'without_middleware' => [],
+                'domain' => null,
+                ...$context->flags(),
+            ], $health->getStartLine());
+        }
+        $this->routed = true;
+    }
+
+    private function loadRoutesFrom(Expr\MethodCall $call): void
+    {
+        $path = $call->getArgs()[0]->value ?? null;
+        if (null !== $path) {
+            $this->routed = true;
+            $this->routeFile($path, '', 'load_routes_from', $call->getStartLine(), $this->context());
+        }
+    }
+
+    private function requireFile(Expr\Include_ $include): void
+    {
+        $path = Values::path($include->expr, $this->path);
+        $this->requires[] = [$this->fileFact($path, '', 'require', $include->getStartLine(), $this->context()), $this->inGroup()];
+    }
+
+    private function routeFile(Node $expr, string $key, string $via, int $line, RouteContext $context): void
+    {
+        $this->facts[] = $this->fileFact(Values::path($expr, $this->path), $key, $via, $line, $context);
+    }
+
+    private function fileFact(?string $path, string $key, string $via, int $line, RouteContext $context): ConfigFact
+    {
+        $data = [...$context->data(), ...$this->classData()];
+        if (null === $path) {
+            $data['path_dynamic'] = true;
+        }
+
+        return new ConfigFact(LaravelFacts::ROUTE_FILE, '*', $path ?? '', $key, $via, $data, $line);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function classData(): array
+    {
+        $class = $this->scope->className();
+
+        return null === $class ? [] : ['class' => $class];
+    }
+}
