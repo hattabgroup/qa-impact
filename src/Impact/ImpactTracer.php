@@ -33,7 +33,8 @@ use QaImpact\Php\SymbolId;
  * A non-virtual call (`parent::m()`, `self::m()`, `T::m()`; not `static::m()`) runs exactly the
  * method it names, so it never reaches C's override through a lifted T::m. Without this rule, a
  * change in one block's `_construct()` reaches every block whose `_construct()` calls
- * `parent::_construct()`.
+ * `parent::_construct()`. A static call of a method T doesn't declare is forwarded by T's
+ * `__callStatic` to an object (a Laravel facade), so it is followed like any call.
  *
  * A lifted state remembers the class C it was lifted from. A `$this->m()` call inside T (a call
  * edge within one class) reaches C's code only when the object is a C, so it is followed as C::x
@@ -108,7 +109,7 @@ final class ImpactTracer
             $hops = array_values(array_filter(
                 $graph->predecessors($state['node']),
                 // A view creates exactly its object's class, as a page does: never through a lifted method.
-                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !\in_array($h->kind, $creates, true) && !self::isNonVirtualCall($h))),
+                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !\in_array($h->kind, $creates, true) && !self::isNonVirtualCall($h, $graph))),
             ));
             if ([] === $hops) {
                 continue;
@@ -212,9 +213,9 @@ final class ImpactTracer
             && strtolower(self::classOf($hop->from->display)) === strtolower(self::classOf($hop->to->display));
     }
 
-    private static function isNonVirtualCall(Hop $hop): bool
+    private static function isNonVirtualCall(Hop $hop, ImpactGraph $graph): bool
     {
-        return 'static_call' === $hop->kind && 'late static binding' !== $hop->via;
+        return 'static_call' === $hop->kind && 'late static binding' !== $hop->via && $graph->declares($hop->to->key);
     }
 
     /**

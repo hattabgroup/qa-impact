@@ -10,6 +10,7 @@ use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\SelectorSyntax;
@@ -48,6 +49,9 @@ final class LaravelDescriptor
                 // An abstract type → the class the container binds to it (`bind`, `singleton`, `scoped`,
                 // contextual, `$bindings`, `#[Bind]`), like Magento's di_preference.
                 new EdgeKind(BindingDerivation::KIND, EdgeRole::Binding, comparedAsConfiguration: true),
+                // A facade → the class it stands for (its accessor, or a real-time facade's class): a call
+                // `Facade::m()` runs that class's m(). Not compared: a changed accessor is a change in the facade's file.
+                new EdgeKind(FacadeDerivation::KIND, EdgeRole::Binding),
             ],
             areas: [],
             componentNoun: 'package',

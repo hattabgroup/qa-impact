@@ -95,7 +95,7 @@ final class LaravelFacts
     public const string SCHEDULE = 'laravel_schedule';
 
     /**
-     * A container binding: subject the abstract type, name the lifetime (`bind`, `singleton`,
+     * A container binding: subject the abstract type (or a string alias, with data.alias), name the lifetime (`bind`, `singleton`,
      * `scoped`) or `contextual`, value the concrete class ('' when it can't be read, e.g. a closure
      * that builds its object from computed values). Data: source (`property` for a provider's
      * `$bindings`/`$singletons`, `attribute` for `#[Bind]`/`#[BindWhen]`; none for a call), when (a
@@ -103,4 +103,12 @@ final class LaravelFacts
      * (`#[BindWhen]`).
      */
     public const string BINDING = 'laravel_binding';
+
+    /**
+     * A facade class (one that declares `getFacadeAccessor()`): subject the class, name its direct
+     * parent, value the accessor (a class, or a container alias with data.alias; '' with
+     * data.dynamic when it can't be read). Real-time facades (`Facades\App\X`) have no fact: the
+     * derivation finds them among the calls.
+     */
+    public const string FACADE = 'laravel_facade';
 }

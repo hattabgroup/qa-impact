@@ -545,16 +545,76 @@ final class LaravelPhpExtractorTest extends TestCase
         self::assertSame([
             ['App\Contracts\Gateway', 'bind', 'App\Services\StripeGateway', ['source' => 'property']],
             ['App\Contracts\Clock', 'singleton', 'App\Support\SystemClock', ['source' => 'property']],
+            ['cache.alias', 'singleton', 'App\Support\Cache', ['source' => 'property', 'alias' => true]],
             ['App\Contracts\Mailer', 'singleton', 'App\Services\SmtpMailer', []],
             ['App\Contracts\Reports', 'bind', 'App\Services\PdfReports', []],
             ['App\Contracts\Tenant', 'scoped', 'App\Support\CurrentTenant', []],
             ['App\Contracts\Search', 'bind', '', []],
             ['App\Contracts\Queue', 'bind', 'App\Support\SyncQueue', []],
+            ['reports', 'bind', 'App\Services\PdfReports', ['alias' => true]],
             ['App\Contracts\Filesystem', 'contextual', 'App\Support\LocalDisk', ['when' => ['App\Http\Controllers\PhotoController', 'App\Jobs\Resize']]],
             ['App\Providers\Payments', 'singleton', 'App\Payments\Live', ['source' => 'attribute', 'environments' => ['production']]],
             ['App\Providers\Payments', 'singleton', 'App\Payments\Fake', ['source' => 'attribute', 'environments' => ['*']]],
             ['App\Providers\Payments', 'singleton', 'App\Payments\Beta', ['source' => 'attribute', 'condition' => true]],
-        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'string aliases, a class bound to itself, primitives and other variables are not read');
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'a class bound to itself, primitives and other variables are not read; string aliases are marked');
+    }
+
+    public function testReadsFacadeAccessors(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Facades;
+
+            use App\Services\Gateway;
+            use Illuminate\Support\Facades\Facade;
+
+            class Payment extends Facade
+            {
+                protected static function getFacadeAccessor(): string
+                {
+                    return Gateway::class;
+                }
+            }
+
+            class Pdf extends BaseFacade
+            {
+                protected static function getFacadeAccessor()
+                {
+                    return 'pdf';
+                }
+            }
+
+            class Named extends Facade
+            {
+                protected static function getFacadeAccessor()
+                {
+                    return '\App\Services\Named';
+                }
+            }
+
+            class Computed extends Facade
+            {
+                protected static function getFacadeAccessor()
+                {
+                    return config('facades.computed');
+                }
+            }
+
+            class NotAFacade
+            {
+                protected static function getFacadeAccessor()
+                {
+                    return 'x';
+                }
+            }
+            PHP, 'app/Facades/Payment.php'), LaravelFacts::FACADE);
+
+        self::assertSame([
+            ['App\Facades\Payment', 'Illuminate\Support\Facades\Facade', 'App\Services\Gateway', []],
+            ['App\Facades\Pdf', 'App\Facades\BaseFacade', 'pdf', ['alias' => true]],
+            ['App\Facades\Named', 'Illuminate\Support\Facades\Facade', 'App\Services\Named', []],
+            ['App\Facades\Computed', 'Illuminate\Support\Facades\Facade', '', ['dynamic' => true]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'a class that extends nothing is not a facade');
     }
 
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
