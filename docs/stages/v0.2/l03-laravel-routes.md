@@ -1,6 +1,6 @@
 # Stage L3: Laravel core, detection and routes
 
-**Status:** Not started  
+**Status:** In progress (L3.1 done)  
 [← L2](l02-php-layer.md) · [Plan overview](README.md) · [L4 →](l04-console.md)
 
 **Objective.** The Laravel adapter exists, is detected, and turns routes into entry points: each route reaches its action and its middleware, so a change in either lists the route.
@@ -9,7 +9,7 @@
 
 | ID | Task |
 |---|---|
-| L3.1 | `src/Adapter/Laravel/`: `LaravelAdapter`, `LaravelDescriptor`, `LaravelFiles`, and `LaravelVersion` from `composer.lock`. Supported versions per D22. |
+| L3.1 | **Done.** `src/Adapter/Laravel/`: `LaravelAdapter` (id `laravel`; detected when the root `composer.json` requires `laravel/framework`; not in `AdapterRegistry` until L3.4, when it has entry points), `LaravelDescriptor` (entry point kinds `route` and `route_group`, component noun `package`, `PhpAnalysisFeatures` closures + container, so the extractor id is `php@3+closures+container`), `LaravelFiles` (indexes `.json`/`.lock`; excludes `storage/`, `bootstrap/cache/`, `node_modules/`, built assets and vendor tests; `.blade.php` is not PHP), `LaravelVersion` (the `laravel/framework` version from `composer.lock`, else the highest major of the constraint; support per D22: 12–13 full, 11 works, ≤10 best effort) and `Extractor/ComposerExtractor` (`laravel-composer@1`: package, require and autoload facts from the root `composer.json` and `composer.lock`). A component pattern is used between `/` delimiters, so Laravel's writes `\/`. Tests: `LaravelAdapterTest` on the `LaravelSkeleton` modern (12) and classic (10) skeletons in `tests/Support/`. |
 | L3.2 | Extractors: `ComposerExtractor`; `LaravelPhpExtractor` with visitors for routes, `bootstrap/app.php` (`withRouting`, `withMiddleware`, `withEvents`, `withSchedule`), the Kernels and providers of the ≤10 structure, and class facts. |
 | L3.3 | `RouteDerivation` and `MiddlewareResolver`, with the framework's default middleware groups per major in `Data/FrameworkDefaults.php`. Covers groups, prefixes, names, middleware, domains, `controller()`, `resource`/`apiResource`/`singleton`, `view`, `redirect`, `fallback`, `require`d route files, `[C::class, 'm']`, invokable classes, `'C@m'`, closures, and the controller attributes `#[Middleware]` and `#[Authorize]`. FormRequest `rules`/`authorize` and route-model binding become edges. |
 | L3.4 | Entry points: `route` (`ep:route:<METHOD>:<uri>`; targets the action and each route middleware's `handle()`; the definition goes in `via`, so a middleware-only change makes the route `changed`) and `route_group` (`ep:route_group:global\|web\|api`, D18). |
