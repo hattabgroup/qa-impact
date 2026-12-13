@@ -12,7 +12,8 @@ use QaImpact\Tests\Support\TempDirectory;
 use Symfony\Component\Process\Process;
 
 /**
- * `laravel:routes`, alone and with --compare against a route:list baseline (v0.2 stage L3.6).
+ * `laravel:routes`, alone and with --compare against a route:list baseline (v0.2 stage L3.6), and
+ * `laravel:bindings` (L5.7).
  */
 #[RequiresPhpExtension('pdo_sqlite')]
 final class LaravelCommandsTest extends TestCase
@@ -49,6 +50,44 @@ final class LaravelCommandsTest extends TestCase
                     public function show(string $user) {}
 
                     public function secret() {}
+                }
+
+                PHP)
+            ->write('app/Providers/AppServiceProvider.php', <<<'PHP'
+                <?php
+
+                namespace App\Providers;
+
+                use App\Contracts\Payments;
+                use App\Contracts\Reports;
+                use App\Services\StripePayments;
+                use Illuminate\Support\ServiceProvider;
+
+                class AppServiceProvider extends ServiceProvider
+                {
+                    public function register(): void
+                    {
+                        $this->app->singleton(Payments::class, StripePayments::class);
+                        $this->app->bind(Reports::class, fn () => $this->reports());
+                    }
+                }
+
+                PHP)
+            ->write('app/Contracts/Payments.php', "<?php\n\nnamespace App\\Contracts;\n\ninterface Payments\n{\n}\n")
+            ->write('app/Services/StripePayments.php', "<?php\n\nnamespace App\\Services;\n\nclass StripePayments implements \\App\\Contracts\\Payments\n{\n}\n")
+            ->write('app/Facades/Payment.php', <<<'PHP'
+                <?php
+
+                namespace App\Facades;
+
+                use Illuminate\Support\Facades\Facade;
+
+                class Payment extends Facade
+                {
+                    protected static function getFacadeAccessor(): string
+                    {
+                        return \App\Contracts\Payments::class;
+                    }
                 }
 
                 PHP);
@@ -108,6 +147,43 @@ final class LaravelCommandsTest extends TestCase
         self::assertSame([6, 3, 5], [$json['baseline_routes'], $json['matched'], $json['derived_routes']]);
         self::assertSame([true, true, false], array_column($json['missed'], 'outside_project'));
         self::assertSame([['field' => 'name', 'baseline' => 'home', 'derived' => null]], array_map(static fn(array $d): array => array_diff_key($d, ['route' => true]), $json['differences']));
+    }
+
+    public function testListsTheBindingsAndFacades(): void
+    {
+        $output = $this->cli(['laravel:bindings', ...self::$common])->getOutput();
+
+        self::assertMatchesRegularExpression('/^1 binding\(s\) at HEAD \([0-9a-f]{7}\)$/m', $output);
+        self::assertStringContainsString(<<<'TEXT'
+              App\Contracts\Payments → App\Services\StripePayments  (singleton)  app/Providers/AppServiceProvider.php:14
+            1 facade(s):
+              App\Facades\Payment → App\Contracts\Payments  (accessor)  app/Facades/Payment.php:9
+            1 issue(s):
+              container_binding_unresolved  The class bound to App\Contracts\Reports at app/Providers/AppServiceProvider.php:15 is built by code
+            TEXT, $output);
+
+        $json = json_decode($this->cli(['laravel:bindings', '--format=json', ...self::$common])->getOutput(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame([['App\Contracts\Payments', 'App\Services\StripePayments', 'singleton']], array_map(static fn(array $b): array => [$b['abstract'], $b['concrete'], $b['via']], $json['bindings']));
+        self::assertSame(['App\Facades\Payment'], array_column($json['facades'], 'facade'));
+        self::assertSame(['container_binding_unresolved'], array_column($json['issues'], 'code'));
+        self::assertArrayNotHasKey('type', $json);
+    }
+
+    public function testShowsTheBindingsOfOneType(): void
+    {
+        self::assertStringContainsString(<<<'TEXT'
+            Bound to:
+              App\Services\StripePayments  (singleton)  app/Providers/AppServiceProvider.php:14
+            Facades for it:
+              App\Facades\Payment  (accessor)  app/Facades/Payment.php:9
+
+            TEXT, $this->cli(['laravel:bindings', 'App\Contracts\Payments', ...self::$common])->getOutput());
+        self::assertStringContainsString("Bound for:\n  App\\Contracts\\Payments  (singleton)", $this->cli(['laravel:bindings', '\App\Services\StripePayments', ...self::$common])->getOutput(), 'a leading backslash is accepted');
+        self::assertStringContainsString("Entry points targeting it:\n  ep:route:GET:/users/{user} → App\\Http\\Controllers\\UserController::show()", $this->cli(['laravel:bindings', 'App\Http\Controllers\UserController', ...self::$common])->getOutput());
+        self::assertStringContainsString('  No binding or facade names it.', $this->cli(['laravel:bindings', 'App\Nothing', ...self::$common])->getOutput());
+
+        $json = json_decode($this->cli(['laravel:bindings', 'App\Contracts\Reports', '--format=json', ...self::$common])->getOutput(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(['App\Contracts\Reports', [], ['container_binding_unresolved']], [$json['type'], $json['bindings'], array_column($json['issues'], 'code')]);
     }
 
     public function testRejectsAFileThatIsNotARouteList(): void

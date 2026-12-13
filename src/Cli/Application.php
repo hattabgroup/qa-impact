@@ -15,6 +15,7 @@ use QaImpact\Cli\Command\IndexGcCommand;
 use QaImpact\Cli\Command\IndexIssuesCommand;
 use QaImpact\Cli\Command\IndexStatusCommand;
 use QaImpact\Cli\Command\IndexVerifyCommand;
+use QaImpact\Cli\Command\LaravelBindingsCommand;
 use QaImpact\Cli\Command\LaravelRoutesCommand;
 use QaImpact\Cli\Command\MagentoBindingsCommand;
 use QaImpact\Cli\Command\MagentoEntryPointsCommand;
@@ -71,6 +72,7 @@ final class Application extends ConsoleApplication
             new MagentoBindingsCommand($loader),
             new MagentoEntryPointsCommand($loader),
             new LaravelRoutesCommand($loader),
+            new LaravelBindingsCommand($loader),
             new ScenariosValidateCommand($loader),
             new ReportRenderCommand(),
             new ReproInitCommand(),
