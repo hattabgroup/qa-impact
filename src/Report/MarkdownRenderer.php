@@ -258,7 +258,8 @@ final class MarkdownRenderer
             $mergeRequest = self::text($delivery['merge_request'] ?? '');
             $branch = self::text($delivery['branch'] ?? '');
             $name = match (true) {
-                '' !== $mergeRequest => '!' . substr($mergeRequest, (int) strrpos($mergeRequest, '!') + 1) . ' ' . self::text($delivery['title'] ?? ''),
+                // GitLab's group/project!42 as !42; GitHub's #42 as it is.
+                '' !== $mergeRequest => (str_starts_with($mergeRequest, '#') ? $mergeRequest : '!' . substr($mergeRequest, (int) strrpos($mergeRequest, '!') + 1)) . ' ' . self::text($delivery['title'] ?? ''),
                 '' !== $branch => 'Branch ' . $branch,
                 default => self::text($delivery['title'] ?? ''),
             };

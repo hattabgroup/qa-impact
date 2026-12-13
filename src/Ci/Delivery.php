@@ -17,11 +17,11 @@ final readonly class Delivery
      * @param list<string> $files   paths the commits changed (both paths of a rename), sorted
      */
     public function __construct(
-        /** `mr:<project>!<iid>`, `branch:<name>` or `direct-push` */
+        /** `mr:<project>!<iid>` (GitLab), `mr:#<number>` (GitHub), `branch:<name>` or `direct-push` */
         public string $id,
-        /** `<project>!<iid>` from "See merge request …", or null */
+        /** `<project>!<iid>` from "See merge request …", `#<number>` from a GitHub pull request, or null */
         public ?string $mergeRequest,
-        /** the merged branch from "Merge branch '…'", or null */
+        /** the merged branch from "Merge branch '…'" or "Merge pull request #N from owner/…", or null */
         public ?string $branch,
         public string $title,
         public array $commits,
