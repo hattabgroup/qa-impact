@@ -9,6 +9,7 @@ use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
 use QaImpact\Adapter\RepositoryTree;
@@ -67,7 +68,10 @@ final class LaravelAdapter implements FrameworkAdapter
 
     public function derive(SnapshotView $view): DerivedFacts
     {
-        return RouteEntryPoints::derive($view, RouteDerivation::derive($view));
+        $routes = RouteDerivation::derive($view);
+        $facts = RouteEntryPoints::derive($view, $routes);
+
+        return new DerivedFacts($facts->edges, $facts->entryPoints, $facts->components, [...$facts->issues, ...RouteIssues::derive($view, $routes)]);
     }
 
     public function frameworkDispatchedMethods(): array

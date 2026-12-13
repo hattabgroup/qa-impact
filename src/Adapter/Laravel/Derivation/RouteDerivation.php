@@ -85,15 +85,18 @@ final class RouteDerivation
         }
         $unloaded = [];
         foreach ($derivation->byPath as $path => $pathFacts) {
-            $declares = array_filter($pathFacts, static fn(ConfigFact $f): bool => LaravelFacts::ROUTE_FILE !== $f->type);
+            $declares = array_values(array_filter($pathFacts, static fn(ConfigFact $f): bool => LaravelFacts::ROUTE_FILE !== $f->type));
             if (!isset($derivation->loaded[$path]) && [] !== $declares) {
-                $unloaded[] = (string) $path;
+                $unloaded[] = ['path' => (string) $path, 'line' => $declares[0]->line];
             }
         }
         $routes = array_values($derivation->routes);
         usort($routes, static fn(Route $a, Route $b): int => [$a->path, $a->line] <=> [$b->path, $b->line]);
 
-        return new RouteTable($routes, $derivation->middleware, $unloaded, $derivation->dynamicLoaders, $derivation->missing);
+        $loaded = array_map('strval', array_keys($derivation->loaded));
+        sort($loaded);
+
+        return new RouteTable($routes, $derivation->middleware, $unloaded, $derivation->dynamicLoaders, $derivation->missing, $loaded);
     }
 
     /**

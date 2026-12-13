@@ -286,7 +286,8 @@ final class RouteDerivationTest extends TestCase
         self::assertSame([['path' => 'bootstrap/app.php', 'line' => 7], ['path' => 'routes/web.php', 'line' => 4]], $table->routes[1]->loadedBy);
         $settings = $table->routes[1]->middleware;
         self::assertSame(['web', 'auth'], [$settings[0]->group, $settings[\count($settings) - 1]->name], 'web from the loader, auth from the group around the require');
-        self::assertSame(['routes/orphan.php'], $table->unloaded);
+        self::assertSame([['path' => 'routes/orphan.php', 'line' => 2]], $table->unloaded);
+        self::assertSame(['bootstrap/app.php', 'routes/account.php', 'routes/api.php', 'routes/web.php'], $table->loaded);
         self::assertSame([['path' => 'routes/web.php', 'line' => 6]], $table->dynamicLoaders);
         self::assertSame([['path' => 'routes/web.php', 'line' => 7, 'file' => 'routes/missing.php']], $table->missing);
     }
