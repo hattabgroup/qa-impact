@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QaImpact\Adapter\Laravel\Derivation;
 
 use QaImpact\Index\SnapshotView;
+use QaImpact\Php\SymbolId;
 
 /**
  * The classes each indexed class extends, read once from the snapshot's `extends` edges and shared
@@ -59,5 +60,55 @@ final class ClassChain
         }
 
         return $chain;
+    }
+
+    /**
+     * The indexed classes that extend any of the ancestors, directly or not.
+     *
+     * @param array<string, mixed> $ancestors keys (lowercase) of the ancestors
+     *
+     * @return array<string, string> key → display
+     */
+    public function subclassesOf(array $ancestors): array
+    {
+        $found = [];
+        foreach (array_keys($this->parents) as $key) {
+            for ($link = $key, $seen = []; isset($this->parents[$link]) && !isset($seen[$link]); $link = $this->parents[$link]) {
+                $seen[$link] = true;
+                if (isset($ancestors[$this->parents[$link]])) {
+                    $found[$key] = $this->classes[$key] ?? $key;
+                    break;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * What Laravel runs for a job, a scheduled job or a listener: `handle()` when the class declares
+     * or inherits one, else `__invoke()`; null when neither is in the index.
+     *
+     * It is the class's own method even when inherited (`SalesReport::handle()`, declared by
+     * ReportCommand): a change in a hook the class overrides (`SalesReport::report()`) reaches it
+     * through the base's `$this->report()` on that class, and a change in the base's `handle()`
+     * reaches it as inherited. Targeting the base's method would miss the first change.
+     */
+    public function handler(SnapshotView $view, string $class): ?SymbolId
+    {
+        $candidates = [];
+        foreach (['handle', '__invoke'] as $method) {
+            foreach ($this->ancestry($class) as $link) {
+                $candidates[] = SymbolId::method($link, $method);
+            }
+        }
+        $declared = $view->declared(array_map(static fn(SymbolId $s): string => $s->key, $candidates));
+        foreach ($candidates as $candidate) {
+            if (isset($declared[$candidate->key])) {
+                return SymbolId::method($class, substr($candidate->display, (int) strrpos($candidate->display, '::') + 2, -2));
+            }
+        }
+
+        return null;
     }
 }

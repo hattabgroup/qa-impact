@@ -110,21 +110,9 @@ final class ScheduleEntryPoints
      */
     private function job(string $class): array
     {
-        $chain = $this->chain->ancestry($class);
-        $candidates = [];
-        foreach (['handle', '__invoke'] as $method) {
-            foreach ($chain as $link) {
-                $candidates[] = SymbolId::method($link, $method);
-            }
-        }
-        $declared = $this->view->declared(array_map(static fn(SymbolId $s): string => $s->key, $candidates));
-        foreach ($candidates as $candidate) {
-            if (isset($declared[$candidate->key])) {
-                return [[$candidate, Strength::Proven]];
-            }
-        }
+        $handler = $this->chain->handler($this->view, $class);
 
-        return [];
+        return null === $handler ? [] : [[$handler, Strength::Proven]];
     }
 
     /**

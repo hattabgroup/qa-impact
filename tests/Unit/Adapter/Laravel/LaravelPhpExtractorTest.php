@@ -617,6 +617,47 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'a class that extends nothing is not a facade');
     }
 
+    public function testReadsDispatchedJobs(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Http\Controllers;
+
+            use App\Jobs\CreateThread;
+            use App\Jobs\Resize;
+            use Illuminate\Support\Facades\Bus;
+            use Illuminate\Support\Facades\Queue;
+
+            class ThreadsController
+            {
+                public function store(): void
+                {
+                    $this->dispatchSync(CreateThread::fromRequest(request()));
+                    dispatch(new Resize(1))->onQueue('images');
+                    Bus::chain([new Resize(2), fn () => 1, new \App\Jobs\Notify()])->dispatch();
+                    Queue::later(60, new Resize(3));
+                    $this->dispatch('saved');
+                    dispatch($this->job);
+                }
+
+                public static function make(): void
+                {
+                    dispatch_sync(new static());
+                }
+            }
+            PHP, 'app/Http/Controllers/ThreadsController.php'), LaravelFacts::DISPATCH);
+
+        self::assertSame([
+            ['App\Http\Controllers\ThreadsController::store()', '$this->dispatchSync', 'App\Jobs\CreateThread', ['factory' => true]],
+            ['App\Http\Controllers\ThreadsController::store()', 'dispatch', 'App\Jobs\Resize', []],
+            ['App\Http\Controllers\ThreadsController::store()', 'Bus::chain', 'App\Jobs\Resize', []],
+            ['App\Http\Controllers\ThreadsController::store()', 'Bus::chain', 'App\Jobs\Notify', []],
+            ['App\Http\Controllers\ThreadsController::store()', 'Queue::later', 'App\Jobs\Resize', []],
+            ['App\Http\Controllers\ThreadsController::store()', 'dispatch', '', ['dynamic' => true]],
+            ['App\Http\Controllers\ThreadsController::make()', 'dispatch_sync', 'App\Http\Controllers\ThreadsController', []],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'a queued closure and a browser event are not jobs');
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'

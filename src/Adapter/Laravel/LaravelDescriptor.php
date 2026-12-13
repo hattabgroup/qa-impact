@@ -11,6 +11,7 @@ use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\SelectorSyntax;
@@ -18,8 +19,8 @@ use QaImpact\Php\PhpAnalysisFeatures;
 
 /**
  * What the Laravel adapter adds (ADR 0002). Laravel has no areas, and its components are the
- * Composer packages. Stage L3 declares the HTTP entry points and L4 the console; later stages add
- * the container and events (L5), views (L6) and Filament (L7).
+ * Composer packages. Stage L3 declares the HTTP entry points, L4 the console and L5 queued jobs;
+ * later stages add events (L5), views (L6) and Filament (L7).
  */
 final class LaravelDescriptor
 {
@@ -37,6 +38,8 @@ final class LaravelDescriptor
                 // ep:command:<name>: an Artisan command class or Artisan::command() closure. Its definition
                 // is the signature, so a change of arguments or options alone makes it `changed`.
                 new EntryPointKind(CommandEntryPoints::KIND, 'command', 60, false, SelectorSyntax::Name, 'invoices:send', compareDefinition: true),
+                // ep:job:<class>: a queued job (or queued listener), run by a queue worker; it targets its handle().
+                new EntryPointKind(JobDerivation::KIND, 'queued job', 65, false, SelectorSyntax::Name, 'App\\Jobs\\SendInvoice'),
                 // ep:schedule:command|job|call:<target>: a scheduled task, targeting what it runs. Its
                 // definition is when it runs (frequency, constraints) and a command's arguments.
                 new EntryPointKind(ScheduleEntryPoints::KIND, 'schedule', 70, true, SelectorSyntax::Name, 'command:invoices:send', compareDefinition: true),
@@ -52,6 +55,8 @@ final class LaravelDescriptor
                 // A facade → the class it stands for (its accessor, or a real-time facade's class): a call
                 // `Facade::m()` runs that class's m(). Not compared: a changed accessor is a change in the facade's file.
                 new EdgeKind(FacadeDerivation::KIND, EdgeRole::Binding),
+                // Code that dispatches a job (`Job::dispatch()`, `new Job`) → the method the job runs.
+                new EdgeKind(JobDerivation::DISPATCH, EdgeRole::Call),
             ],
             areas: [],
             componentNoun: 'package',

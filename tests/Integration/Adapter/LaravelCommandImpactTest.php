@@ -27,7 +27,7 @@ use QaImpact\Tests\Support\TempGitRepo;
 #[RequiresPhpExtension('pdo_sqlite')]
 final class LaravelCommandImpactTest extends TestCase
 {
-    private const array DEFAULTS = ['signature' => '{--dry-run}', 'mailer' => "'sent'", 'base' => '$this->report()', 'frequency' => "dailyAt('08:00')"];
+    private const array DEFAULTS = ['signature' => '{--dry-run}', 'mailer' => "'sent'", 'base' => '$this->report()', 'frequency' => "dailyAt('08:00')", 'hook' => ''];
 
     private const string CONSOLE = <<<'PHP'
         <?php
@@ -122,6 +122,7 @@ final class LaravelCommandImpactTest extends TestCase
 
                 protected function report(): void
                 {
+                    %s
                 }
             }
 
@@ -228,7 +229,7 @@ final class LaravelCommandImpactTest extends TestCase
         self::assertSame([
             'ep:command:app:prune → App\Console\Commands\Prune::__invoke() proven (name app:prune)',
             'ep:command:invoices:send → App\Console\Commands\SendInvoices::handle() proven (signature invoices:send {--dry-run})',
-            'ep:command:reports:sales → App\Console\Commands\ReportCommand::handle() proven (name reports:sales)',
+            'ep:command:reports:sales → App\Console\Commands\SalesReport::handle() proven (name reports:sales)',
         ], array_values(array_filter($lines, static fn(string $l): bool => !str_starts_with($l, 'ep:command:shop:about'))), 'the abstract base command, the model and the command in tests/ are not commands');
         $closure = array_values(array_filter($entryPoints, static fn(EntryPoint $e): bool => 'ep:command:shop:about' === $e->id));
         self::assertCount(1, $closure);
@@ -313,6 +314,7 @@ final class LaravelCommandImpactTest extends TestCase
     {
         self::assertSame(['ep:command:invoices:send', 'ep:schedule:command:invoices:send'], self::reached(['mailer' => "'queued'"]));
         self::assertSame(['ep:command:reports:sales'], self::reached(['base' => '$this->report(); $this->info(\'done\')']), 'the inherited handle()');
+        self::assertSame(['ep:command:reports:sales'], self::reached(['hook' => '$this->info(\'sales\');']), 'a hook the inherited handle() calls');
     }
 
     public function testASignatureChangeMakesTheCommandChanged(): void
@@ -334,6 +336,7 @@ final class LaravelCommandImpactTest extends TestCase
                 'app/Console/Commands/SendInvoices.php' => \sprintf($code, $values['signature']),
                 'app/Billing/InvoiceMailer.php' => \sprintf($code, $values['mailer']),
                 'app/Console/Commands/ReportCommand.php' => \sprintf($code, $values['base']),
+                'app/Console/Commands/SalesReport.php' => \sprintf($code, $values['hook']),
                 default => $code,
             });
         }

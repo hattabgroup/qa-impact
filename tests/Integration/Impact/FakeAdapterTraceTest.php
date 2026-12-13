@@ -22,7 +22,7 @@ use QaImpact\Tests\Support\TempGitRepo;
 
 /**
  * A framework the core has never heard of, end to end (ADR 0002): a changed method reaches a
- * queued job only through the adapter's container binding, and the report names the job with the
+ * queued task only through the adapter's container binding, and the report names the job with the
  * adapter's label.
  */
 #[RequiresPhpExtension('pdo_sqlite')]
@@ -38,7 +38,7 @@ final class FakeAdapterTraceTest extends TestCase
 
         $result = (new ImpactAnalyzer($service))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
 
-        $reached = array_values(array_filter($result->reached, static fn(ReachedEntryPoint $r): bool => 'ep:job:SendWelcome' === $r->entryPoint->id));
+        $reached = array_values(array_filter($result->reached, static fn(ReachedEntryPoint $r): bool => 'ep:task:SendWelcome' === $r->entryPoint->id));
         self::assertNotEmpty($reached);
         self::assertContains('fake_binding', array_map(static fn(Hop $h): string => $h->kind, $reached[0]->hops), 'only the binding links SmtpMailer to Mailer');
 
@@ -46,6 +46,6 @@ final class FakeAdapterTraceTest extends TestCase
         self::assertSame('1.2', $result->schemaVersion(), 'job is not a 1.1 kind');
         SchemaAssert::valid(SchemaAssert::RESULT, $json);
         $markdown = (new MarkdownRenderer(KindRegistry::of([$adapter])))->render(json_decode($json, true));
-        self::assertStringContainsString('### queued job (1)', $markdown);
+        self::assertStringContainsString('### queued task (1)', $markdown);
     }
 }
