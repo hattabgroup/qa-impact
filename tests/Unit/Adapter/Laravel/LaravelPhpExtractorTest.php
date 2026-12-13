@@ -457,6 +457,46 @@ final class LaravelPhpExtractorTest extends TestCase
         self::assertSame(['', true], [$computed->name, $computed->bool('name_dynamic')]);
     }
 
+    public function testReadsTheSchedule(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            use App\Console\Commands\SendInvoices;
+            use Illuminate\Console\Scheduling\Schedule;
+            use Illuminate\Foundation\Application;
+
+            return Application::configure(basePath: dirname(__DIR__))
+                ->withSchedule(function (Schedule $schedule) {
+                    $schedule->command(SendInvoices::class, ['--force', '--limit' => 10])->dailyAt('08:00')->timezone(config('app.tz'));
+                    $schedule->call('App\Support\Cleanup@run')->hourly();
+                    $schedule->call([\App\Support\Cleanup::class, 'prune']);
+                    $schedule->job(app(\App\Jobs\Heartbeat::class))->everyMinute();
+                    $schedule->exec('node /srv/report.js')->daily();
+                    $other = new Schedule();
+                    $other->command('not:read');
+                })
+                ->create();
+
+            class AppServiceProvider
+            {
+                public function boot(): void
+                {
+                    $this->callAfterResolving(Schedule::class, fn (Schedule $s) => $s->command('reports:sales')->weekly());
+                    $schedule->command('not:typed');
+                }
+            }
+            PHP, 'bootstrap/app.php'), LaravelFacts::SCHEDULE);
+
+        self::assertSame([
+            ['command', 'App\Console\Commands\SendInvoices', "dailyAt('08:00')->timezone(…)", "['--force', '--limit' => 10]", true, false],
+            ['call', 'App\Support\Cleanup::run', 'hourly()', null, false, false],
+            ['call', 'App\Support\Cleanup::prune', '', null, false, false],
+            ['job', '', 'everyMinute()', null, false, true],
+            ['exec', 'node /srv/report.js', 'daily()', null, false, false],
+            ['command', 'reports:sales', 'weekly()', null, false, false],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['parameters'] ?? null, $f->bool('class'), $f->bool('target_dynamic')], $facts), 'a Schedule that is not a typed parameter is not read');
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'

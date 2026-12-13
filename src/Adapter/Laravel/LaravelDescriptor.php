@@ -10,6 +10,7 @@ use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Php\PhpAnalysisFeatures;
 
@@ -34,6 +35,9 @@ final class LaravelDescriptor
                 // ep:command:<name>: an Artisan command class or Artisan::command() closure. Its definition
                 // is the signature, so a change of arguments or options alone makes it `changed`.
                 new EntryPointKind(CommandEntryPoints::KIND, 'command', 60, false, SelectorSyntax::Name, 'invoices:send', compareDefinition: true),
+                // ep:schedule:command|job|call:<target>: a scheduled task, targeting what it runs. Its
+                // definition is when it runs (frequency, constraints) and a command's arguments.
+                new EntryPointKind(ScheduleEntryPoints::KIND, 'schedule', 70, true, SelectorSyntax::Name, 'command:invoices:send', compareDefinition: true),
             ],
             edgeKinds: [
                 // A controller method → the hooks of the FormRequest Laravel validates before calling it.
