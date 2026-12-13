@@ -1,0 +1,3 @@
+status: complete
+ep:route:POST:/invoices/{invoice}/paid  inferred
+ep:route:POST:/orders/{order}/shipped  inferred

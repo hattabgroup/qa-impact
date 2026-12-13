@@ -1,0 +1,6 @@
+status: complete
+ep:livewire:counter  proven
+ep:livewire:search  proven
+ep:route:GET:/  proven
+ep:route:GET:/counter  proven
+ep:route:GET:/shop  proven

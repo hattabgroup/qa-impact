@@ -1,0 +1,4 @@
+status: complete
+ep:route:GET:/price  inferred
+ep:route:GET:/rate  inferred
+ep:route:GET:/tax/{country}  inferred
