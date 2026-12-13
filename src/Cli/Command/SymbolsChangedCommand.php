@@ -41,7 +41,8 @@ final class SymbolsChangedCommand extends ComparisonCommand
         $blobs = new BlobReader($config->repository->root);
 
         try {
-            $result = (new ChangedSymbolMapper($blobs, $this->indexSettings($config, $output, $changeSet->head->commit)->php))->map($changeSet);
+            $settings = $this->indexSettings($config, $output, $changeSet->head->commit);
+            $result = (new ChangedSymbolMapper($blobs, $settings->php, $settings->phpAnalyzer()))->map($changeSet);
         } finally {
             $blobs->close();
         }

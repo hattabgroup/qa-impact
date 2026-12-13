@@ -29,6 +29,9 @@ use QaImpact\Php\UnresolvedReference;
  *
  * Anything else is recorded as an UnresolvedReference with a reason, never dropped silently.
  *
+ * With named closures (ClosureNamer), code inside a closure is the closure's, and the symbol around
+ * it gets a `closure` reference to it: running that code may run the closure.
+ *
  * @internal
  */
 final class ReferenceCollector extends NodeVisitorAbstract
@@ -60,6 +63,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
         private readonly TypeResolver $types,
         private readonly string $code,
         string $path,
+        private readonly bool $namedClosures = false,
     ) {
         $this->sources = [SymbolId::file($path)];
     }
@@ -216,14 +220,28 @@ final class ReferenceCollector extends NodeVisitorAbstract
                 $inherited[$use->var->name] = $parent[$use->var->name];
             }
         }
-        $this->pushedSource[] = false;
+        $this->pushedSource[] = $this->enterNamedClosure($node);
         $this->scopes[] = $this->paramScope($node, $inherited);
     }
 
     private function enterArrowFunction(Expr\ArrowFunction $node): void
     {
-        $this->pushedSource[] = false;
+        $this->pushedSource[] = $this->enterNamedClosure($node);
         $this->scopes[] = $this->paramScope($node, $this->scope());
+    }
+
+    /** With named closures: links the code around the closure to it, and makes it the source. */
+    private function enterNamedClosure(Expr\Closure|Expr\ArrowFunction $node): bool
+    {
+        if (!$this->namedClosures) {
+            return false;
+        }
+        $id = $node->getAttribute(ClosureNamer::ATTRIBUTE);
+        \assert($id instanceof SymbolId);
+        $this->addReference($this->source(), $id, ReferenceKind::Closure, Strength::Proven, $node->getStartLine());
+        $this->sources[] = $id;
+
+        return true;
     }
 
     /**

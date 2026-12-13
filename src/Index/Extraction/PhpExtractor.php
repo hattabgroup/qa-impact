@@ -16,7 +16,7 @@ final class PhpExtractor implements FileExtractor
 
     public function id(): string
     {
-        return 'php@' . PhpFileAnalyzer::VERSION;
+        return 'php@' . PhpFileAnalyzer::VERSION . $this->analyzer->features->suffix();
     }
 
     public function supports(string $path): bool

@@ -21,4 +21,6 @@ enum ReferenceKind: string
     case UsesTrait = 'uses_trait';
     /** `$eventManager->dispatch('event_name')` → the `event:event_name` pseudo-symbol */
     case Dispatch = 'dispatch';
+    /** The code around a closure defines it and may run it (PhpAnalysisFeatures::$namedClosures) */
+    case Closure = 'closure';
 }

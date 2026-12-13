@@ -6,6 +6,8 @@ namespace QaImpact\Php\Internal;
 
 use PhpParser\Modifiers;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeVisitorAbstract;
 use PhpParser\PrettyPrinter\Standard;
@@ -17,6 +19,10 @@ use QaImpact\Php\SymbolKind;
  * Collects declarations: class-likes, methods, functions, constants, enum cases and properties.
  * Members of anonymous classes are not symbols; their lines belong to the enclosing method.
  * Runs after NameResolver in the same traversal (needs `namespacedName`).
+ *
+ * With named closures (ClosureNamer, which then runs before it), each closure and arrow function
+ * is a symbol too, and its tokens are left out of the hash of the symbol around it, so an edit
+ * inside one closure changes that closure only (ADR 0004).
  *
  * @internal
  */
@@ -36,6 +42,7 @@ final class SymbolCollector extends NodeVisitorAbstract
     public function __construct(
         private readonly TokenHasher $hasher,
         private readonly Standard $printer,
+        private readonly bool $namedClosures = false,
     ) {}
 
     public function enterNode(Node $node): null
@@ -72,6 +79,10 @@ final class SymbolCollector extends NodeVisitorAbstract
             if (null !== $class) {
                 $this->add(SymbolId::constant($class, $node->name->toString()), SymbolKind::EnumCase, $node, '', $class);
             }
+        } elseif ($this->namedClosures && ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction)) {
+            $id = $node->getAttribute(ClosureNamer::ATTRIBUTE);
+            \assert($id instanceof SymbolId);
+            $this->add($id, SymbolKind::Closure, $node, $this->signature($node), null);
         }
 
         if ($node instanceof Node\FunctionLike) {
@@ -104,7 +115,7 @@ final class SymbolCollector extends NodeVisitorAbstract
         $last = $ast[array_key_last($ast) ?? 0] ?? null;
         $tokenHash = null === $first || null === $last
             ? sha1('')
-            : $this->hasher->hashSpan(0, $last->getEndTokenPos(), $this->topLevel);
+            : $this->hasher->hashSpan(0, $last->getEndTokenPos(), [...$this->topLevel, ...$this->closuresIn($ast)]);
 
         return [
             new Symbol(SymbolId::file($path), SymbolKind::File, 1, max(1, $lastLine), '', $tokenHash),
@@ -162,7 +173,7 @@ final class SymbolCollector extends NodeVisitorAbstract
             $this->startLine($node),
             $node->getEndLine(),
             $signatureHash,
-            $this->hasher->hashNode($node),
+            $this->hasher->hashNode($node, $node instanceof Node\FunctionLike ? $this->closuresIn([$node]) : []),
             null === $parentClass ? null : SymbolId::classLike($parentClass)->key,
             $flags,
         );
@@ -190,14 +201,56 @@ final class SymbolCollector extends NodeVisitorAbstract
         return implode(' ', $flags);
     }
 
-    /** The signature of a method or function: everything but its body and comments. */
-    private function signature(Stmt\ClassMethod|Stmt\Function_ $node): string
+    /** The signature of a method, function or closure: everything but its body and comments. */
+    private function signature(Stmt\ClassMethod|Stmt\Function_|Expr\Closure|Expr\ArrowFunction $node): string
     {
         $copy = clone $node;
-        $copy->stmts = $copy instanceof Stmt\ClassMethod ? null : [];
+        if ($copy instanceof Expr\ArrowFunction) {
+            $copy->expr = new Expr\ConstFetch(new Name('null'));
+        } else {
+            $copy->stmts = $copy instanceof Stmt\ClassMethod ? null : [];
+        }
         $copy->setAttribute('comments', []);
 
-        return sha1($this->printer->prettyPrint([$copy]));
+        return $copy instanceof Expr ? sha1($this->printer->prettyPrintExpr($copy)) : sha1($this->printer->prettyPrint([$copy]));
+    }
+
+    /**
+     * The closures directly inside these nodes, to leave out of their hash: not those inside a
+     * closure found, a named function or a named class-like (each has its own symbol). Code of an
+     * anonymous class belongs to the symbol around it, so its closures count.
+     *
+     * @param array<mixed> $nodes
+     *
+     * @return list<Node>
+     */
+    private function closuresIn(array $nodes, bool $root = true): array
+    {
+        if (!$this->namedClosures) {
+            return [];
+        }
+        $found = [];
+        foreach ($nodes as $node) {
+            if (\is_array($node)) {
+                $found = [...$found, ...$this->closuresIn($node, false)];
+                continue;
+            }
+            if (!$node instanceof Node) {
+                continue;
+            }
+            if (!$root && ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction)) {
+                $found[] = $node;
+                continue;
+            }
+            if (!$root && ($node instanceof Stmt\Function_ || ($node instanceof Stmt\ClassLike && null !== $node->name))) {
+                continue;
+            }
+            foreach ($node->getSubNodeNames() as $name) {
+                $found = [...$found, ...$this->closuresIn([$node->{$name}], false)];
+            }
+        }
+
+        return $found;
     }
 
     /** Start at the docblock when present, so docblock-only edits map to the symbol. */
