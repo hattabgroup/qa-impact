@@ -12,6 +12,7 @@ use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
@@ -76,6 +77,7 @@ final class LaravelDescriptor
             componentNoun: 'package',
             componentPattern: '^[a-z0-9*_.-]+\/[a-z0-9*_.-]+$',
             componentExample: 'acme/billing',
+            hintIssueCodes: HintDerivation::CODES,
             phpFeatures: new PhpAnalysisFeatures(namedClosures: true, containerResolution: true),
         );
     }

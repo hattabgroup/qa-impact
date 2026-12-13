@@ -15,6 +15,12 @@ use QaImpact\Php\SymbolId;
  */
 final class ClassChain
 {
+    /**
+     * Eloquent's model and the framework classes apps extend for a model (keys): `App\Models\User`
+     * extends `Illuminate\Foundation\Auth\User`, which the index holds only with vendor/.
+     */
+    public const array MODELS = ['illuminate\database\eloquent\model' => true, 'illuminate\foundation\auth\user' => true, 'illuminate\database\eloquent\relations\pivot' => true, 'illuminate\database\eloquent\relations\morphpivot' => true];
+
     /** @var array<string, string> class key → its parent's key */
     private array $parents = [];
 
@@ -39,6 +45,18 @@ final class ClassChain
         for ($seen = []; isset($this->parents[$key]) && !isset($seen[$key]); $key = $this->parents[$key]) {
             $seen[$key] = true;
             if ($ancestor === $this->parents[$key]) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether the class (a key) is an Eloquent model: it extends one of MODELS. */
+    public function isModel(string $key): bool
+    {
+        foreach (array_keys(self::MODELS) as $model) {
+            if ($this->extends($key, $model)) {
                 return true;
             }
         }

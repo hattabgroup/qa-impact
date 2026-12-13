@@ -21,12 +21,11 @@ use QaImpact\Php\SymbolId;
 final class ScopeDerivation
 {
     public const string KIND = 'eloquent_scope';
-    private const string MODEL = 'illuminate\database\eloquent\model';
 
     public static function derive(SnapshotView $view, ClassChain $chain): DerivedFacts
     {
         $edges = [];
-        foreach ($chain->subclassesOf([self::MODEL => true]) as $key => $model) {
+        foreach ($chain->subclassesOf(ClassChain::MODELS) as $key => $model) {
             foreach ($view->symbolsWithPrefix($key . '::scope', ['method']) as $symbol) {
                 $method = substr($symbol['display'], (int) strrpos($symbol['display'], '::') + 2, -2);
                 if (1 !== preg_match('/^scope([A-Z_]\w*)$/', $method, $m) || $symbol['key'] !== SymbolId::method($model, $method)->key) {

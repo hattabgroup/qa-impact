@@ -798,6 +798,82 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, str_starts_with($f->value, 'closure:') ? 'closure' : $f->value, $f->data], self::ofType($facts, LaravelFacts::MODEL_EVENT)));
     }
 
+    public function testReadsPoliciesAndGates(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Providers;
+
+            use App\Models\Post;
+            use App\Policies\PostPolicy;
+            use Illuminate\Support\Facades\Gate;
+
+            class AuthServiceProvider extends \Illuminate\Foundation\Support\Providers\AuthServiceProvider
+            {
+                protected $policies = [Post::class => PostPolicy::class, 'App\Models\Tag' => 'App\Policies\TagPolicy'];
+
+                public function boot(): void
+                {
+                    Gate::policy(\App\Models\User::class, \App\Policies\UserPolicy::class);
+                    Gate::define('admin', [\App\Auth\Admin::class, 'check']);
+                    Gate::define('editor', 'App\Auth\Editor@check');
+                    Gate::define('owner', fn ($user) => true);
+                    Gate::define($this->ability, fn () => true);
+                    Gate::define('any', $this->callback);
+                }
+            }
+
+            #[\Illuminate\Database\Eloquent\Attributes\UsePolicy(\App\Policies\CommentPolicy::class)]
+            class Comment extends \Illuminate\Database\Eloquent\Model
+            {
+            }
+            PHP, 'app/Providers/AuthServiceProvider.php');
+
+        self::assertSame([
+            ['App\Models\Post', 'App\Policies\PostPolicy', '$policies'],
+            ['App\Models\Tag', 'App\Policies\TagPolicy', '$policies'],
+            ['App\Models\User', 'App\Policies\UserPolicy', 'Gate::policy'],
+            ['App\Providers\Comment', 'App\Policies\CommentPolicy', 'attribute'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, $f->data['source']], self::ofType($facts, LaravelFacts::POLICY)));
+        self::assertSame([
+            ['admin', 'App\Auth\Admin::check()'],
+            ['editor', 'App\Auth\Editor::check()'],
+            ['owner', 'closure'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, str_starts_with($f->value, 'closure:') ? 'closure' : $f->value], self::ofType($facts, LaravelFacts::GATE)), 'a computed ability or callback is left out');
+    }
+
+    public function testReadsModelAccessorsAndRelations(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Models;
+
+            use Illuminate\Database\Eloquent\Casts\Attribute;
+            use Illuminate\Database\Eloquent\Relations\HasMany;
+
+            class Post extends \Illuminate\Database\Eloquent\Model
+            {
+                public function getFullTitleAttribute($value) {}
+                public function setFullTitleAttribute($value) {}
+                protected function firstName(): Attribute {}
+                public function comments(): HasMany {}
+                public function author() { return $this->belongsTo(User::class)->withDefault(); }
+                public function tags() { return $this->morphToMany(Tag::class, 'taggable'); }
+                public function summary() { return $this->body; }
+                public static function getStaticAttribute() {}
+            }
+            PHP, 'app/Models/Post.php');
+
+        self::assertSame([
+            ['getFullTitleAttribute', 'accessor', 'full_title'],
+            ['setFullTitleAttribute', 'mutator', 'full_title'],
+            ['firstName', 'attribute', 'first_name'],
+            ['comments', 'relation', 'comments'],
+            ['author', 'relation', 'author'],
+            ['tags', 'relation', 'tags'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data['attribute']], self::ofType($facts, LaravelFacts::MODEL_MEMBER)));
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'

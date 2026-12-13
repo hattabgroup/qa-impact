@@ -6,6 +6,7 @@ namespace QaImpact\Tests\Integration\Adapter;
 
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
+use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\LaravelAdapter;
 use QaImpact\Index\Derived\Issue;
 use QaImpact\Index\IndexService;
@@ -73,7 +74,7 @@ final class LaravelRouteIssuesTest extends TestCase
             ->write('vendor/acme/indexed/src/IndexedServiceProvider.php', "<?php\n\nnamespace Acme\\Indexed;\n\nclass IndexedServiceProvider\n{\n}\n");
         $repo->commit('v1');
         $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new LaravelAdapter()]));
-        $issues = $service->reader()->issues($service->snapshotFor($service->resolve('HEAD')));
+        $issues = self::problems($service);
 
         $lines = array_map(static fn(Issue $i): string => $i->code . ' ' . $i->subject . ' @' . $i->path . ':' . $i->line, $issues);
         sort($lines);
@@ -105,6 +106,16 @@ final class LaravelRouteIssuesTest extends TestCase
         $repo->commit('v1');
         $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new LaravelAdapter()]));
 
-        self::assertSame([], $service->reader()->issues($service->snapshotFor($service->resolve('HEAD'))));
+        self::assertSame([], self::problems($service));
+    }
+
+    /**
+     * The issues that are not hints for testers (HintDerivation).
+     *
+     * @return list<Issue>
+     */
+    private static function problems(IndexService $service): array
+    {
+        return array_values(array_filter($service->reader()->issues($service->snapshotFor($service->resolve('HEAD'))), static fn(Issue $i): bool => !\in_array($i->code, HintDerivation::CODES, true)));
     }
 }
