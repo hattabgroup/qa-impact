@@ -12,6 +12,7 @@ use QaImpact\Adapter\Laravel\Derivation\ClassChain;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\FilamentDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FilamentPanels;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
@@ -43,7 +44,7 @@ use QaImpact\Index\SnapshotView;
  * Stage L3: routes and their middleware become `route` and `route_group` entry points; L4 commands
  * and scheduled tasks; L5 the container's bindings, facades, jobs, events, model events, mail and scopes,
  * and hints for what Laravel runs in ways the trace cannot follow (policies, accessors, providers …);
- * L6 views.
+ * L6 views; L7 Filament.
  */
 final class LaravelAdapter implements FrameworkAdapter
 {
@@ -114,7 +115,7 @@ final class LaravelAdapter implements FrameworkAdapter
             LivewireDerivation::derive($view, $chain, $livewire, $views),
             InertiaDerivation::derive($view, $pages, $routes),
             ScriptDerivation::derive($view),
-            new DerivedFacts([], [], [], FilamentPanels::read($view, $chain)->issues),
+            FilamentDerivation::derive($view, FilamentPanels::read($view, $chain)),
         ];
 
         return new DerivedFacts(

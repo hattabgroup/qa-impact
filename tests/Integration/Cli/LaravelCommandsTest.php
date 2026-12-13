@@ -139,7 +139,28 @@ final class LaravelCommandsTest extends TestCase
 
                 PHP)
             ->write('app/Support/Layout.php', "<?php\n\nnamespace App\\Support;\n\nclass Layout\n{\n    public function panel(\$panel)\n    {\n        return \$panel->id('not-filament');\n    }\n}\n")
-            ->write('app/Filament/Resources/Orders/OrderResource.php', "<?php\n\nnamespace App\\Filament\\Resources\\Orders;\n\nclass OrderResource extends \\Filament\\Resources\\Resource\n{\n}\n")
+            ->write('app/Filament/Resources/Orders/OrderResource.php', <<<'PHP'
+                <?php
+
+                namespace App\Filament\Resources\Orders;
+
+                use App\Filament\Resources\Orders\Pages\ListOrders;
+                use Filament\Resources\RelationManagers\RelationGroup;
+
+                class OrderResource extends \Filament\Resources\Resource
+                {
+                    public static function getPages(): array
+                    {
+                        return ['index' => ListOrders::route('/')];
+                    }
+
+                    public static function getRelations(): array
+                    {
+                        return [RelationGroup::make('Lines', [RelationManagers\ItemsRelationManager::class])];
+                    }
+                }
+                PHP)
+            ->write('app/Filament/Resources/Orders/RelationManagers/ItemsRelationManager.php', "<?php\n\nnamespace App\\Filament\\Resources\\Orders\\RelationManagers;\n\nclass ItemsRelationManager extends \\Filament\\Resources\\RelationManagers\\RelationManager\n{\n}\n")
             ->write('app/Filament/Resources/BaseResource.php', "<?php\n\nnamespace App\\Filament\\Resources;\n\nabstract class BaseResource extends \\Filament\\Resources\\Resource\n{\n}\n")
             ->write('app/Filament/Resources/Orders/Pages/ListOrders.php', "<?php\n\nnamespace App\\Filament\\Resources\\Orders\\Pages;\n\nclass ListOrders extends \\Filament\\Resources\\Pages\\ListRecords\n{\n}\n")
             ->write('app/Filament/Resources/Orders/Columns.php', "<?php\n\nnamespace App\\Filament\\Resources\\Orders;\n\nclass Columns\n{\n}\n")
@@ -251,13 +272,17 @@ final class LaravelCommandsTest extends TestCase
               page      App\Filament\Pages\RegisterTeam  (->tenantRegistration())  app/Filament/Pages/RegisterTeam.php:5
               page      App\Filament\Pages\Settings  (discovered in app/Filament/Pages)  app/Filament/Pages/Settings.php:5
               page      Filament\Pages\Dashboard  (->pages())
-              resource  App\Filament\Resources\Orders\OrderResource  (discovered in app/Filament/Resources)  app/Filament/Resources/Orders/OrderResource.php:5
+              resource  App\Filament\Resources\Orders\OrderResource  (discovered in app/Filament/Resources)  app/Filament/Resources/Orders/OrderResource.php:8
+                page      App\Filament\Resources\Orders\Pages\ListOrders  'index' /  app/Filament/Resources/Orders/Pages/ListOrders.php:5
+                relation  App\Filament\Resources\Orders\RelationManagers\ItemsRelationManager  app/Filament/Resources/Orders/RelationManagers/ItemsRelationManager.php:5
               widget    App\Filament\Widgets\StatsOverview  (->widgets())  app/Filament/Widgets/StatsOverview.php:5
             shop  /store  App\Providers\Filament\ShopPanelProvider  app/Providers/Filament/ShopPanelProvider.php:9
-              resource  App\Filament\Resources\Orders\OrderResource  (->resources())  app/Filament/Resources/Orders/OrderResource.php:5
+              resource  App\Filament\Resources\Orders\OrderResource  (->resources())  app/Filament/Resources/Orders/OrderResource.php:8
+                page      App\Filament\Resources\Orders\Pages\ListOrders  'index' /  app/Filament/Resources/Orders/Pages/ListOrders.php:5
+                relation  App\Filament\Resources\Orders\RelationManagers\ItemsRelationManager  app/Filament/Resources/Orders/RelationManagers/ItemsRelationManager.php:5
             1 issue(s):
               filament_discovery_dynamic  The admin panel discovers clusters in a computed directory or namespace at app/Providers/Filament/AdminPanelProvider.php:12; those it finds there are not read.
-            TEXT, $output, 'an abstract resource, a resource page and a helper class are not resources; a simple page is not discovered, and ->login() without a class is Filament\'s page');
+            TEXT, $output, 'an abstract resource, a resource page and a helper class are not resources; a simple page is not discovered, and ->login() without a class is Filament\'s page; a resource lists the pages and relation managers it declares, not Filament\'s RelationGroup');
 
         $json = json_decode($this->cli(['laravel:filament', '--format=json', ...self::$common])->getOutput(), true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame(['admin', 'shop'], array_column($json['panels'], 'id'));

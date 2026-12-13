@@ -23,6 +23,10 @@ use QaImpact\Php\SymbolId;
  *   `Filament\Resources\Resource`, `Filament\Clusters\Cluster`, a class under `Filament\Pages\`
  *   (not a simple page such as `Tenancy\RegisterTenant`, which discovery skips) or `Filament\Widgets\`.
  *
+ * A resource's parts (stage L7.2) are what its `getPages()`, `getRelations()` and `getWidgets()` return
+ * (its own, or the nearest ancestor's), each a class the snapshot declares: `location` is where the
+ * class is declared, `declared` where the resource names it.
+ *
  * Issues: `filament_discovery_dynamic` for a discovery whose directory or namespace is computed.
  *
  * @internal
@@ -35,7 +39,7 @@ final class FilamentPanels
     private const array SIMPLE_PAGES = ['filament\pages\simplepage', 'filament\pages\basepage', 'filament\pages\tenancy\registertenant'];
 
     /**
-     * @param list<array{id: string, path: string, provider: string, default: bool, location: array{string, int}, members: list<array{kind: string, class: string, via: string, location: ?array{string, int}}>, middleware: list<string>, auth_middleware: list<string>}> $panels
+     * @param list<array{id: string, path: string, provider: string, default: bool, location: array{string, int}, members: list<array{kind: string, class: string, via: string, location: ?array{string, int}, parts: list<array{kind: string, name: string, class: string, path: string, location: array{string, int}, declared: array{string, int}}>}>, middleware: list<string>, auth_middleware: list<string>}> $panels
      * @param list<Issue> $issues
      */
     private function __construct(public readonly array $panels, public readonly array $issues) {}
@@ -44,6 +48,7 @@ final class FilamentPanels
     {
         $panels = [];
         $issues = [];
+        $resources = self::resourceFacts($view);
         foreach ($view->configFacts([LaravelFacts::FILAMENT_PANEL]) as ['path' => $path, 'fact' => $fact]) {
             $provider = substr($fact->subject, 0, (int) strpos($fact->subject, '::'));
             if (str_starts_with($path, 'tests/') || '' === $provider || !$chain->extends(SymbolId::classLike($provider)->key, self::PROVIDER)) {
@@ -76,6 +81,7 @@ final class FilamentPanels
                 }
             }
             uasort($members, static fn(array $a, array $b): int => [$a['kind'], $a['class']] <=> [$b['kind'], $b['class']]);
+            $members = array_map(static fn(array $m): array => $m + ['parts' => 'resources' === $m['kind'] ? self::parts($view, $chain, $resources, $m['class']) : []], $members);
             $panels[] = [
                 'id' => $fact->name,
                 'path' => $fact->value,
@@ -112,6 +118,54 @@ final class FilamentPanels
         }
 
         return '';
+    }
+
+    /**
+     * @return array<string, array<string, array{items: list<mixed>, path: string, line: int}>> class key → pages|relations|widgets → the method's array
+     */
+    private static function resourceFacts(SnapshotView $view): array
+    {
+        $facts = [];
+        foreach ($view->configFacts([LaravelFacts::FILAMENT_RESOURCE]) as ['path' => $path, 'fact' => $fact]) {
+            $class = substr($fact->subject, 0, (int) strpos($fact->subject, '::'));
+            if ('' !== $class && !str_starts_with($path, 'tests/')) {
+                $facts[SymbolId::classLike($class)->key][$fact->name] = ['items' => array_values(\is_array($fact->data['items'] ?? null) ? $fact->data['items'] : []), 'path' => $path, 'line' => $fact->line];
+            }
+        }
+
+        return $facts;
+    }
+
+    /**
+     * A resource's pages, relation managers and widgets that the snapshot declares, each read from the
+     * resource or its nearest ancestor that has the method.
+     *
+     * @param array<string, array<string, array{items: list<mixed>, path: string, line: int}>> $facts
+     *
+     * @return list<array{kind: string, name: string, class: string, path: string, location: array{string, int}, declared: array{string, int}}>
+     */
+    private static function parts(SnapshotView $view, ClassChain $chain, array $facts, string $resource): array
+    {
+        $parts = [];
+        foreach (['pages', 'relations', 'widgets'] as $kind) {
+            foreach ($chain->ancestry($resource) as $class) {
+                $fact = $facts[SymbolId::classLike($class)->key][$kind] ?? null;
+                if (null === $fact) {
+                    continue;
+                }
+                foreach ($fact['items'] as $item) {
+                    $page = \is_array($item) ? $item : [];
+                    $partClass = \is_string($page['class'] ?? null) ? $page['class'] : '';
+                    $location = '' === $partClass ? null : self::declaration($view, $partClass);
+                    if (null !== $location) {
+                        $parts[] = ['kind' => $kind, 'name' => \is_string($page['name'] ?? null) ? $page['name'] : '', 'class' => $partClass, 'path' => \is_string($page['path'] ?? null) ? $page['path'] : '', 'location' => $location, 'declared' => [$fact['path'], \is_int($page['line'] ?? null) ? $page['line'] : $fact['line']]];
+                    }
+                }
+                break;
+            }
+        }
+
+        return $parts;
     }
 
     /**

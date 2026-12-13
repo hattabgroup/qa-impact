@@ -1020,6 +1020,60 @@ final class LaravelPhpExtractorTest extends TestCase
         ], $facts[0]->data, 'positional and named arguments; computed items and middleware aliases are skipped; calls on other variables are not the panel');
     }
 
+    public function testReadsWhatAFilamentResourceReturns(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Filament\Resources\Orders;
+
+            use App\Filament\Resources\Orders\Pages;
+            use Filament\Resources\RelationManagers\RelationGroup;
+
+            class OrderResource extends \Filament\Resources\Resource
+            {
+                public static function getPages(): array
+                {
+                    return [
+                        'index' => Pages\ListOrders::route('/'),
+                        'edit' => Pages\EditOrder::route('/{record}/edit'),
+                        'custom' => static::customPage(),
+                    ];
+                }
+
+                public static function getRelations(): array
+                {
+                    return [
+                        RelationManagers\ItemsRelationManager::class,
+                        RelationGroup::make('Notes', [RelationManagers\NotesRelationManager::class]),
+                        RelationManagers\ItemsRelationManager::class,
+                    ];
+                }
+
+                public static function getWidgets(): array
+                {
+                    return static::$widgets;
+                }
+
+                public function getPagesOfTheInstance(): array
+                {
+                    return [];
+                }
+            }
+            PHP, 'app/Filament/Resources/Orders/OrderResource.php'), LaravelFacts::FILAMENT_RESOURCE);
+
+        self::assertSame([
+            ['App\Filament\Resources\Orders\OrderResource::getPages()', 'pages', 9, [
+                ['name' => 'index', 'class' => 'App\Filament\Resources\Orders\Pages\ListOrders', 'path' => '/', 'line' => 12],
+                ['name' => 'edit', 'class' => 'App\Filament\Resources\Orders\Pages\EditOrder', 'path' => '/{record}/edit', 'line' => 13],
+            ]],
+            ['App\Filament\Resources\Orders\OrderResource::getRelations()', 'relations', 18, [
+                ['class' => 'App\Filament\Resources\Orders\RelationManagers\ItemsRelationManager', 'line' => 21],
+                ['class' => 'Filament\Resources\RelationManagers\RelationGroup', 'line' => 22],
+                ['class' => 'App\Filament\Resources\Orders\RelationManagers\NotesRelationManager', 'line' => 22],
+            ]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->line, $f->data['items']], $facts), 'a computed page is skipped, each class is named once, and a method that returns no array records nothing');
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'
