@@ -223,6 +223,16 @@ final class LaravelFacts
     public const string SCRIPT_IMPORT = 'laravel_script_import';
 
     /**
+     * A Filament panel (`panel(Panel $panel)` of a PanelProvider): subject the method (display),
+     * name the panel id, value its path ('' when not set). Data: `default` (bool), `discover`
+     * (list of {kind: resources|pages|widgets|clusters, in: directory, for: namespace}), the
+     * classes it lists (`resources`, `pages`, `widgets`), the pages registered by a method
+     * (`page_methods`: {method: login|registration|…|tenantRegistration|tenantProfile, class: the
+     * app's class or '' for Filament's}), and its `middleware` and `auth_middleware` classes.
+     */
+    public const string FILAMENT_PANEL = 'laravel_filament_panel';
+
+    /**
      * What a Blade template uses (BladeExtractor; the fact's path is the template): subject
      * `layout` (`@extends`), `include` (`@include*`, `@each`), `component_view` (`@component`),
      * `component` (`<x-alert>`) or `livewire` (`@livewire`, `<livewire:counter>`); name the

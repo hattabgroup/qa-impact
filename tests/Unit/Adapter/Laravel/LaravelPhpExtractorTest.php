@@ -966,6 +966,60 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data], self::ofType($facts, LaravelFacts::INERTIA)), 'inertia() alone renders nothing');
     }
 
+    public function testReadsFilamentPanels(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Providers\Filament;
+
+            use App\Filament\Pages\Reports;
+            use Filament\Http\Middleware\Authenticate;
+            use Filament\Panel;
+            use Illuminate\Session\Middleware\StartSession;
+
+            class AdminPanelProvider extends \Filament\PanelProvider
+            {
+                public function panel(Panel $panel): Panel
+                {
+                    $panel = $panel->id('admin')->default(false);
+                    $panel->path('backoffice')
+                        ->discoverResources(app_path('Filament/Resources'), 'App\\Filament\\Resources')
+                        ->discoverWidgets(for: 'App\Filament\Widgets', in: app_path('Filament/Widgets'))
+                        ->pages([Reports::class, $this->extraPage()])
+                        ->pages([\App\Filament\Pages\Settings::class])
+                        ->middleware([StartSession::class, 'throttle:60'])
+                        ->authMiddleware([Authenticate::class])
+                        ->login(\App\Filament\Pages\Auth\Login::class)
+                        ->registration();
+                    $other->id('ignored');
+
+                    return $panel;
+                }
+
+                public function boot(): void
+                {
+                    $this->panel->id('not-in-panel');
+                }
+            }
+            PHP, 'app/Providers/Filament/AdminPanelProvider.php'), LaravelFacts::FILAMENT_PANEL);
+
+        self::assertCount(1, $facts);
+        self::assertSame(['App\Providers\Filament\AdminPanelProvider::panel()', 'admin', 'backoffice', 11], [$facts[0]->subject, $facts[0]->name, $facts[0]->value, $facts[0]->line]);
+        self::assertSame([
+            'default' => false,
+            'discover' => [
+                ['kind' => 'resources', 'in' => 'app/Filament/Resources', 'for' => 'App\Filament\Resources'],
+                ['kind' => 'widgets', 'in' => 'app/Filament/Widgets', 'for' => 'App\Filament\Widgets'],
+            ],
+            'resources' => [],
+            'pages' => ['App\Filament\Pages\Reports', 'App\Filament\Pages\Settings'],
+            'widgets' => [],
+            'page_methods' => [['method' => 'login', 'class' => 'App\Filament\Pages\Auth\Login'], ['method' => 'registration', 'class' => '']],
+            'middleware' => ['Illuminate\Session\Middleware\StartSession'],
+            'auth_middleware' => ['Filament\Http\Middleware\Authenticate'],
+        ], $facts[0]->data, 'positional and named arguments; computed items and middleware aliases are skipped; calls on other variables are not the panel');
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'
