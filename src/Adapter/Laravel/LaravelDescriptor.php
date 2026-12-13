@@ -8,6 +8,7 @@ use QaImpact\Adapter\AdapterDescriptor;
 use QaImpact\Adapter\EdgeKind;
 use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
+use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
@@ -44,6 +45,9 @@ final class LaravelDescriptor
                 new EdgeKind(RouteEntryPoints::FORM_REQUEST, EdgeRole::Call),
                 // A controller method → the route binding methods of a model its URI binds.
                 new EdgeKind(RouteEntryPoints::ROUTE_BINDING, EdgeRole::Call),
+                // An abstract type → the class the container binds to it (`bind`, `singleton`, `scoped`,
+                // contextual, `$bindings`, `#[Bind]`), like Magento's di_preference.
+                new EdgeKind(BindingDerivation::KIND, EdgeRole::Binding, comparedAsConfiguration: true),
             ],
             areas: [],
             componentNoun: 'package',
