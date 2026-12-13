@@ -12,6 +12,7 @@ use QaImpact\Adapter\Laravel\Derivation\ClassChain;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
 use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
@@ -31,7 +32,8 @@ use QaImpact\Index\SnapshotView;
  * booted, and `php artisan route:list` is not an input (D19).
  *
  * Stage L3: routes and their middleware become `route` and `route_group` entry points; L4 commands
- * and scheduled tasks; L5 the container's bindings, facades, jobs, events, model events, mail and scopes.
+ * and scheduled tasks; L5 the container's bindings, facades, jobs, events, model events, mail and scopes,
+ * and hints for what Laravel runs in ways the trace cannot follow (policies, accessors, providers …).
  */
 final class LaravelAdapter implements FrameworkAdapter
 {
@@ -94,6 +96,7 @@ final class LaravelAdapter implements FrameworkAdapter
             ModelEventDerivation::derive($view, $chain),
             MailDerivation::derive($view, $chain),
             ScopeDerivation::derive($view, $chain),
+            HintDerivation::derive($view, $chain, $routes),
         ];
 
         return new DerivedFacts(

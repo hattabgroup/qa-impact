@@ -158,4 +158,25 @@ final class LaravelFacts
      * `dispatches_events`), queued.
      */
     public const string MODEL_EVENT = 'laravel_model_event';
+
+    /**
+     * A policy registered for a model: subject the model class, value the policy class. Data:
+     * source (`$policies`, `Gate::policy`, `attribute` for `#[UsePolicy]`). A discovered policy
+     * (`App\Policies\PostPolicy` for `App\Models\Post`) has no fact.
+     */
+    public const string POLICY = 'laravel_policy';
+
+    /**
+     * A gate ability: subject the ability (`edit-settings`), value the method or closure that
+     * decides it (`App\Policies\Settings::edit()`, `closure:…`). Data: source (`Gate::define`).
+     */
+    public const string GATE = 'laravel_gate';
+
+    /**
+     * A method of a class or trait Laravel calls when code reads a model property: subject the
+     * class, name the method, value `accessor`, `mutator`, `attribute` (a method typed
+     * `Attribute`) or `relation`. Data: attribute, the property it stands for (`full_name`,
+     * `posts`).
+     */
+    public const string MODEL_MEMBER = 'laravel_model_member';
 }

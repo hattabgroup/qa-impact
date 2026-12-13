@@ -40,7 +40,6 @@ final class RouteEntryPoints
     private const array VERBS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 
     private const string FORM_REQUEST_CLASS = 'illuminate\foundation\http\formrequest';
-    private const array MODEL_CLASSES = ['illuminate\database\eloquent\model', 'illuminate\foundation\auth\user', 'illuminate\database\eloquent\relations\pivot'];
 
     /** The FormRequest methods Laravel calls when it resolves one (ValidatesWhenResolvedTrait, FormRequest). */
     private const array FORM_REQUEST_HOOKS = ['authorize', 'rules', 'prepareForValidation', 'validationData', 'withValidator', 'after', 'messages', 'attributes', 'passedValidation', 'failedValidation', 'failedAuthorization'];
@@ -245,7 +244,7 @@ final class RouteEntryPoints
                         $candidates[] = [$source, $hook, self::FORM_REQUEST, 'validates ' . $class, $route];
                     }
                 }
-                if ([] !== array_intersect_key($ancestors, array_flip(self::MODEL_CLASSES)) && 1 === preg_match('/\{' . preg_quote($name, '/') . '(?::[^}]*)?\??\}/', $route->uri)) {
+                if ([] !== array_intersect_key($ancestors, ClassChain::MODELS) && 1 === preg_match('/\{' . preg_quote($name, '/') . '(?::[^}]*)?\??\}/', $route->uri)) {
                     foreach ($this->hooks($ancestors, self::BINDING_HOOKS) as $hook) {
                         $candidates[] = [$source, $hook, self::ROUTE_BINDING, 'binds {' . $name . '} to ' . $class, $route];
                     }
