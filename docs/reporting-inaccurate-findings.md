@@ -45,6 +45,14 @@ This creates a small Git repository with one Magento-shaped module and two commi
 
 Use `--module=Vendor_Module` for a different module name, and add modules as your case needs them (listing each in `app/etc/config.php`).
 
+For a Laravel project, use `--framework=laravel`:
+
+```
+qa-impact repro:init /tmp/repro --framework=laravel
+```
+
+This creates a Laravel 12 application with no Laravel code and no `vendor/`. An interface is bound in `AppServiceProvider`, and the controller of `GET /greeting/{name}` uses it; `head` changes the bound class. Reshape it the same way: keep only the routes, controllers, bindings, commands, jobs, listeners, templates or components the problem needs. Set your Laravel version in `composer.json` and `composer.lock`, with the packages your case uses (Livewire, Inertia, Filament). For Laravel 10 or earlier, replace `bootstrap/app.php` with the HTTP and Console Kernels.
+
 If the problem only appears with a real dependency in `vendor/`, write a small stand-in package under `vendor/` in the reproducer, with a `registration.php`, instead of the real one.
 
 ## 3. Open the issue
