@@ -15,13 +15,14 @@ use QaImpact\Php\Ast\ScopeTracker;
  * What Laravel declares in PHP, read statically from the syntax tree the PHP extractor shares
  * (PhpAst): routes and their groups (RouteCollector), middleware (MiddlewareCollector), the
  * class-typed parameters of controller methods (ParameterCollector), Artisan commands
- * (CommandCollector) and scheduled tasks (ScheduleCollector). Facts
+ * (CommandCollector), scheduled tasks (ScheduleCollector) and container bindings
+ * (BindingCollector). Facts
  * are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
  */
 final class LaravelPhpExtractor implements FileExtractor
 {
     /** Files that mention none of these declare nothing this extractor reads, and are not parsed again. */
-    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule'];
+    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give'];
 
     public function id(): string
     {
@@ -48,9 +49,10 @@ final class LaravelPhpExtractor implements FileExtractor
         $parameters = new ParameterCollector();
         $commands = new CommandCollector();
         $schedule = new ScheduleCollector();
-        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule))->traverse($ast->stmts);
+        $bindings = new BindingCollector();
+        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings))->traverse($ast->stmts);
 
-        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts];
+        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts];
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
 
         return new FileFacts(config: $facts);

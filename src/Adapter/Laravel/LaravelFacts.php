@@ -93,4 +93,14 @@ final class LaravelFacts
      * class, target_dynamic.
      */
     public const string SCHEDULE = 'laravel_schedule';
+
+    /**
+     * A container binding: subject the abstract type, name the lifetime (`bind`, `singleton`,
+     * `scoped`) or `contextual`, value the concrete class ('' when it can't be read, e.g. a closure
+     * that builds its object from computed values). Data: source (`property` for a provider's
+     * `$bindings`/`$singletons`, `attribute` for `#[Bind]`/`#[BindWhen]`; none for a call), when (a
+     * contextual binding's consumers), environments (`#[Bind]`, `['*']` for every one) and condition
+     * (`#[BindWhen]`).
+     */
+    public const string BINDING = 'laravel_binding';
 }

@@ -497,6 +497,66 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['parameters'] ?? null, $f->bool('class'), $f->bool('target_dynamic')], $facts), 'a Schedule that is not a typed parameter is not read');
     }
 
+    public function testReadsContainerBindings(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App\Providers;
+
+            use App\Contracts\Gateway;
+            use App\Contracts\Mailer;
+            use App\Contracts\Reports;
+            use App\Services\StripeGateway;
+            use Illuminate\Container\Container;
+            use Illuminate\Support\Facades\App;
+            use Illuminate\Support\ServiceProvider;
+
+            class AppServiceProvider extends ServiceProvider
+            {
+                public $bindings = [Gateway::class => StripeGateway::class];
+                public array $singletons = ['App\Contracts\Clock' => \App\Support\SystemClock::class, 'cache.alias' => \App\Support\Cache::class];
+
+                public function register(): void
+                {
+                    $this->app->singleton(Mailer::class, fn ($app): \App\Services\SmtpMailer => $app->make(\App\Services\SmtpMailer::class));
+                    $this->app->bind(Reports::class, function ($app) {
+                        return new \App\Services\PdfReports($app['config']['reports']);
+                    });
+                    app()->scopedIf(\App\Contracts\Tenant::class, \App\Support\CurrentTenant::class);
+                    App::bind(\App\Contracts\Search::class, fn () => config('search.fast') ? new \App\Search\Fast() : new \App\Search\Slow());
+                    Container::getInstance()->bind(\App\Contracts\Queue::class, 'App\Support\SyncQueue');
+                    $this->app->bind('reports', \App\Services\PdfReports::class);
+                    $this->app->singleton(\App\Services\SmtpMailer::class);
+                    $this->app->when([\App\Http\Controllers\PhotoController::class, \App\Jobs\Resize::class])->needs(\App\Contracts\Filesystem::class)->give(\App\Support\LocalDisk::class);
+                    $this->app->when(\App\Jobs\Resize::class)->needs('$limit')->give(10);
+                    $other->bind(\App\Contracts\Ignored::class, \App\Ignored::class);
+                }
+            }
+
+            #[\Illuminate\Container\Attributes\Bind(\App\Payments\Live::class, environments: ['production'])]
+            #[\Illuminate\Container\Attributes\Bind(\App\Payments\Fake::class)]
+            #[\Illuminate\Container\Attributes\BindWhen(\App\Payments\Beta::class, fn () => true)]
+            #[\Illuminate\Container\Attributes\Singleton]
+            interface Payments
+            {
+            }
+            PHP, 'app/Providers/AppServiceProvider.php'), LaravelFacts::BINDING);
+
+        self::assertSame([
+            ['App\Contracts\Gateway', 'bind', 'App\Services\StripeGateway', ['source' => 'property']],
+            ['App\Contracts\Clock', 'singleton', 'App\Support\SystemClock', ['source' => 'property']],
+            ['App\Contracts\Mailer', 'singleton', 'App\Services\SmtpMailer', []],
+            ['App\Contracts\Reports', 'bind', 'App\Services\PdfReports', []],
+            ['App\Contracts\Tenant', 'scoped', 'App\Support\CurrentTenant', []],
+            ['App\Contracts\Search', 'bind', '', []],
+            ['App\Contracts\Queue', 'bind', 'App\Support\SyncQueue', []],
+            ['App\Contracts\Filesystem', 'contextual', 'App\Support\LocalDisk', ['when' => ['App\Http\Controllers\PhotoController', 'App\Jobs\Resize']]],
+            ['App\Providers\Payments', 'singleton', 'App\Payments\Live', ['source' => 'attribute', 'environments' => ['production']]],
+            ['App\Providers\Payments', 'singleton', 'App\Payments\Fake', ['source' => 'attribute', 'environments' => ['*']]],
+            ['App\Providers\Payments', 'singleton', 'App\Payments\Beta', ['source' => 'attribute', 'condition' => true]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data], $facts), 'string aliases, a class bound to itself, primitives and other variables are not read');
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'

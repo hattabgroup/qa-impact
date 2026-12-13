@@ -7,6 +7,7 @@ namespace QaImpact\Adapter\Laravel;
 use QaImpact\Adapter\AdapterDescriptor;
 use QaImpact\Adapter\AdapterFiles;
 use QaImpact\Adapter\FrameworkAdapter;
+use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
@@ -22,7 +23,8 @@ use QaImpact\Index\SnapshotView;
  * Laravel 12 and 13; 11 works; 10 and older best effort (D22). Read statically: the app is never
  * booted, and `php artisan route:list` is not an input (D19).
  *
- * Stage L3: routes and their middleware become `route` and `route_group` entry points.
+ * Stage L3: routes and their middleware become `route` and `route_group` entry points; L4 commands
+ * and scheduled tasks; L5 the container's bindings.
  */
 final class LaravelAdapter implements FrameworkAdapter
 {
@@ -74,12 +76,13 @@ final class LaravelAdapter implements FrameworkAdapter
         $facts = RouteEntryPoints::derive($view, $routes);
         $commands = CommandEntryPoints::derive($view);
         $schedule = ScheduleEntryPoints::derive($view, $commands);
+        $bindings = BindingDerivation::derive($view);
 
         return new DerivedFacts(
-            $facts->edges,
+            [...$facts->edges, ...$bindings->edges],
             [...$facts->entryPoints, ...$commands->entryPoints, ...$schedule->entryPoints],
             $facts->components,
-            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues, ...$schedule->issues],
+            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues, ...$schedule->issues, ...$bindings->issues],
         );
     }
 
