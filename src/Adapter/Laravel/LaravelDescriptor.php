@@ -104,6 +104,15 @@ final class LaravelDescriptor
             componentExample: 'acme/billing',
             hintIssueCodes: [...HintDerivation::CODES, ViewDerivation::DYNAMIC],
             phpFeatures: new PhpAnalysisFeatures(namedClosures: true, containerResolution: true),
+            // view: "posts.show", "posts.*", "blog::post" (the app's override or the package's), "Users/Show" (an Inertia page)
+            viewPaths: [
+                'resources/views/{name}.blade.php',
+                'resources/views/{name}.php',
+                'resources/js/Pages/{name}.*',
+                'resources/js/pages/{name}.*',
+                'resources/views/vendor/{namespace}/{name}.blade.php',
+                '*/{namespace}/*/{name}.blade.php',
+            ],
         );
     }
 }

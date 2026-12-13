@@ -17,6 +17,8 @@ use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
 use QaImpact\Result\AnalysisResult;
 use QaImpact\Result\PartialReason;
+use QaImpact\Scenario\Catalog;
+use QaImpact\Scenario\CatalogLoader;
 use QaImpact\Tests\Support\LaravelSkeleton;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
@@ -274,6 +276,86 @@ final class LaravelViewImpactTest extends TestCase
 
         self::assertSame(['ep:route:GET:/pages/{page}'], self::ids($result));
         self::assertSame(['App\Http\Controllers\PostController::dynamic(): view($page ?: $default)'], array_map(static fn(Note $n): string => $n->symbol . ': ' . $n->detail, array_values(array_filter($result->notes, static fn(Note $n): bool => 'dynamic_view_name' === $n->reason))));
+    }
+
+    public function testAViewSelectorMatchesTheTemplatesAChangePassesThrough(): void
+    {
+        $dir = TempDirectory::create();
+        file_put_contents($dir . '/views.yml', <<<'YAML'
+            version: 1
+            scenarios:
+              - id: LAYOUT-001
+                title: Every page
+                priority: high
+                entry_points:
+                  - view: layouts.app
+              - id: POST-PARTS-001
+                title: Post details
+                priority: medium
+                entry_points:
+                  - view: posts.partials.*
+              - id: ABOUT-001
+                title: About page
+                priority: low
+                entry_points:
+                  - view: resources/views/pages/about.blade.php
+              - id: BLOG-001
+                title: Blog post
+                priority: low
+                entry_points:
+                  - view: blog::post
+            YAML);
+        $catalog = (new CatalogLoader($dir))->load([$dir . '/views.yml']);
+
+        self::assertSame(['scn:LAYOUT-001', 'scn:ABOUT-001'], self::scenarios(['layout' => 'Store'], $catalog), 'the changed layout, and a page that extends it');
+        self::assertSame(['scn:POST-PARTS-001'], self::scenarios(['author' => 'written by'], $catalog), 'an include of an include; the layout is not on the way');
+        self::assertSame(['scn:BLOG-001'], self::scenarios(['override' => 'News'], $catalog), "the app's override of a package view");
+        self::assertSame([], self::scenarios(['alert' => 'Tip'], $catalog));
+    }
+
+    public function testConfigurationMigrationsAndTranslationsAreUntracedFiles(): void
+    {
+        $repo = self::project(self::DEFAULTS);
+        $base = $repo->commit('v1');
+        $repo->write('config/services.php', "<?php\n\nreturn ['stripe' => ['key' => env('STRIPE_KEY')]];\n");
+        $repo->write('config/billing/plans.php', "<?php\n\nreturn ['basic' => 10];\n");
+        $repo->write('database/migrations/2026_01_01_000000_create_posts_table.php', "<?php\n\nreturn new class extends Illuminate\\Database\\Migrations\\Migration {\n    public function up(): void {}\n};\n");
+        $repo->write('lang/en/auth.php', "<?php\n\nreturn ['failed' => 'No match.'];\n");
+        $repo->write('lang/fr.json', "{\"Hello\": \"Bonjour\"}\n");
+        $repo->write('resources/lang/vendor/blog/de/post.php', "<?php\n\nreturn ['title' => 'Titel'];\n");
+        $repo->write('database/seeders/PostSeeder.php', "<?php\n\nclass PostSeeder {}\n");
+        $head = $repo->commit('v2');
+        $result = (new ImpactAnalyzer(self::service($repo)))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
+
+        $untraced = array_values(array_filter($result->partialReasons, static fn(PartialReason $r): bool => PartialReason::UNTRACED_FILE === $r->code));
+        self::assertSame([
+            ['config/billing/plans.php', "config('billing.plans.…')"],
+            ['config/services.php', "config('services.…')"],
+            ['database/migrations/2026_01_01_000000_create_posts_table.php', 'php artisan migrate'],
+            ['lang/en/auth.php', "'auth.…' in the 'en' locale"],
+            ['lang/fr.json', "in the 'fr' locale"],
+            ['resources/lang/vendor/blog/de/post.php', "'blog::post.…' in the 'de' locale"],
+        ], array_map(static function (PartialReason $r): array {
+            preg_match("/config\('[^']+'\)|php artisan migrate|'[^']+' in the '[a-z]+' locale|in the '[a-z]+' locale/", $r->message, $m);
+
+            return [(string) $r->path, $m[0] ?? $r->message];
+        }, $untraced), 'a seeder is code');
+    }
+
+    /**
+     * @param array<string, string> $changes
+     *
+     * @return list<string>
+     */
+    private static function scenarios(array $changes, Catalog $catalog): array
+    {
+        $repo = self::project(self::DEFAULTS);
+        $base = $repo->commit('v1');
+        self::project([...self::DEFAULTS, ...$changes], $repo);
+        $head = $repo->commit('v2');
+        $result = (new ImpactAnalyzer(self::service($repo)))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0, catalog: $catalog);
+
+        return array_column($result->scenarios, 'id');
     }
 
     /**

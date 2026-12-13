@@ -78,6 +78,7 @@
                 "entry_point": {"type": "string", "pattern": "^ep:"},
                 "event": {"type": "string", "examples": ["sales_order_place_after"]},
                 "symbol": {"type": "string", "examples": ["Magento\\Quote\\Model\\QuoteManagement::placeOrder", "Acme\\Cart\\Model\\Adder"]},
+                "view": {"type": "string", "pattern": "^\\S+$", "examples": ["posts.show", "blog::post", "Users/Show", "resources/views/layouts/app.blade.php"], "description": "A view file the change's trace passes through: a view name (Laravel's Blade dot name or Inertia page) or a file path."},
                 "module": {"type": "string", "pattern": "^[^\\s:]+$", "examples": ["Magento_Checkout", "Acme_*"], "description": "A component name in the adapter's form, e.g. Magento's Vendor_Module."}
             }
         }

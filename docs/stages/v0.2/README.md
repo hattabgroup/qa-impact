@@ -30,7 +30,7 @@ v0.1 ships one framework adapter, Magento 2. v0.2 adds **Laravel**, and makes th
 | L3 | Laravel core, detection and routes | [l03-laravel-routes.md](l03-laravel-routes.md) | Done |
 | L4 | Console: commands and the schedule | [l04-console.md](l04-console.md) | Done |
 | L5 | Container, dispatch and hints | [l05-container-dispatch.md](l05-container-dispatch.md) | Done |
-| L6 | Blade, Livewire and Inertia | [l06-views.md](l06-views.md) | In progress |
+| L6 | Blade, Livewire and Inertia | [l06-views.md](l06-views.md) | Done |
 | L7 | Filament (detected level) | [l07-filament.md](l07-filament.md) | Not started |
 | L8 | Example, fixtures and repro | [l08-example-fixtures.md](l08-example-fixtures.md) | Not started |
 | L9 | GitHub Actions | [l09-github-actions.md](l09-github-actions.md) | Not started |

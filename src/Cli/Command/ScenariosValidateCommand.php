@@ -38,7 +38,7 @@ final class ScenariosValidateCommand extends TargetCommand
             ids, unknown or malformed selectors, an expected outcome without an approved source.
 
             Warnings (exit code 0): a scenario without steps or expected outcomes, and a selector that
-            matches nothing indexed at --rev (an entry point, symbol, event or module), which usually
+            matches nothing indexed at --rev (an entry point, symbol, event, view or module), which usually
             means a typo or code that moved.
 
               <info>qa-impact scenarios:validate --repo=. qa/checkout.yml qa/catalog.yml</info>
@@ -93,6 +93,7 @@ final class ScenariosValidateCommand extends TargetCommand
     {
         $entryPoints = array_map(static fn($ep): string => $ep->id, $reader->entryPoints($snapshot));
         $modules = array_map(static fn($c): string => $c->name, $reader->components($snapshot));
+        $paths = null;
         $warnings = [];
         foreach ($catalog->active() as $scenario) {
             foreach ($scenario->selectors as $selector) {
@@ -100,6 +101,7 @@ final class ScenariosValidateCommand extends TargetCommand
                     $selector->selectsEntryPoints() => [] !== array_filter($entryPoints, $selector->matches(...)),
                     'module' === $selector->kind => [] !== array_filter($modules, $selector->matches(...)),
                     'event' === $selector->kind => self::eventExists($selector, $reader, $snapshot),
+                    'view' === $selector->kind => [] !== array_filter($paths ??= $reader->paths($snapshot), $selector->matches(...)),
                     default => $reader->hasSymbolLike($snapshot, $selector->glob) || (!str_contains($selector->glob, '::') && $reader->hasSymbolLike($snapshot, $selector->glob . '::*')),
                 };
                 if (!$found) {
@@ -127,6 +129,7 @@ final class ScenariosValidateCommand extends TargetCommand
             $selector->selectsEntryPoints() => 'entry point',
             'module' === $selector->kind => 'module',
             'event' === $selector->kind => 'event dispatch or observer',
+            'view' === $selector->kind => 'file',
             default => 'symbol',
         };
     }

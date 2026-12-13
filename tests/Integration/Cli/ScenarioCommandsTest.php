@@ -42,6 +42,7 @@ final class ScenarioCommandsTest extends TestCase
                   - module: Acme_Greetings
                   - event: acme_greeting_never
                   - cron: acme_checkout_reminder
+                  - view: app/code/Acme/Greeting/view/frontend/templates/missing.phtml
                 steps: [x]
                 expected: [{outcome: y, source: {type: qa-lead, ref: "QA lead, 2026-11-26"}}]
 
@@ -64,7 +65,7 @@ final class ScenarioCommandsTest extends TestCase
         $process = $this->cli(['scenarios:validate', '--repo=' . self::$repo, '--cache-dir=' . self::$cache, self::$catalogs . '/qa/greeting.yml', self::$catalogs . '/qa/typos.yml']);
 
         $lines = explode("\n", trim($process->getOutput()));
-        self::assertMatchesRegularExpression('/^Catalog OK: 3 scenario\(s\) \(1 retired\) in 2 file\(s\), selectors checked against HEAD \([0-9a-f]{7}\), 4 warning\(s\)$/', $lines[0]);
+        self::assertMatchesRegularExpression('/^Catalog OK: 3 scenario\(s\) \(1 retired\) in 2 file\(s\), selectors checked against HEAD \([0-9a-f]{7}\), 5 warning\(s\)$/', $lines[0]);
         $warnings = array_map(static fn(string $l): string => (string) preg_replace('/ at [0-9a-f]{7}$/', '', $l), \array_slice($lines, 1));
         $file = self::$catalogs . '/qa/typos.yml';
         self::assertSame([
@@ -72,6 +73,7 @@ final class ScenarioCommandsTest extends TestCase
             "warning: {$file}:8: TYPO-001: selector \"symbol: Acme\\Greeting\\Model\\DefaultGreeter::great\" matches no symbol indexed",
             "warning: {$file}:9: TYPO-001: selector \"module: Acme_Greetings\" matches no module indexed",
             "warning: {$file}:10: TYPO-001: selector \"event: acme_greeting_never\" matches no event dispatch or observer indexed",
+            "warning: {$file}:12: TYPO-001: selector \"view: app/code/Acme/Greeting/view/frontend/templates/missing.phtml\" matches no file indexed",
         ], $warnings);
     }
 

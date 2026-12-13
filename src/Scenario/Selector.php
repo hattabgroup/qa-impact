@@ -27,6 +27,8 @@ use QaImpact\Adapter\SelectorSyntax;
  *   entry_point: "ep:…"          any entry point id as the JSON result writes it
  *   event: "sales_order_place_after"                             a traced event
  *   symbol: 'Acme\Cart\Model\Adder::add' or 'Acme\Cart\Model\Adder' (the class or any of its members)
+ *   view: "posts.show" or "resources/views/posts/show.blade.php"    a view file the trace passes through:
+ *                                a name in an adapter's AdapterDescriptor::$viewPaths, or a path
  *   module: "Acme_Cart"          a component the change touches or whose entry point it reaches, in an
  *                                adapter's componentPattern (Magento's Vendor_Module)
  */
@@ -36,9 +38,9 @@ final readonly class Selector
         public string $kind,
         public string $value,
         public int $line,
-        /** Regular expression over entry point ids, symbol display names or module names */
+        /** Regular expression over entry point ids, symbol display names, view file paths or module names */
         public string $pattern,
-        /** The normalised value with `*` wildcards: an entry point id, symbol or module name */
+        /** The normalised value with `*` wildcards: an entry point id, symbol or module name; for a view, its path globs joined by `|` */
         public string $glob,
     ) {}
 
@@ -51,6 +53,11 @@ final readonly class Selector
         $value = trim($value);
         if ('' === $value) {
             throw new \InvalidArgumentException(\sprintf('selector "%s" has an empty value', $kind));
+        }
+        if ('view' === $kind) {
+            $globs = self::view($kinds, $value);
+
+            return new self($kind, $value, $line, '/^(?:' . implode('|', array_map(static fn(string $g): string => substr(self::regex($g), 2, -3), $globs)) . ')$/i', implode('|', $globs));
         }
         $entryPointKind = $kinds->entryPointKind($kind);
         $glob = null !== $entryPointKind ? self::entryPoint($entryPointKind, $value) : match ($kind) {
@@ -88,7 +95,7 @@ final readonly class Selector
         return 'entry_point' === $this->kind || !\in_array($this->kind, AdapterDescriptor::RESERVED_KINDS, true);
     }
 
-    /** Matches an entry point id, a symbol display name (`Acme\X::m()`, `event:name`) or a module name. */
+    /** Matches an entry point id, a symbol display name (`Acme\X::m()`, `event:name`, a file's path) or a module name. */
     public function matches(string $subject): bool
     {
         return 1 === preg_match($this->pattern, $subject);
@@ -108,6 +115,35 @@ final readonly class Selector
         $forms = array_map(static fn(AdapterDescriptor $d): string => \sprintf('a %s name such as %s', $d->componentNoun, $d->componentExample), $kinds->descriptors);
 
         throw new \InvalidArgumentException(\sprintf('module "%s" must be %s', $value, implode(' or ', $forms)));
+    }
+
+    /**
+     * The path globs of a view: the value itself when it is a path (a `/`, and a `.` in its last
+     * segment), else the name in each adapter's viewPaths.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function view(KindRegistry $kinds, string $value): array
+    {
+        self::name('view', $value);
+        $last = substr($value, (int) strrpos($value, '/'));
+        if (str_contains($value, '/') && str_contains($last, '.')) {
+            return [ltrim($value, '/')];
+        }
+        [$namespace, $name] = str_contains($value, '::') ? explode('::', $value, 2) : [null, $value];
+        $globs = [];
+        foreach ($kinds->descriptors as $descriptor) {
+            foreach ($descriptor->viewPaths as $template) {
+                if ((null !== $namespace) === str_contains($template, '{namespace}')) {
+                    $globs[] = strtr($template, ['{name}' => str_replace('.', '/', trim((string) $name, './')), '{namespace}' => (string) $namespace]);
+                }
+            }
+        }
+        if ([] === $globs) {
+            throw new \InvalidArgumentException(\sprintf('view "%s" must be a file path, e.g. %s', $value, null === $namespace ? 'app/code/Acme/Cart/view/frontend/templates/cart.phtml' : 'resources/views/vendor/blog/post.blade.php'));
+        }
+
+        return array_values(array_unique($globs));
     }
 
     private static function entryPoint(EntryPointKind $kind, string $value): string

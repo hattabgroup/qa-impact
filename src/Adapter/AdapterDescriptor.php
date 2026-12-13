@@ -17,7 +17,7 @@ use QaImpact\Php\PhpAnalysisFeatures;
 final readonly class AdapterDescriptor
 {
     /** Scenario selector keys that are not entry point kinds; no adapter may use them as one. */
-    public const array RESERVED_KINDS = ['entry_point', 'event', 'symbol', 'module'];
+    public const array RESERVED_KINDS = ['entry_point', 'event', 'symbol', 'view', 'module'];
 
     /** @var array<string, EntryPointKind> */
     public array $entryPointKinds;
@@ -51,6 +51,15 @@ final readonly class AdapterDescriptor
         public array $hintIssueCodes = [],
         /** PHP-layer features the framework needs, e.g. named closures for route closures */
         public PhpAnalysisFeatures $phpFeatures = new PhpAnalysisFeatures(),
+        /**
+         * How a scenario catalog's `view:` selector names a view file: path globs with `{name}`, the
+         * name with dots as slashes, e.g. Laravel's `resources/views/{name}.blade.php`. Those with
+         * `{namespace}` are for a namespaced name (`blog::post`), the others for a plain one. Without
+         * any, a `view:` selector takes a path.
+         *
+         * @var list<string>
+         */
+        public array $viewPaths = [],
     ) {
         $kinds = [];
         foreach ($entryPointKinds as $kind) {

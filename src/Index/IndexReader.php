@@ -65,6 +65,14 @@ final class IndexReader
     }
 
     /**
+     * @return list<string> every path in the snapshot, sorted
+     */
+    public function paths(Snapshot $snapshot): array
+    {
+        return array_map(static fn(array $row): string => (string) $row['path'], $this->database->all('SELECT path FROM snapshot_file WHERE snapshot_id = ? ORDER BY path', [$snapshot->id]));
+    }
+
+    /**
      * Whether a symbol key matches a glob (`*` = any characters), e.g. `acme\cart\*::add()`.
      */
     public function hasSymbolLike(Snapshot $snapshot, string $glob): bool

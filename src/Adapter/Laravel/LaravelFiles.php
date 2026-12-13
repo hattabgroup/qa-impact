@@ -12,7 +12,8 @@ use QaImpact\Index\Snapshot;
 
 /**
  * Laravel's file rules. Blade templates end in `.php` but are not PHP code: they are views (L6.1),
- * as are the scripts, single-file components and styles under resources/ (L6.3). Configuration, migrations and translations get their partial reasons in L6.4.
+ * as are the scripts, single-file components and styles under resources/ (L6.3). Configuration,
+ * migrations and translations are `untraced_file`s (L6.4).
  */
 final class LaravelFiles implements AdapterFiles
 {
@@ -58,9 +59,19 @@ final class LaravelFiles implements AdapterFiles
         return str_ends_with(strtolower($path), '.blade.php') || (new ScriptExtractor())->supports($path);
     }
 
+    /**
+     * Configuration, migrations and translations (L6.4): code reads them by key (`config('mail.from')`,
+     * `__('auth.failed')`) or Artisan runs them, which the trace does not follow.
+     */
     public function untracedFile(string $path): ?string
     {
-        return null;
+        return match (true) {
+            1 === preg_match('#^config/(.+)\.php$#', $path, $m) => \sprintf("Changed configuration: the trace does not follow config() reads. Test the features that use config('%s.…'), and the services it sets up, in each environment whose .env changes its values.", str_replace('/', '.', $m[1])),
+            1 === preg_match('#^database/migrations/.+\.php$#', $path) => 'Changed migration: it changes the database when it runs (php artisan migrate), which the trace does not follow. Run it on a copy of production data, test its rollback, and test the features that read or write the tables it changes.',
+            1 === preg_match('#^(?:resources/)?lang/(?:vendor/[^/]+/)?([^/]+)\.json$#', $path, $m) => \sprintf("Changed translation: the trace does not follow __() and @lang. Check the pages that show the texts it changes in the '%s' locale.", $m[1]),
+            1 === preg_match('#^(?:resources/)?lang/(?:vendor/([^/]+)/)?([^/]+)/(.+)\.php$#', $path, $m) => \sprintf("Changed translation: the trace does not follow __(), trans() and @lang. Check the pages that show texts from '%s%s.…' in the '%s' locale.", '' === $m[1] ? '' : $m[1] . '::', str_replace('/', '.', $m[3]), $m[2]),
+            default => null,
+        };
     }
 
     public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, ?Component $owner): ?string
