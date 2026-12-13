@@ -37,7 +37,7 @@ final readonly class AdapterDescriptor
         public array $areas,
         /** What a component is called in reports and catalogs, e.g. "module" */
         public string $componentNoun,
-        /** A component name, as a scenario catalog's `module:` selector accepts it (`*` allowed), e.g. `^[A-Za-z0-9*]+_[A-Za-z0-9_*]+$` */
+        /** A component name, as a scenario catalog's `module:` selector accepts it (`*` allowed), e.g. `^[A-Za-z0-9*]+_[A-Za-z0-9_*]+$`; used between `/` delimiters, so a `/` is written `\/` */
         public string $componentPattern,
         /** e.g. "Acme_Cart" */
         public string $componentExample,

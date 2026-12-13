@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QaImpact\Tests\Integration\Adapter;
+
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\TestCase;
+use QaImpact\Adapter\AdapterRegistry;
+use QaImpact\Adapter\KindRegistry;
+use QaImpact\Adapter\Laravel\ComposerFacts;
+use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
+use QaImpact\Adapter\Laravel\LaravelAdapter;
+use QaImpact\Adapter\Laravel\LaravelVersion;
+use QaImpact\Adapter\Magento\MagentoAdapter;
+use QaImpact\Adapter\RepositoryTree;
+use QaImpact\Index\Extraction\ConfigFact;
+use QaImpact\Index\IndexService;
+use QaImpact\Index\IndexSettings;
+use QaImpact\Scenario\Selector;
+use QaImpact\Tests\Support\AcmeGreetingFixture;
+use QaImpact\Tests\Support\LaravelSkeleton;
+use QaImpact\Tests\Support\TempDirectory;
+use QaImpact\Tests\Support\TempGitRepo;
+
+/**
+ * The Laravel adapter's skeleton (v0.2 stage L3.1): detection, file rules, Composer facts and the
+ * Laravel version. Routes come in L3.2–L3.4, and with them the adapter contract suite.
+ */
+#[RequiresPhpExtension('pdo_sqlite')]
+final class LaravelAdapterTest extends TestCase
+{
+    public function testDetectsALaravelApplicationOfEitherStructure(): void
+    {
+        $adapter = new LaravelAdapter();
+
+        foreach (['modern' => LaravelSkeleton::modern(), 'classic' => LaravelSkeleton::classic()] as $structure => $repo) {
+            $repo->commit('v1');
+            self::assertTrue($adapter->detect(new RepositoryTree($repo->path, $repo->head())), $structure);
+            self::assertFalse((new MagentoAdapter())->detect(new RepositoryTree($repo->path, $repo->head())), 'Magento does not claim a Laravel app');
+        }
+    }
+
+    public function testDoesNotDetectMagentoAPackageOrABrokenManifest(): void
+    {
+        $magento = AcmeGreetingFixture::create();
+        $package = TempGitRepo::create()->write('composer.json', '{"name": "acme/billing", "require": {"illuminate/support": "^12.0"}}');
+        $package->commit('v1');
+        $broken = TempGitRepo::create()->write('composer.json', '{"require": {"laravel/framework": ');
+        $broken->commit('v1');
+
+        foreach ([$magento, $package, $broken] as $repo) {
+            self::assertFalse((new LaravelAdapter())->detect(new RepositoryTree($repo->path, $repo->head())), $repo->path);
+        }
+    }
+
+    public function testTheDescriptorDeclaresRoutesAndTurnsOnThePhpFeatures(): void
+    {
+        $descriptor = (new LaravelAdapter())->descriptor();
+        $registry = new KindRegistry([$descriptor]);
+
+        self::assertSame(['route', 'route_group'], array_keys($descriptor->entryPointKinds));
+        self::assertSame('ep:route:GET:/users/{user}', Selector::parse('route', 'GET /users/{user}', 1, $registry)->glob);
+        self::assertSame('ep:route_group:web', Selector::parse('route_group', 'web', 1, $registry)->glob);
+        self::assertSame('module', Selector::parse('module', 'acme/billing', 1, $registry)->kind);
+        self::assertSame('+closures+container', $descriptor->phpFeatures->suffix());
+        self::assertCount(2, KindRegistry::of([...AdapterRegistry::create(AdapterRegistry::NAMES), new LaravelAdapter()])->descriptors, 'no clash with Magento');
+    }
+
+    public function testTheIndexReadsComposerAndLeavesBladeAndStorageOut(): void
+    {
+        $repo = LaravelSkeleton::modern();
+        $repo->commit('v1');
+        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new LaravelAdapter()]));
+        $snapshot = $service->snapshotFor($service->resolve('HEAD'));
+        $reader = $service->reader();
+
+        self::assertSame([], $reader->parseErrors($snapshot), 'a Blade template is not parsed as PHP');
+        self::assertSame([], $reader->symbolsAt($snapshot, 'storage/logs/laravel.log'));
+        self::assertContains('php@3+closures+container', array_map(static fn($e): string => $e->id(), $service->settings()->extractors));
+        $facts = $reader->configFacts($snapshot, [ComposerFacts::PACKAGE, ComposerFacts::REQUIRE, ComposerFacts::AUTOLOAD]);
+        self::assertSame(
+            ['composer.json composer_autoload App\\ app/', 'composer.json composer_autoload Database\\Factories\\ database/factories/', 'composer.json composer_autoload Tests\\ tests/', 'composer.json composer_require laravel/framework ^12.0', 'composer.json composer_require php ^8.2', 'composer.json composer_require phpunit/phpunit ^11.5', 'composer.lock composer_package laravel/framework v12.3.0', 'composer.lock composer_package phpunit/phpunit 11.5.2'],
+            self::sorted(array_map(static fn(array $f): string => $f['location']->path . ' ' . $f['fact']->type . ' ' . $f['fact']->subject . ' ' . $f['fact']->value, $facts)),
+        );
+        $lock = array_values(array_filter($facts, static fn(array $f): bool => 'laravel/framework' === $f['fact']->subject && ComposerFacts::PACKAGE === $f['fact']->type));
+        self::assertSame(4, $lock[0]['fact']->line, 'the line of the package in composer.lock');
+    }
+
+    public function testTheVersionComesFromTheLockThenTheConstraint(): void
+    {
+        $fact = static fn(string $type, string $value, string $path): array => ['path' => $path, 'fact' => new ConfigFact($type, '*', ComposerFacts::FRAMEWORK, '', $value, [], 1)];
+
+        $locked = LaravelVersion::fromFacts([$fact(ComposerFacts::REQUIRE, '^11.0', 'composer.json'), $fact(ComposerFacts::PACKAGE, 'v12.3.0', 'composer.lock')]);
+        self::assertSame(['12.3.0', 12, 'composer.lock', LaravelVersion::FULL], [$locked->version, $locked->major, $locked->source, $locked->support()]);
+
+        $constraint = LaravelVersion::fromFacts([$fact(ComposerFacts::REQUIRE, '^11.31|^12.0', 'composer.json')]);
+        self::assertSame([null, 12, 'composer.json'], [$constraint->version, $constraint->major, $constraint->source]);
+
+        self::assertSame(LaravelVersion::WORKS, LaravelVersion::fromFacts([$fact(ComposerFacts::PACKAGE, 'v11.44.0', 'composer.lock')])->support());
+        self::assertSame(LaravelVersion::BEST_EFFORT, LaravelVersion::fromFacts([$fact(ComposerFacts::PACKAGE, '10.48.0', 'composer.lock')])->support());
+        self::assertSame(LaravelVersion::UNTESTED, LaravelVersion::fromFacts([$fact(ComposerFacts::PACKAGE, 'v14.0.0', 'composer.lock')])->support());
+        self::assertSame(LaravelVersion::UNKNOWN, LaravelVersion::fromFacts([])->support());
+    }
+
+    public function testComposerExtractorReportsInvalidJson(): void
+    {
+        $facts = (new ComposerExtractor())->extract('{"require": ', str_repeat('a', 40), 'composer.json');
+
+        self::assertCount(1, $facts->parseErrors);
+        self::assertStringStartsWith('Invalid JSON', $facts->parseErrors[0]->message);
+        self::assertFalse((new ComposerExtractor())->supports('vendor/acme/billing/composer.json'), 'only the root files');
+    }
+
+    /**
+     * @param list<string> $lines
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $lines): array
+    {
+        sort($lines);
+
+        return $lines;
+    }
+}
