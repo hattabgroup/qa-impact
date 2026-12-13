@@ -12,6 +12,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeVisitorAbstract;
 use QaImpact\Model\Strength;
+use QaImpact\Php\PhpAnalysisFeatures;
 use QaImpact\Php\Reference;
 use QaImpact\Php\ReferenceKind;
 use QaImpact\Php\SymbolId;
@@ -32,11 +33,18 @@ use QaImpact\Php\UnresolvedReference;
  * With named closures (ClosureNamer), code inside a closure is the closure's, and the symbol around
  * it gets a `closure` reference to it: running that code may run the closure.
  *
+ * With container resolution, `app(X::class)`, `resolve(X::class)`, `app()->make(X::class)`,
+ * `App::make(X::class)` and `$this->app->make(X::class)` evaluate to an X (inferred: the container may
+ * bind another class to X). A computed id is an UnresolvedReference (`container_resolution`).
+ *
  * @internal
  */
 final class ReferenceCollector extends NodeVisitorAbstract
 {
     private const int MAX_EXPRESSION_LENGTH = 120;
+
+    /** Set on a resolution whose computed id was already reported with the call on its result */
+    private const string CONTAINER_REPORTED = 'qaImpactContainerReported';
 
     /** @var list<Reference> */
     private array $references = [];
@@ -63,7 +71,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
         private readonly TypeResolver $types,
         private readonly string $code,
         string $path,
-        private readonly bool $namedClosures = false,
+        private readonly PhpAnalysisFeatures $features = new PhpAnalysisFeatures(),
     ) {
         $this->sources = [SymbolId::file($path)];
     }
@@ -233,7 +241,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
     /** With named closures: links the code around the closure to it, and makes it the source. */
     private function enterNamedClosure(Expr\Closure|Expr\ArrowFunction $node): bool
     {
-        if (!$this->namedClosures) {
+        if (!$this->features->namedClosures) {
             return false;
         }
         $id = $node->getAttribute(ClosureNamer::ATTRIBUTE);
@@ -305,6 +313,15 @@ final class ReferenceCollector extends NodeVisitorAbstract
     {
         $class = $this->currentClass();
 
+        $service = $this->containerArgument($expr);
+        if (null !== $service) {
+            $resolved = $this->containerClass($service);
+
+            return null === $resolved
+                ? [[], Strength::Inferred, null, UnresolvedReason::ContainerResolution]
+                : [[$resolved], Strength::Inferred, 'container resolution', UnresolvedReason::UnknownReceiverType];
+        }
+
         if ($expr instanceof Expr\Variable && 'this' === $expr->name) {
             if (null === $class) {
                 return [[], Strength::Inferred, null, UnresolvedReason::UnknownReceiverType];
@@ -351,6 +368,54 @@ final class ReferenceCollector extends NodeVisitorAbstract
         return [[], Strength::Inferred, null, UnresolvedReason::UnknownReceiverType];
     }
 
+    // --- container resolution ---------------------------------------------------------------
+
+    /** A resolution with a computed id, unless the call on its result reported it. */
+    private function containerSite(Expr\CallLike $node): void
+    {
+        $service = $this->containerArgument($node);
+        if (null !== $service && null === $this->containerClass($service) && true !== $node->getAttribute(self::CONTAINER_REPORTED)) {
+            $this->addUnresolved(UnresolvedReason::ContainerResolution, $node, null);
+        }
+    }
+
+    /** The service id of a container resolution, or null when the expression is not one (or the feature is off). */
+    private function containerArgument(Expr $expr): ?Expr
+    {
+        if (!$this->features->containerResolution || !$expr instanceof Expr\CallLike || $expr->isFirstClassCallable()) {
+            return null;
+        }
+        $resolves = match (true) {
+            $expr instanceof Expr\FuncCall => $expr->name instanceof Name && \in_array(strtolower($expr->name->getLast()), ['app', 'resolve'], true),
+            $expr instanceof Expr\MethodCall, $expr instanceof Expr\NullsafeMethodCall => $expr->name instanceof Identifier && 'make' === $expr->name->toLowerString() && self::isContainer($expr->var),
+            $expr instanceof Expr\StaticCall => $expr->name instanceof Identifier && 'make' === $expr->name->toLowerString()
+                && $expr->class instanceof Name && \in_array(strtolower($expr->class->toString()), ['app', 'illuminate\\support\\facades\\app'], true),
+            default => false,
+        };
+
+        return $resolves ? ($expr->getArgs()[0] ?? null)?->value : null;
+    }
+
+    /** `app()` and `$this->app`, Laravel's container. */
+    private static function isContainer(Expr $expr): bool
+    {
+        return ($expr instanceof Expr\FuncCall && $expr->name instanceof Name && 'app' === strtolower($expr->name->getLast()) && [] === $expr->args)
+            || ($expr instanceof Expr\PropertyFetch && $expr->var instanceof Expr\Variable && 'this' === $expr->var->name && $expr->name instanceof Identifier && 'app' === $expr->name->toString());
+    }
+
+    /** `X::class` or a fully qualified class name in a string; null for a computed id or an alias such as 'cache'. */
+    private function containerClass(Expr $service): ?string
+    {
+        if ($service instanceof Expr\ClassConstFetch && $service->class instanceof Name && $service->name instanceof Identifier && 'class' === $service->name->toLowerString()) {
+            return $this->className($service->class)[0] ?? null;
+        }
+        if ($service instanceof Node\Scalar\String_ && 1 === preg_match('/^\\\\?[A-Za-z_]\w*(\\\\[A-Za-z_]\w*)+$/', $service->value)) {
+            return ltrim($service->value, '\\');
+        }
+
+        return null;
+    }
+
     // --- references -------------------------------------------------------------------------
 
     private function methodCall(Expr\MethodCall|Expr\NullsafeMethodCall $node): void
@@ -360,9 +425,18 @@ final class ReferenceCollector extends NodeVisitorAbstract
 
             return;
         }
+        if (null !== $this->containerArgument($node)) {
+            $this->containerSite($node);
+
+            return;
+        }
         $method = $node->name->toString();
         $line = $node->name->getStartLine();
         [$types, $strength, $via, $reason] = $this->typeOf($node->var);
+        if (UnresolvedReason::ContainerResolution === $reason) {
+            // Reported here, with the method called on the result, not again at the resolution.
+            $node->var->setAttribute(self::CONTAINER_REPORTED, true);
+        }
         if ('dispatch' === strtolower($method)) {
             $this->eventDispatch($node, $types, $line);
         }
@@ -419,6 +493,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
 
     private function staticCall(Expr\StaticCall $node): void
     {
+        $this->containerSite($node);
         if (!$node->name instanceof Identifier) {
             $this->addUnresolved(UnresolvedReason::DynamicMethodName, $node, null);
 
@@ -475,6 +550,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
 
     private function functionCall(Expr\FuncCall $node): void
     {
+        $this->containerSite($node);
         if (!$node->name instanceof Name) {
             if (!$node->name instanceof Expr\Closure && !$node->name instanceof Expr\ArrowFunction) {
                 $this->addUnresolved(UnresolvedReason::DynamicFunction, $node, null);

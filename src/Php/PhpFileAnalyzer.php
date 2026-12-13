@@ -52,7 +52,7 @@ final class PhpFileAnalyzer
         $hasher = new TokenHasher($this->parser->getTokens());
         $closures = $this->features->namedClosures;
         $symbols = new SymbolCollector($hasher, $this->printer, $closures);
-        $references = new ReferenceCollector(new TypeResolver($nameResolver->getNameContext()), $code, $path, $closures);
+        $references = new ReferenceCollector(new TypeResolver($nameResolver->getNameContext()), $code, $path, $this->features);
 
         // One traversal: NameResolver must run first so the collectors see resolved names
         // and its NameContext reflects the namespace and imports at each node; ClosureNamer
