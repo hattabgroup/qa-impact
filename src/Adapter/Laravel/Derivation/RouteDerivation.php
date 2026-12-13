@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Adapter\Laravel\Derivation;
 
+use QaImpact\Adapter\Laravel\Data\FrameworkDefaults;
 use QaImpact\Adapter\Laravel\Extractor\RouteContext;
 use QaImpact\Adapter\Laravel\LaravelFacts;
 use QaImpact\Adapter\Laravel\LaravelVersion;
@@ -22,6 +23,10 @@ use QaImpact\Index\SnapshotView;
  */
 final class RouteDerivation
 {
+    /** The registrations that take every verb of Router::$verbs */
+    private const array ALL_VERBS = ['any', 'redirect', 'permanentredirect'];
+    private const string HEALTH_CHECK = 'Illuminate\Foundation\Http\HealthCheck';
+
     /** withRouting keys that load no HTTP routes */
     private const array NOT_HTTP = ['commands', 'channels', 'pages'];
 
@@ -51,6 +56,8 @@ final class RouteDerivation
     private function __construct(
         private readonly MiddlewareResolver $middleware,
         private readonly array $paths,
+        /** FrameworkDefaults::major(): 11–13 */
+        private readonly int $major,
     ) {}
 
     public static function derive(SnapshotView $view): RouteTable
@@ -68,7 +75,7 @@ final class RouteDerivation
      */
     public static function fromFacts(array $facts, ?int $major, array $paths): RouteTable
     {
-        $derivation = new self(MiddlewareResolver::fromFacts($facts, $major), $paths);
+        $derivation = new self(MiddlewareResolver::fromFacts($facts, $major), $paths, FrameworkDefaults::major($major));
         $boot = [];
         foreach ($facts as ['path' => $path, 'fact' => $fact]) {
             if (LaravelFacts::CONTROLLER_MIDDLEWARE === $fact->type) {
@@ -139,6 +146,16 @@ final class RouteDerivation
     {
         $action = RouteAction::fromData(\is_array($fact->data['action'] ?? null) ? $fact->data['action'] : [], $context->namespace);
         $methods = self::strings($fact->data['methods'] ?? []);
+        if ($this->major >= 13) {
+            // Laravel 13 adds QUERY to Router::$verbs, which any() and the redirects register, and
+            // registers the health route with an invokable class instead of a closure.
+            if (\in_array(strtolower($fact->subject), self::ALL_VERBS, true)) {
+                $methods[] = 'QUERY';
+            }
+            if (RouteAction::HEALTH === $action->type) {
+                $action = RouteAction::health(self::HEALTH_CHECK);
+            }
+        }
         $this->add(new Route(
             $methods,
             $this->uri($fact, $context, $fact->value),
@@ -153,7 +170,7 @@ final class RouteDerivation
             $path,
             $fact->line,
             $chain,
-            $this->flags($fact, $context),
+            $this->withControllerFlags($this->flags($fact, $context), $action),
         ));
     }
 
@@ -184,7 +201,7 @@ final class RouteDerivation
                 $path,
                 $fact->line,
                 $chain,
-                $flags,
+                $this->withControllerFlags($flags, $action),
             ));
         }
     }
@@ -217,12 +234,40 @@ final class RouteDerivation
             $except = self::strings($fact->data['except'] ?? []);
             if (('' === $fact->name || $fact->name === $action->method)
                 && ([] === $only || \in_array($action->method, $only, true))
-                && !\in_array($action->method, $except, true)) {
+                && !\in_array($action->method, $except, true)
+                && '' !== $fact->value) {
                 $middleware[] = $fact->value;
             }
         }
 
         return $middleware;
+    }
+
+    /** Whether the controller declares middleware for the action that can't be read (a computed value). */
+    private function controllerMiddlewareDynamic(RouteAction $action): bool
+    {
+        if (null === $action->class || null === $action->method) {
+            return false;
+        }
+        foreach ($this->controllerMiddleware[strtolower($action->class)] ?? [] as $fact) {
+            if ('' === $fact->value && ('' === $fact->name || $fact->name === $action->method)
+                && ([] === ($only = self::strings($fact->data['only'] ?? [])) || \in_array($action->method, $only, true))
+                && !\in_array($action->method, self::strings($fact->data['except'] ?? []), true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<string> $flags
+     *
+     * @return list<string>
+     */
+    private function withControllerFlags(array $flags, RouteAction $action): array
+    {
+        return $this->controllerMiddlewareDynamic($action) ? [...$flags, 'controller_middleware_dynamic'] : $flags;
     }
 
     /**

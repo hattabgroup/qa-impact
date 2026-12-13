@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace QaImpact\Tests\Unit\Adapter\Laravel;
 
 use PHPUnit\Framework\TestCase;
+use QaImpact\Adapter\Laravel\Derivation\BaselineRoute;
 use QaImpact\Adapter\Laravel\Derivation\Inflector;
 use QaImpact\Adapter\Laravel\Derivation\Route;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
+use QaImpact\Adapter\Laravel\Derivation\RouteListComparison;
 use QaImpact\Adapter\Laravel\Derivation\RouteMiddleware;
 use QaImpact\Adapter\Laravel\Derivation\RouteTable;
 use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
@@ -90,6 +92,30 @@ final class RouteDerivationTest extends TestCase
         self::assertSame(['Illuminate\Foundation\Http\Middleware\PreventRequestForgery'], $csrf(13));
         self::assertNotContains('Illuminate\Http\Middleware\ValidatePathEncoding', self::derive($files, 11)->middleware->global);
         self::assertSame('Illuminate\Http\Middleware\ValidatePathEncoding', self::derive($files, 12)->middleware->global[0]);
+    }
+
+    public function testLaravel13AddsQueryAndAHealthCheckClass(): void
+    {
+        $files = ['bootstrap/app.php' => self::MODERN_APP, 'routes/web.php' => <<<'PHP'
+            <?php
+            Route::any('/any', fn () => 1);
+            Route::redirect('/old', '/new');
+            Route::permanentRedirect('/older', '/new');
+            Route::query('/search', fn () => 1);
+            Route::get('/', fn () => 1);
+            PHP];
+        $twelve = self::lines(self::derive($files, 12));
+        $thirteen = self::lines(self::derive($files, 13));
+
+        $all = 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS';
+        self::assertContains("{$all} any  Closure", $twelve);
+        self::assertContains("{$all}|QUERY any  Closure", $thirteen);
+        self::assertContains("{$all}|QUERY old  Illuminate\\Routing\\RedirectController", $thirteen);
+        self::assertContains("{$all}|QUERY older  Illuminate\\Routing\\RedirectController", $thirteen);
+        self::assertContains('QUERY search  Closure', $thirteen);
+        self::assertContains('GET|HEAD /  Closure', $thirteen, 'other verbs are unchanged');
+        self::assertContains('GET|HEAD up  Closure', $twelve);
+        self::assertContains('GET|HEAD up  Illuminate\\Foundation\\Http\\HealthCheck', $thirteen);
     }
 
     public function testWithMiddlewareChangesTheDefaults(): void
@@ -257,6 +283,51 @@ final class RouteDerivationTest extends TestCase
         self::assertNull($log->class, 'an alias nothing defines');
         $can = array_values(array_filter($table->routes[2]->middleware, static fn(RouteMiddleware $m): bool => str_starts_with($m->name, 'can:')))[0];
         self::assertSame(['Illuminate\Auth\Middleware\Authorize', 'update,post'], [$can->class, $can->parameters]);
+    }
+
+    public function testComputedControllerMiddlewareFlagsItsRoutes(): void
+    {
+        $table = self::derive([
+            'bootstrap/app.php' => self::MODERN_APP,
+            'routes/web.php' => <<<'PHP'
+                <?php
+                use App\Http\Controllers\ExportController;
+
+                Route::get('/exports', [ExportController::class, 'index']);
+                Route::get('/exports/{id}', [ExportController::class, 'show']);
+                PHP,
+            'app/Http/Controllers/ExportController.php' => <<<'PHP'
+                <?php
+                namespace App\Http\Controllers;
+
+                class ExportController extends Controller
+                {
+                    public function __construct()
+                    {
+                        $this->middleware(Permission::Export->middleware(), ['except' => ['index']]);
+                        $this->middleware(function ($request, $next) { return $next($request); });
+                    }
+                }
+                PHP,
+        ], 12);
+
+        self::assertSame([[], ['controller_middleware_dynamic']], [$table->routes[1]->flags, $table->routes[2]->flags]);
+        self::assertSame(['web', 'Closure'], RouteListComparison::middleware($table->routes[2], false), 'the closure is listed as route:list does');
+    }
+
+    public function testTheComparisonAcceptsMiddlewareTheBaselineRepeatsFromAGroup(): void
+    {
+        $table = self::derive([
+            'bootstrap/app.php' => str_replace('$middleware->alias(', '$middleware->api(append: [\'throttle:api\']); $middleware->alias(', self::MODERN_APP),
+            'routes/api.php' => "<?php\nRoute::middleware('throttle:api')->get('/articles', fn () => 1);\n",
+        ], 12);
+        $route = array_values(array_filter($table->routes, static fn(Route $r): bool => 'api/articles' === $r->uri))[0];
+        $baseline = static fn(array $middleware): BaselineRoute => new BaselineRoute(['GET', 'HEAD'], 'api/articles', null, null, 'Closure', array_values($middleware), null);
+        $differences = static fn(array $middleware): int => \count(RouteListComparison::compare([$route], [$baseline($middleware)], static fn(array $c): array => [])->differences);
+
+        self::assertSame(0, $differences(['api', 'Illuminate\Routing\Middleware\ThrottleRequests:api']));
+        self::assertSame(0, $differences(['api']));
+        self::assertSame(1, $differences(['api', 'auth']), 'middleware no group holds is a difference');
     }
 
     public function testFollowsRequiredFilesAndReportsWhatItCannotLoad(): void

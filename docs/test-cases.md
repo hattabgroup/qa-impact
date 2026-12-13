@@ -9,13 +9,15 @@ The rest of QA Impact doesn't change: analysis still works offline and with no A
 For each entry point in the report, at least:
 - a **happy path** case: the normal use works;
 - a **negative** case: invalid input, missing permissions or a failing dependency is handled;
-- an **edge** case: limits and unusual but valid situations, such as a zero quantity, another store view or a guest customer.
+- an **edge** case: limits and unusual but valid situations, such as a zero quantity, a very long name, or a guest instead of a signed-in user.
+
+The instructions are the same for every project, with notes on the frameworks the report's analysis read (Magento 2, Laravel): what their entry points are and what their tests usually need. They are in `resources/prompts/`.
 
 Each test case has a title, a priority (high, medium or low), the entry points it checks, preconditions, steps, one expected result, test data when needed, and **assumptions**: anything the report doesn't say that the model had to guess. Entry points that run the same code, such as the REST and SOAP endpoints of one service, can share test cases.
 
-A template or web file the analysis could not connect to a page (an `untraced_view_file` partial reason) gets a test case that asks the tester to find the page that shows it.
+A changed file the analysis could not connect to an entry point (an `untraced_view_file` or `untraced_file` partial reason), such as a template or a configuration file, gets a test case that asks the tester to find where it shows or takes effect.
 
-**Check the test cases before you rely on them.** The model writes from the report's evidence: class and method names, files, the call paths, and commit and merge request messages. It doesn't see the store or its data, so it can be wrong about what a page shows. The page and the files say they were written by an AI model, and which one.
+**Check the test cases before you rely on them.** The model writes from the report's evidence: class and method names, files, the call paths, and commit and merge request messages. It doesn't see the application or its data, so it can be wrong about what a page shows. The page and the files say they were written by an AI model, and which one.
 
 **What is checked before saving:**
 - the answer must match the test case schema, and every entry point it names must be one of the report's;

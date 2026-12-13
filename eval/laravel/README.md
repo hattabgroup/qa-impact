@@ -20,3 +20,10 @@ python3 -c 'import json,sys;r=json.load(open(sys.argv[1]));r.sort(key=lambda x:(
 The APP_KEY is a fixed, public all-zero dummy rather than `key:generate`, because Livewire 4 derives its route prefix (`livewire-<hash>`) from APP_KEY. A random key would make the baselines change on every capture. koel needs `ext-gd` at boot, so it runs on `php:8.4-cli` with `docker-php-ext-install gd exif` added.
 
 To refresh: update `commit`, `commit_date` and `laravel` (from `composer.lock`) in `corpus.yml`, rerun the steps above, and review the diff of the baseline.
+
+To check recall, clone an app at its pinned commit outside this repository, then compare. `laravel:routes --compare` reports recall, the routes missed (marked "outside the project" when a package registers them), the extra routes, and middleware differences, followed by the route issues:
+
+```sh
+git init app && git -C app fetch --depth 1 <repository> <commit> && git -C app checkout FETCH_HEAD
+qa-impact laravel:routes --repo=app --compare=eval/laravel/baselines/<name>.routes.json
+```

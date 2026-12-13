@@ -123,14 +123,14 @@ final class ClosureNamer extends NodeVisitorAbstract
         $node = $call;
         while (true) {
             if ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) {
-                $parts[] = self::call($node->name, $node->getArgs());
+                $parts[] = self::call($node->name, $node->isFirstClassCallable() ? [] : $node->getArgs());
                 $node = $node->var;
                 continue;
             }
             if ($node instanceof Expr\StaticCall) {
-                $parts[] = self::call($node->name, $node->getArgs());
+                $parts[] = self::call($node->name, $node->isFirstClassCallable() ? [] : $node->getArgs());
             } elseif ($node instanceof Expr\FuncCall) {
-                $parts[] = self::call($node->name, $node->getArgs());
+                $parts[] = self::call($node->name, $node->isFirstClassCallable() ? [] : $node->getArgs());
             } elseif ($node instanceof Expr\New_) {
                 $parts[] = 'new ' . self::call($node->class, $node->getArgs());
             }

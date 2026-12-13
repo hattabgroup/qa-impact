@@ -14,7 +14,8 @@ use QaImpact\Exception\InvalidInputException;
  *
  * Routes match on domain, URI and methods (as a set). Middleware matches when the baseline lists
  * the route's middleware as written (`auth`, the classic Kernel) or with aliases resolved to classes
- * (Laravel 11+); groups stay by name in both, as `route:list` shows them.
+ * (Laravel 11+); groups stay by name in both, as `route:list` shows them, and an entry the baseline
+ * repeats from one of the route's groups is not a difference.
  */
 final readonly class RouteListComparison implements \JsonSerializable
 {
@@ -76,9 +77,8 @@ final readonly class RouteListComparison implements \JsonSerializable
             if ($entry->name !== $route->name) {
                 $differences[] = ['route' => $route, 'field' => 'name', 'baseline' => $entry->name, 'derived' => $route->name];
             }
-            $written = self::middleware($route, false);
-            if (!self::sameSet($entry->middleware, $written) && !self::sameSet($entry->middleware, self::middleware($route, true))) {
-                $differences[] = ['route' => $route, 'field' => 'middleware', 'baseline' => $entry->middleware, 'derived' => $written];
+            if (!self::sameMiddleware($entry->middleware, $route)) {
+                $differences[] = ['route' => $route, 'field' => 'middleware', 'baseline' => $entry->middleware, 'derived' => self::middleware($route, false)];
             }
         }
 
@@ -182,16 +182,28 @@ final readonly class RouteListComparison implements \JsonSerializable
     }
 
     /**
-     * @param list<string> $a
-     * @param list<string> $b
+     * The baseline lists the same middleware, as written or resolved. It may also name middleware
+     * that one of the route's groups already holds (`throttle:api` on a route in the `api` group
+     * after `throttleApi()`): Laravel runs it once, so the read route lists it only in the group.
+     *
+     * @param list<string> $baseline
      */
-    private static function sameSet(array $a, array $b): bool
+    private static function sameMiddleware(array $baseline, Route $route): bool
     {
-        $a = array_values(array_unique($a));
-        $b = array_values(array_unique($b));
-        sort($a);
-        sort($b);
+        $inGroups = [];
+        foreach ($route->middleware as $m) {
+            if (null !== $m->group) {
+                $inGroups[$m->name] = $inGroups[$m->resolved()] = true;
+            }
+        }
+        foreach ([false, true] as $resolved) {
+            $read = self::middleware($route, $resolved);
+            $onlyInBaseline = array_filter(array_diff($baseline, $read), static fn(string $m): bool => !isset($inGroups[$m]));
+            if ([] === array_diff($read, $baseline) && [] === $onlyInBaseline) {
+                return true;
+            }
+        }
 
-        return $a === $b;
+        return false;
     }
 }

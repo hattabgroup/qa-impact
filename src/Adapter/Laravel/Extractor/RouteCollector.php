@@ -32,6 +32,7 @@ final class RouteCollector extends NodeVisitorAbstract
         'patch' => ['PATCH'],
         'delete' => ['DELETE'],
         'options' => ['OPTIONS'],
+        'query' => ['QUERY'], // Laravel 13
         'any' => self::ANY,
         'match' => [],
         'view' => ['GET', 'HEAD'],
@@ -100,7 +101,7 @@ final class RouteCollector extends NodeVisitorAbstract
         } elseif ($node instanceof Expr\Include_) {
             $this->requireFile($node);
         } elseif (($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall)
-            && !isset($this->consumed[spl_object_id($node)])) {
+            && !$node->isFirstClassCallable() && !isset($this->consumed[spl_object_id($node)])) {
             $steps = $this->chain($node);
             if (null !== $steps) {
                 $this->route($steps);
@@ -149,7 +150,7 @@ final class RouteCollector extends NodeVisitorAbstract
             if (!($call instanceof Expr\MethodCall || $call instanceof Expr\NullsafeMethodCall || $call instanceof Expr\StaticCall) || !$call->name instanceof Node\Identifier) {
                 return null;
             }
-            $steps[] = [$call->name->toString(), $call->getArgs(), $call->name->getStartLine()];
+            $steps[] = [$call->name->toString(), Values::args($call), $call->name->getStartLine()];
             $calls[] = $call;
             if ($call instanceof Expr\StaticCall) {
                 if (!$call->class instanceof Node\Name || !\in_array(strtolower($call->class->toString()), ['route', 'illuminate\support\facades\route'], true)) {
@@ -236,7 +237,7 @@ final class RouteCollector extends NodeVisitorAbstract
                 $flags['methods_dynamic'] = true;
             }
         }
-        $uri = 'fallback' === $verb ? '{fallback}' : Values::string(Values::arg($args, $offset, 'uri')?->value);
+        $uri = 'fallback' === $verb ? '{fallbackPlaceholder}' : Values::string(Values::arg($args, $offset, 'uri')?->value);
         [$action, $name, $middleware, $middlewareDynamic] = match ($verb) {
             'view' => [['type' => 'view', 'view' => Values::string(Values::arg($args, 1, 'view')?->value) ?? ''], '', [], false],
             'redirect', 'permanentredirect' => [['type' => 'redirect', 'to' => Values::string(Values::arg($args, 1, 'destination')?->value) ?? ''], '', [], false],
@@ -542,7 +543,7 @@ final class RouteCollector extends NodeVisitorAbstract
      */
     private function withRouting(Expr\MethodCall $call): void
     {
-        $args = $call->getArgs();
+        $args = Values::args($call);
         $root = $this->context();
         $apiPrefixArg = Values::arg($args, 7, 'apiPrefix');
         $apiPrefix = null === $apiPrefixArg ? 'api' : Values::string($apiPrefixArg->value);
@@ -581,7 +582,7 @@ final class RouteCollector extends NodeVisitorAbstract
 
     private function loadRoutesFrom(Expr\MethodCall $call): void
     {
-        $path = $call->getArgs()[0]->value ?? null;
+        $path = Values::args($call)[0]->value ?? null;
         if (null !== $path) {
             $this->routed = true;
             $this->routeFile($path, '', 'load_routes_from', $call->getStartLine(), $this->context());

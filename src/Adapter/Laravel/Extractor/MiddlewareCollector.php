@@ -96,7 +96,7 @@ final class MiddlewareCollector extends NodeVisitorAbstract
      */
     private function withMiddleware(Expr\MethodCall $call): void
     {
-        $closure = $call->getArgs()[0]->value ?? null;
+        $closure = Values::args($call)[0]->value ?? null;
         if (!($closure instanceof Expr\Closure || $closure instanceof Expr\ArrowFunction) || !isset($closure->params[0]) || !$closure->params[0]->var instanceof Expr\Variable || !\is_string($closure->params[0]->var->name)) {
             return;
         }
@@ -105,7 +105,7 @@ final class MiddlewareCollector extends NodeVisitorAbstract
             && $n->var instanceof Expr\Variable && $variable === $n->var->name && $n->name instanceof Node\Identifier);
         foreach ($calls as $configure) {
             \assert($configure instanceof Expr\MethodCall && $configure->name instanceof Node\Identifier);
-            $this->configure($configure->name->toLowerString(), $configure->getArgs(), $configure->getStartLine());
+            $this->configure($configure->name->toLowerString(), Values::args($configure), $configure->getStartLine());
         }
     }
 
@@ -229,19 +229,20 @@ final class MiddlewareCollector extends NodeVisitorAbstract
                 if ('Middleware' === $kind) {
                     // Middleware(Closure|string $middleware, ?array $only, ?array $except)
                     $middleware = Values::arg($args, 0, 'middleware');
-                    [$entries] = null === $middleware ? [[]] : Values::middleware([$middleware]);
+                    [$entries, $dynamic] = null === $middleware ? [[], true] : Values::middleware([$middleware], true);
                     $position = 1;
                 } elseif ('Authorize' === $kind) {
                     // Authorize(UnitEnum|string $ability, array|string|null $models, ?array $only, ?array $except): Authorize::using($ability, ...$models)
                     $ability = Values::string(Values::arg($args, 0, 'ability')?->value);
                     $modelsArg = Values::arg($args, 1, 'models');
                     $models = null === $modelsArg ? [] : Values::strings([$modelsArg]);
-                    $entries = null === $ability || null === $models ? [] : ['can:' . implode(',', [$ability, ...$models])];
+                    $dynamic = null === $ability || null === $models;
+                    $entries = $dynamic ? [] : ['can:' . implode(',', [$ability, ...$models])];
                     $position = 2;
                 } else {
                     continue;
                 }
-                $this->controllerFacts($class, $method, $entries, self::methods(Values::arg($args, $position, 'only')), self::methods(Values::arg($args, $position + 1, 'except')), 'attribute', $attribute->getStartLine());
+                $this->controllerFacts($class, $method, $entries, self::methods(Values::arg($args, $position, 'only')), self::methods(Values::arg($args, $position + 1, 'except')), 'attribute', $attribute->getStartLine(), $dynamic);
             }
         }
     }
@@ -254,19 +255,22 @@ final class MiddlewareCollector extends NodeVisitorAbstract
             foreach ($return->expr instanceof Expr\Array_ ? $return->expr->items : [] as $item) {
                 $value = $item->value;
                 if ($value instanceof Expr\New_ && $value->class instanceof Node\Name && 'Middleware' === $value->class->getLast()) {
-                    $args = $value->getArgs();
+                    $args = Values::args($value);
                     $middleware = Values::arg($args, 0, 'middleware');
-                    [$entries] = null === $middleware ? [[]] : Values::middleware([$middleware]);
-                    $this->controllerFacts($class, '', $entries, self::methods(Values::arg($args, 1, 'only')), self::methods(Values::arg($args, 2, 'except')), 'has_middleware', $item->getStartLine());
+                    [$entries, $dynamic] = null === $middleware ? [[], true] : Values::middleware([$middleware], true);
+                    $this->controllerFacts($class, '', $entries, self::methods(Values::arg($args, 1, 'only')), self::methods(Values::arg($args, 2, 'except')), 'has_middleware', $item->getStartLine(), $dynamic);
                 } else {
-                    $entry = Values::oneMiddleware($value);
-                    $this->controllerFacts($class, '', null === $entry ? [] : [$entry], [], [], 'has_middleware', $item->getStartLine());
+                    [$entries, $dynamic] = Values::middleware([new Node\Arg($value)], true);
+                    $this->controllerFacts($class, '', $entries, [], [], 'has_middleware', $item->getStartLine(), $dynamic);
                 }
             }
         }
     }
 
-    /** `$this->middleware('auth')->only(['edit'])` in a constructor (Laravel 10 and before). */
+    /**
+     * `$this->middleware('auth')->only(['edit'])`, or `$this->middleware(['auth'], ['except' => ['index']])`,
+     * in a constructor (Laravel 10 and before, or a base controller that keeps the method).
+     */
     private function constructor(Stmt\ClassMethod $method, string $class): void
     {
         foreach ($method->stmts ?? [] as $stmt) {
@@ -278,13 +282,22 @@ final class MiddlewareCollector extends NodeVisitorAbstract
             for ($call = $stmt->expr; $call instanceof Expr\MethodCall && $call->name instanceof Node\Identifier; $call = $call->var) {
                 $name = $call->name->toLowerString();
                 if ('only' === $name || 'except' === $name) {
-                    $list = Values::strings($call->getArgs()) ?? [];
+                    $list = Values::strings(Values::args($call)) ?? [];
                     'only' === $name ? $only = $list : $except = $list;
                     continue;
                 }
                 if ('middleware' === $name && $call->var instanceof Expr\Variable && 'this' === $call->var->name) {
-                    [$entries] = Values::middleware($call->getArgs());
-                    $this->controllerFacts($class, '', $entries, $only, $except, 'constructor', $call->getStartLine());
+                    $args = Values::args($call);
+                    [$entries, $dynamic] = Values::middleware(\array_slice($args, 0, 1), true);
+                    $options = Values::arg($args, 1, 'options')?->value;
+                    foreach ($options instanceof Expr\Array_ ? $options->items : [] as $item) {
+                        $key = null === $item->key ? null : Values::string($item->key);
+                        if ('only' === $key || 'except' === $key) {
+                            $list = Values::strings([new Node\Arg($item->value)]) ?? [];
+                            'only' === $key ? $only = $list : $except = $list;
+                        }
+                    }
+                    $this->controllerFacts($class, '', $entries, $only, $except, 'constructor', $call->getStartLine(), $dynamic);
                 }
                 break;
             }
@@ -306,10 +319,14 @@ final class MiddlewareCollector extends NodeVisitorAbstract
      * @param list<string> $only
      * @param list<string> $except
      */
-    private function controllerFacts(string $class, string $method, array $entries, array $only, array $except, string $source, int $line): void
+    private function controllerFacts(string $class, string $method, array $entries, array $only, array $except, string $source, int $line, bool $dynamic = false): void
     {
         foreach ($entries as $entry) {
             $this->facts[] = new ConfigFact(LaravelFacts::CONTROLLER_MIDDLEWARE, '*', $class, $method, $entry, ['only' => $only, 'except' => $except, 'source' => $source], $line);
+        }
+        if ($dynamic) {
+            // Middleware that can't be read: the routes to these methods are flagged middleware_dynamic.
+            $this->facts[] = new ConfigFact(LaravelFacts::CONTROLLER_MIDDLEWARE, '*', $class, $method, '', ['only' => $only, 'except' => $except, 'source' => $source, 'dynamic' => true], $line);
         }
     }
 }

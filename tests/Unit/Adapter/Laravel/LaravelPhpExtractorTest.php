@@ -111,7 +111,7 @@ final class LaravelPhpExtractorTest extends TestCase
             ['view', 'about', 'GET|HEAD'],
             ['redirect', 'here', 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS'],
             ['permanentRedirect', 'old', 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS'],
-            ['fallback', '{fallback}', 'GET|HEAD'],
+            ['fallback', '{fallbackPlaceholder}', 'GET|HEAD'],
             ['options', 'x', 'OPTIONS'],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, implode('|', $f->data['methods'])], $routes));
         self::assertSame(['type' => 'view', 'view' => 'pages.about'], $routes[2]->data['action']);
@@ -376,6 +376,10 @@ final class LaravelPhpExtractorTest extends TestCase
                 {
                     $this->middleware('auth')->except(['index', 'show']);
                     $this->middleware(['throttle:10,1'])->only('store');
+                    $this->middleware([\App\Http\Middleware\Audit::class, 'verified'], ['except' => ['index']]);
+                    $this->middleware('signed', ['only' => 'download']);
+                    $this->middleware(fn ($request, $next) => $next($request));
+                    $this->middleware(Permission::Export->middleware());
                 }
             }
             PHP, 'app/Http/Controllers/PostController.php');
@@ -388,7 +392,36 @@ final class LaravelPhpExtractorTest extends TestCase
             ['App\Http\Controllers\PostController', 'update', 'can:update,post', [], [], 'attribute'],
             ['App\Http\Controllers\LegacyController', '', 'auth', [], ['index', 'show'], 'constructor'],
             ['App\Http\Controllers\LegacyController', '', 'throttle:10,1', ['store'], [], 'constructor'],
+            ['App\Http\Controllers\LegacyController', '', 'App\Http\Middleware\Audit', [], ['index'], 'constructor'],
+            ['App\Http\Controllers\LegacyController', '', 'verified', [], ['index'], 'constructor'],
+            ['App\Http\Controllers\LegacyController', '', 'signed', ['download'], [], 'constructor'],
+            ['App\Http\Controllers\LegacyController', '', 'Closure', [], [], 'constructor'],
+            ['App\Http\Controllers\LegacyController', '', '', [], [], 'constructor'],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['only'], $f->data['except'], $f->data['source']], $facts));
+    }
+
+    public function testFirstClassCallablesHaveNoArgumentsToRead(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            use Illuminate\Support\Facades\Route;
+
+            class SortRuleOperation
+            {
+                public function route(): mixed
+                {
+                    $sort = Comparisons::$name(...);
+                    $this->middleware(...);
+                    Route::get(...);
+
+                    return array_map(self::fromModel(...), $this->items(...)());
+                }
+            }
+
+            Route::get('/sorted', [SortController::class, 'index'])->middleware(strtolower(...));
+            PHP, 'routes/web.php');
+
+        self::assertSame(['sorted'], array_map(static fn(ConfigFact $f): string => $f->value, self::ofType($facts, LaravelFacts::ROUTE)), 'Route::get(...) registers nothing');
     }
 
     public function testReadsAuthorizeAsAbilityModelsOnlyExcept(): void

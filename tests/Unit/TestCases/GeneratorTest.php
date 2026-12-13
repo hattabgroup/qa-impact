@@ -121,6 +121,49 @@ final class GeneratorTest extends TestCase
         self::assertSame([], $writer->requests);
     }
 
+    public function testThePromptTakesTheFrameworkFromTheReport(): void
+    {
+        $digest = ReportDigest::from(self::report(), self::document());
+        self::assertSame(['magento'], $digest->frameworks);
+        self::assertSame(['magento'], $digest->data['frameworks'], 'the model is told too');
+
+        $magento = Generator::systemPrompt(['magento']);
+        self::assertStringContainsString('a QA team that tests a Magento 2 store.', $magento);
+        self::assertStringContainsString("\n\nAbout Magento 2:\n", $magento);
+        self::assertStringNotContainsString('Laravel', $magento);
+
+        $laravel = Generator::systemPrompt(['laravel']);
+        self::assertStringContainsString('a QA team that tests a Laravel application.', $laravel);
+        self::assertStringContainsString("\n\nAbout Laravel:\n", $laravel);
+        self::assertStringNotContainsString('Magento', $laravel);
+
+        $unknown = Generator::systemPrompt(['symfony']);
+        self::assertStringContainsString('a QA team that tests a web application.', $unknown);
+        self::assertStringNotContainsString('About ', $unknown);
+        self::assertStringContainsString("should focus.\n\nAnswer with the JSON object only", $unknown);
+
+        self::assertStringContainsString('tests a Magento 2 store and a Laravel application.', Generator::systemPrompt(['magento', 'laravel']));
+        foreach ([$magento, $laravel, $unknown] as $prompt) {
+            self::assertStringNotContainsString('{{', $prompt);
+        }
+    }
+
+    public function testALaravelReportWithOnlyAnUntracedFileIsWrittenForLaravel(): void
+    {
+        $document = ['tool' => ['name' => 'qa-impact', 'version' => '0.2.0', 'adapters' => ['laravel' => '1']], 'entry_points' => [], 'partial_reasons' => [
+            ['code' => 'untraced_file', 'message' => 'Changed configuration reaches no entry point.', 'path' => 'config/services.php'],
+        ]] + self::document();
+        $answer = json_decode(FakeWriter::answer(['ep:a']), true, flags: \JSON_THROW_ON_ERROR);
+        $answer['test_cases'] = [['entry_points' => [], 'related_files' => ['config/services.php']] + $answer['test_cases'][0]];
+        $writer = new FakeWriter([json_encode($answer, \JSON_THROW_ON_ERROR)]);
+
+        $result = (new Generator($writer))->generate(self::report(), $document);
+
+        self::assertStringContainsString('tests a Laravel application.', $writer->requests[0]['system']);
+        self::assertStringContainsString('"frameworks": [' . "\n" . '        "laravel"', $writer->requests[0]['user']);
+        self::assertCount(1, $result['test_cases']);
+    }
+
     public function testAnAnswerInAMarkdownFenceIsAccepted(): void
     {
         $parsed = TestCaseSet::parse("```json\n" . FakeWriter::answer(['ep:a']) . "\n```", ['ep:a']);
