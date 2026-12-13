@@ -192,7 +192,7 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
         return null;
     }
 
-    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, Component $owner): ?string
+    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, ?Component $owner): ?string
     {
         return null;
     }

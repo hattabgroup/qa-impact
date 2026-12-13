@@ -874,6 +874,75 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data['attribute']], self::ofType($facts, LaravelFacts::MODEL_MEMBER)));
     }
 
+    public function testReadsViewsViewNamespacesAndBladeComponents(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Providers;
+
+            use App\View\Components\Alert;
+            use Illuminate\Mail\Mailables\Content;
+            use Illuminate\Support\Facades\Blade;
+            use Illuminate\Support\Facades\View;
+
+            class AppServiceProvider extends \Illuminate\Support\ServiceProvider
+            {
+                public function boot(): void
+                {
+                    $this->loadViewsFrom(__DIR__ . '/../../resources/blog', 'blog');
+                    View::addNamespace('admin', [base_path('resources/admin'), $this->path]);
+                    Blade::component('alert', Alert::class);
+                    Blade::component(Alert::class, 'notice', 'app');
+                    Blade::components([Alert::class => 'warning']);
+                    Blade::componentNamespace('App\View\Admin', 'admin');
+                    Blade::anonymousComponentPath(resource_path('views/ui'), 'ui');
+                }
+
+                public function pages(): void
+                {
+                    view('home', ['user' => 1]);
+                    view()->make('posts.index');
+                    View::first(['custom.post', 'posts.show']);
+                    response()->view('errors.gone', [], 410);
+                    view($this->template);
+                    view();
+                    $this->markdown('mail.order');
+                    $message->view('mail.receipt')->text('mail.receipt-text');
+                    $builder->text($label);
+                    new Content(view: 'mail.html', markdown: 'mail.markdown');
+                    new Content('mail.positional');
+                }
+            }
+            PHP, 'app/Providers/AppServiceProvider.php');
+
+        self::assertSame([
+            ['blog', 'resources/blog'],
+            ['admin', 'resources/admin'],
+            ['admin', ''],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value], self::ofType($facts, LaravelFacts::VIEW_NAMESPACE)));
+        self::assertSame([
+            ['alias', 'alert', 'App\View\Components\Alert'],
+            ['alias', 'app-notice', 'App\View\Components\Alert'],
+            ['alias', 'warning', 'App\View\Components\Alert'],
+            ['namespace', 'admin', 'App\View\Admin'],
+            ['anonymous_path', 'ui', 'resources/views/ui'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->subject, $f->value], self::ofType($facts, LaravelFacts::BLADE_COMPONENT)));
+        self::assertSame([
+            ['view()', 'home', []],
+            ['view()->make', 'posts.index', []],
+            ['View::first', 'custom.post', ['candidates' => ['custom.post', 'posts.show']]],
+            ['response()->view', 'errors.gone', []],
+            ['view()', '', ['dynamic' => true, 'expression' => 'view($this->template)']],
+            ['->markdown', 'mail.order', ['loose' => true]],
+            ['->text', 'mail.receipt-text', ['loose' => true]],
+            ['->view', 'mail.receipt', ['loose' => true]],
+            ['new Content', 'mail.html', []],
+            ['new Content', 'mail.markdown', []],
+            ['new Content', 'mail.positional', []],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data], self::ofType($facts, LaravelFacts::VIEW)), 'view() alone and a computed ->text() are not views');
+        self::assertSame(['App\Providers\AppServiceProvider::pages()'], array_values(array_unique(array_map(static fn(ConfigFact $f): string => $f->subject, self::ofType($facts, LaravelFacts::VIEW)))));
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'

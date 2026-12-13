@@ -85,8 +85,11 @@ final class MagentoFiles implements AdapterFiles
      * or of a theme's `web/` and `<Vendor_Module>/` folders. Such a file is shown by some page or
      * admin screen; when the trace cannot say which, the report must not read as "nothing to test".
      */
-    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, Component $owner): ?string
+    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, ?Component $owner): ?string
     {
+        if (null === $owner) {
+            return null;
+        }
         $relative = substr($path, \strlen($owner->root) + 1);
         // A theme's view files are its `web/` and `<Vendor_Module>/` folders (not i18n/, etc/, media/ …).
         $view = 'theme' === $owner->type ? 1 === preg_match('#^(web/|[A-Za-z0-9]+_[A-Za-z0-9]+/)#', $relative) : 'module' === $owner->type && str_starts_with($relative, 'view/');

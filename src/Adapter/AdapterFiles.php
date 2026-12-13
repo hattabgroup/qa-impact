@@ -73,8 +73,9 @@ interface AdapterFiles
     public function untracedFile(string $path): ?string;
 
     /**
-     * Why a changed view file of a component reaches no entry point, as a sentence for the
-     * `untraced_view_file` partial reason, or null when the file is not a view file.
+     * Why a changed view file reaches no entry point, as a sentence for the `untraced_view_file`
+     * partial reason, or null when the file is not a view file. The owner is the component the
+     * file belongs to, null when none does (a Laravel app's own files).
      */
-    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, Component $owner): ?string;
+    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, ?Component $owner): ?string;
 }

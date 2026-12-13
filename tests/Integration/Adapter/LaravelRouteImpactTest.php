@@ -263,7 +263,7 @@ final class LaravelRouteImpactTest extends TestCase
             "form_request closure:routes/web.php@post('/quick') → App\\Http\\Requests\\StorePostRequest::rules()",
             'route_binding App\Http\Controllers\PostController::show() → App\Models\Post::getRouteKeyName()',
             'route_binding App\Http\Controllers\PostController::update() → App\Models\Post::getRouteKeyName()',
-        ], self::sorted(array_map(static fn(IndexedEdge $e): string => $e->kind . ' ' . $e->source->display . ' → ' . $e->target->display, $edges)), 'other(Post $post) has no {post} in its URI');
+        ], self::sorted(array_map(static fn(IndexedEdge $e): string => $e->kind . ' ' . $e->source->display . ' → ' . $e->target->display, array_values(array_filter($edges, static fn(IndexedEdge $e): bool => \in_array($e->kind, ['form_request', 'route_binding'], true))))), 'other(Post $post) has no {post} in its URI');
     }
 
     public function testAChangedMiddlewareFormRequestOrModelReachesItsRoutes(): void
