@@ -18,13 +18,13 @@ use QaImpact\Php\Ast\ScopeTracker;
  * (CommandCollector), scheduled tasks (ScheduleCollector), container bindings
  * (BindingCollector), facades (FacadeCollector), dispatched jobs (DispatchCollector), events
  * (EventCollector), model events (ModelEventCollector), policies and gates (AuthCollector), and
- * model accessors and relations (ModelMemberCollector). Facts
+ * model accessors and relations (ModelMemberCollector), and views (ViewCollector). Facts
  * are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
  */
 final class LaravelPhpExtractor implements FileExtractor
 {
     /** Files that mention none of these declare nothing this extractor reads, and are not parsed again. */
-    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::', 'event', 'listen', 'handle', 'broadcast', 'observe', 'dispatchesEvents', 'Gate', 'polic', 'Attribute', ...ModelEventCollector::EVENTS, ...ModelMemberCollector::RELATIONS];
+    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::', 'event', 'listen', 'handle', 'broadcast', 'observe', 'dispatchesEvents', 'Gate', 'polic', 'Attribute', 'view', 'markdown', '->text', 'Content', 'Blade::', ...ModelEventCollector::EVENTS, ...ModelMemberCollector::RELATIONS];
 
     public function id(): string
     {
@@ -58,9 +58,10 @@ final class LaravelPhpExtractor implements FileExtractor
         $models = new ModelEventCollector($scope);
         $auth = new AuthCollector();
         $members = new ModelMemberCollector($scope);
-        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades, $dispatches, $events, $models, $auth, $members))->traverse($ast->stmts);
+        $views = new ViewCollector($path, $scope);
+        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades, $dispatches, $events, $models, $auth, $members, $views))->traverse($ast->stmts);
 
-        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts, ...$events->facts, ...$models->facts, ...$auth->facts, ...$members->facts];
+        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts, ...$events->facts, ...$models->facts, ...$auth->facts, ...$members->facts, ...$views->facts];
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
 
         return new FileFacts(config: $facts);

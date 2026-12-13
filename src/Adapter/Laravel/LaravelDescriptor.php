@@ -19,6 +19,7 @@ use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScopeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ViewDerivation;
 use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Php\PhpAnalysisFeatures;
 
@@ -72,12 +73,22 @@ final class LaravelDescriptor
                 new EdgeKind(MailDerivation::KIND, EdgeRole::Call),
                 // Model::active() → Model::scopeActive(), the local scope that runs.
                 new EdgeKind(ScopeDerivation::KIND, EdgeRole::Call),
+                // Code that renders a view → file:<its Blade template>.
+                new EdgeKind(ViewDerivation::VIEW, EdgeRole::Call),
+                // A template → the layout it @extends.
+                new EdgeKind(ViewDerivation::LAYOUT, EdgeRole::Call),
+                // A template → a template it @includes.
+                new EdgeKind(ViewDerivation::INCLUDE, EdgeRole::Call),
+                // A template → an anonymous component's template (<x-alert>, @component).
+                new EdgeKind(ViewDerivation::COMPONENT, EdgeRole::Call),
+                // A template → a class component's render() and constructor.
+                new EdgeKind(ViewDerivation::COMPONENT_CLASS, EdgeRole::Call),
             ],
             areas: [],
             componentNoun: 'package',
             componentPattern: '^[a-z0-9*_.-]+\/[a-z0-9*_.-]+$',
             componentExample: 'acme/billing',
-            hintIssueCodes: HintDerivation::CODES,
+            hintIssueCodes: [...HintDerivation::CODES, ViewDerivation::DYNAMIC],
             phpFeatures: new PhpAnalysisFeatures(namedClosures: true, containerResolution: true),
         );
     }

@@ -10,8 +10,8 @@ use QaImpact\Index\IndexReader;
 use QaImpact\Index\Snapshot;
 
 /**
- * Laravel's file rules. Blade templates end in `.php` but are not PHP code. Views, configuration,
- * migrations and translations get their own file kinds and partial reasons in stage L6.
+ * Laravel's file rules. Blade templates end in `.php` but are not PHP code: they are views (L6.1).
+ * Configuration, migrations and translations get their partial reasons in L6.4.
  */
 final class LaravelFiles implements AdapterFiles
 {
@@ -50,9 +50,10 @@ final class LaravelFiles implements AdapterFiles
         return false;
     }
 
+    /** Blade templates (L6.1). */
     public function isView(string $path): bool
     {
-        return false;
+        return str_ends_with(strtolower($path), '.blade.php');
     }
 
     public function untracedFile(string $path): ?string
@@ -60,8 +61,17 @@ final class LaravelFiles implements AdapterFiles
         return null;
     }
 
-    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, Component $owner): ?string
+    public function untracedViewFile(IndexReader $reader, Snapshot $snapshot, string $path, ?Component $owner): ?string
     {
-        return null;
+        if (!$this->isView($path)) {
+            return null;
+        }
+
+        return match (true) {
+            1 === preg_match('#^resources/views/errors/(\d{3}|[45]xx)\.blade\.php$#', $path, $m) => \sprintf('Changed view reaches no entry point: Laravel renders it for HTTP %s errors. Cause such an error to test it.', $m[1]),
+            1 === preg_match('#^resources/views/vendor/(mail|notifications)/#', $path) => 'Changed view reaches no entry point: it overrides a view the framework renders for e-mails. Send the e-mails and notifications that use it.',
+            str_starts_with($path, 'resources/views/vendor/pagination/') => 'Changed view reaches no entry point: it overrides the pagination links the framework renders. Test the paginated lists.',
+            default => 'Changed view reaches no entry point: no route, controller, mailable, component or other view the index knows renders it. Find the pages that show it and test them by hand.',
+        };
     }
 }

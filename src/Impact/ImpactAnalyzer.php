@@ -254,7 +254,7 @@ final class ImpactAnalyzer
     }
 
     /**
-     * Changed view files of a component that reach no entry point, with the adapter's explanation.
+     * Changed view files that reach no entry point, with the adapter's explanation.
      * Such a file is shown somewhere; when the trace cannot say where, the report must not read as
      * "nothing to test".
      *
@@ -278,7 +278,7 @@ final class ImpactAnalyzer
                 continue;
             }
             $owner = $components[$side]->ownerOf($path);
-            if (null === $owner || '' === $owner->root || !str_starts_with($path, $owner->root . '/')) {
+            if (null !== $owner && ('' === $owner->root || !str_starts_with($path, $owner->root . '/'))) {
                 continue;
             }
             foreach ($this->adapterFiles() as $files) {

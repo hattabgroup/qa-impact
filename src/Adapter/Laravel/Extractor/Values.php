@@ -184,6 +184,21 @@ final class Values
 
 
     /**
+     * The literal start of a computed string: `'errors.' . $code` → `errors.`,
+     * `"notifications.{$type}"` → `notifications.`; null when it starts with no literal text.
+     */
+    public static function prefix(?Node $expr): ?string
+    {
+        $prefix = match (true) {
+            $expr instanceof Expr\BinaryOp\Concat => self::string($expr->left) ?? self::prefix($expr->left),
+            $expr instanceof Node\Scalar\InterpolatedString => ($expr->parts[0] ?? null) instanceof Node\InterpolatedStringPart ? $expr->parts[0]->value : null,
+            default => null,
+        };
+
+        return null === $prefix || '' === $prefix ? null : $prefix;
+    }
+
+    /**
      * A call's arguments; none for a first-class callable (`foo(...)`), which has no arguments to read.
      *
      * @return list<Node\Arg>

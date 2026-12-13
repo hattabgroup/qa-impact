@@ -21,6 +21,9 @@ use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScopeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ViewDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ViewFiles;
+use QaImpact\Adapter\Laravel\Extractor\BladeExtractor;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
 use QaImpact\Adapter\RepositoryTree;
@@ -33,7 +36,8 @@ use QaImpact\Index\SnapshotView;
  *
  * Stage L3: routes and their middleware become `route` and `route_group` entry points; L4 commands
  * and scheduled tasks; L5 the container's bindings, facades, jobs, events, model events, mail and scopes,
- * and hints for what Laravel runs in ways the trace cannot follow (policies, accessors, providers …).
+ * and hints for what Laravel runs in ways the trace cannot follow (policies, accessors, providers …);
+ * L6 views.
  */
 final class LaravelAdapter implements FrameworkAdapter
 {
@@ -71,7 +75,7 @@ final class LaravelAdapter implements FrameworkAdapter
 
     public function fileExtractors(): array
     {
-        return [new ComposerExtractor(), new LaravelPhpExtractor()];
+        return [new ComposerExtractor(), new LaravelPhpExtractor(), new BladeExtractor()];
     }
 
     public function environmentFiles(): array
@@ -84,8 +88,9 @@ final class LaravelAdapter implements FrameworkAdapter
         $routes = RouteDerivation::derive($view);
         $chain = ClassChain::read($view);
         $commands = CommandEntryPoints::derive($view, $chain);
+        $views = ViewFiles::read($view);
         $parts = [
-            RouteEntryPoints::derive($view, $routes),
+            RouteEntryPoints::derive($view, $routes, $views),
             new DerivedFacts([], [], [], RouteIssues::derive($view, $routes)),
             $commands,
             JobDerivation::derive($view, $chain),
@@ -97,6 +102,7 @@ final class LaravelAdapter implements FrameworkAdapter
             MailDerivation::derive($view, $chain),
             ScopeDerivation::derive($view, $chain),
             HintDerivation::derive($view, $chain, $routes),
+            ViewDerivation::derive($view, $views),
         ];
 
         return new DerivedFacts(

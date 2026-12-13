@@ -179,4 +179,35 @@ final class LaravelFacts
      * `posts`).
      */
     public const string MODEL_MEMBER = 'laravel_model_member';
+
+    /**
+     * A view a PHP symbol renders: subject the symbol around the call (display), name how
+     * (`view()`, `View::make`, `->view()`, `->markdown()`, `new Content`), value the view name
+     * (`posts.show`, `blog::post`; '' with data.dynamic and data.expression). Data: loose, for a
+     * method call on any receiver (`->view('x')`), which counts only when the view exists.
+     */
+    public const string VIEW = 'laravel_view';
+
+    /**
+     * A view namespace: subject the namespace (`blog`), value its directory, repository-relative
+     * (from `loadViewsFrom()` and `View::addNamespace()`); '' when computed.
+     */
+    public const string VIEW_NAMESPACE = 'laravel_view_namespace';
+
+    /**
+     * How a Blade component tag resolves: subject the alias or prefix, value the class, class
+     * namespace or directory. Name: `alias` (`Blade::component()`), `namespace`
+     * (`Blade::componentNamespace()`), `anonymous_path` (`Blade::anonymousComponentPath()`, the
+     * value a repository-relative directory, the subject the prefix or '').
+     */
+    public const string BLADE_COMPONENT = 'laravel_blade_component';
+
+    /**
+     * What a Blade template uses (BladeExtractor; the fact's path is the template): subject
+     * `layout` (`@extends`), `include` (`@include*`, `@each`), `component_view` (`@component`),
+     * `component` (`<x-alert>`) or `livewire` (`@livewire`, `<livewire:counter>`); name the
+     * directive or tag as written; value the view or component name ('' with data.dynamic and
+     * data.expression).
+     */
+    public const string BLADE = 'laravel_blade';
 }
