@@ -35,8 +35,8 @@ final class BindingDerivation
         $edges = [];
         $issues = [];
         foreach ($view->configFacts([LaravelFacts::BINDING]) as ['path' => $path, 'fact' => $fact]) {
-            if (str_starts_with($path, self::TESTS)) {
-                continue;
+            if (str_starts_with($path, self::TESTS) || $fact->bool('alias')) {
+                continue; // a test double; a string alias has no type for callers to be typed against (FacadeDerivation reads it)
             }
             if ('' === $fact->value) {
                 $issues[] = new Issue('container_binding_unresolved', $fact->subject, \sprintf('The class bound to %s at %s:%d is built by code, so changes in it are not traced through the binding.', $fact->subject, $path, $fact->line), $path, $fact->line);

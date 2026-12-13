@@ -31,22 +31,14 @@ final class CommandEntryPoints
     /** Commands declared in the application's tests are test doubles the application doesn't register */
     private const string TESTS = 'tests/';
 
-    /** @var array<string, string> class key → its parent's key */
-    private array $parents = [];
+    private function __construct(
+        private readonly SnapshotView $view,
+        private readonly ClassChain $chain,
+    ) {}
 
-    /** @var array<string, string> class key → display */
-    private array $classes = [];
-
-    private function __construct(private readonly SnapshotView $view) {}
-
-    public static function derive(SnapshotView $view): DerivedFacts
+    public static function derive(SnapshotView $view, ClassChain $chain): DerivedFacts
     {
-        $derivation = new self($view);
-        foreach ($view->edgesOfKinds(['extends']) as $edge) {
-            $derivation->parents[$edge['src_key']] ??= $edge['dst_key'];
-            $derivation->classes[$edge['src_key']] ??= $edge['src_display'];
-            $derivation->classes[$edge['dst_key']] ??= $edge['dst_display'];
-        }
+        $derivation = new self($view, $chain);
 
         $entryPoints = [];
         $issues = [];
@@ -56,7 +48,7 @@ final class CommandEntryPoints
                 continue;
             }
             $isClass = 'closure' !== $fact->string('source');
-            if ($isClass && ($fact->bool('abstract') || !$derivation->isCommand(strtolower($fact->subject)))) {
+            if ($isClass && ($fact->bool('abstract') || !$chain->extends(strtolower($fact->subject), self::COMMAND_CLASS))) {
                 continue;
             }
             if ($fact->bool('name_dynamic')) {
@@ -90,18 +82,6 @@ final class CommandEntryPoints
         return \in_array($fact->string('source'), ['signature', 'closure'], true) ? 'signature ' . preg_replace('/\s+/', ' ', trim($fact->value)) : 'name ' . $fact->name;
     }
 
-    private function isCommand(string $key): bool
-    {
-        for ($seen = []; isset($this->parents[$key]) && !isset($seen[$key]); $key = $this->parents[$key]) {
-            $seen[$key] = true;
-            if (self::COMMAND_CLASS === $this->parents[$key]) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /**
      * The method Laravel runs for each command class: the first `handle()` declared up the chain,
      * else the first `__invoke()`, else every method of the class (inferred).
@@ -115,11 +95,7 @@ final class CommandEntryPoints
         $chains = [];
         $keys = [];
         foreach ($classes as $class) {
-            $chain = [$class];
-            for ($key = strtolower($class), $seen = []; isset($this->parents[$key]) && !isset($seen[$key]) && self::COMMAND_CLASS !== $this->parents[$key]; $key = $this->parents[$key]) {
-                $seen[$key] = true;
-                $chain[] = $this->classes[$this->parents[$key]] ?? $this->parents[$key];
-            }
+            $chain = $this->chain->ancestry($class, self::COMMAND_CLASS);
             $chains[strtolower($class)] = $chain;
             foreach ($chain as $link) {
                 array_push($keys, SymbolId::method($link, 'handle')->key, SymbolId::method($link, '__invoke')->key);

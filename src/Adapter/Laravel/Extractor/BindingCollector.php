@@ -22,8 +22,9 @@ use QaImpact\Index\Extraction\ConfigFact;
  * - `#[Bind]`, `#[BindWhen]` on the abstract type, with `#[Singleton]`/`#[Scoped]` for the lifetime.
  *
  * A closure concrete is read from its return type, or from what it returns when that is one class
- * (`new X`, `$app->make(X::class)`); otherwise the concrete is '' (unresolved). Only abstracts that
- * are classes are read: a string alias such as 'cache' has no class to trace.
+ * (`new X`, `$app->make(X::class)`); otherwise the concrete is '' (unresolved). A string abstract
+ * such as 'payment' is recorded with `alias`: it has no type for callers to be typed against, but a
+ * facade's accessor may name it.
  *
  * @internal
  */
@@ -66,12 +67,14 @@ final class BindingCollector extends NodeVisitorAbstract
      */
     private function binding(string $lifetime, array $args, int $line): void
     {
-        $abstract = self::classOf(Values::arg($args, 0, 'abstract')?->value);
+        $abstractArg = Values::arg($args, 0, 'abstract')?->value;
+        $abstract = self::classOf($abstractArg);
+        $alias = null === $abstract ? Values::string($abstractArg) : null;
         $concrete = Values::arg($args, 1, 'concrete')?->value;
-        if (null === $abstract || null === $concrete || ($concrete instanceof Expr\ConstFetch && 'null' === $concrete->name->toLowerString())) {
-            return; // a string alias, or the class bound to itself
+        if ((null === $abstract && null === $alias) || null === $concrete || ($concrete instanceof Expr\ConstFetch && 'null' === $concrete->name->toLowerString())) {
+            return; // a computed abstract, or the class bound to itself
         }
-        $this->add($abstract, $lifetime, self::concrete($concrete), [], $line);
+        $this->add($abstract ?? (string) $alias, $lifetime, self::concrete($concrete), null === $alias ? [] : ['alias' => true], $line);
     }
 
     /** `->when(Consumer::class)->needs(Abstract::class)->give(Concrete::class)` */
@@ -115,8 +118,9 @@ final class BindingCollector extends NodeVisitorAbstract
                 }
                 foreach ($prop->default->items as $item) {
                     $abstract = self::classOf($item->key);
-                    if (null !== $abstract) {
-                        $this->add($abstract, 'bindings' === $name ? 'bind' : 'singleton', self::concrete($item->value), ['source' => 'property'], $item->getStartLine());
+                    $alias = null === $abstract ? Values::string($item->key) : null;
+                    if (null !== $abstract || null !== $alias) {
+                        $this->add($abstract ?? (string) $alias, 'bindings' === $name ? 'bind' : 'singleton', self::concrete($item->value), ['source' => 'property', ...(null === $alias ? [] : ['alias' => true])], $item->getStartLine());
                     }
                 }
             }

@@ -294,7 +294,9 @@ final class ImpactGraph
         foreach ($this->aliasesOf($class) as [$alias, $virtual]) {
             foreach ($this->callersOf($alias->key, $this->bindings) as $edge) {
                 $preferred[$edge->source->key] = true;
-                $via = 'preference ' . $edge->source->display . ' → ' . $alias->display . (null === $virtual ? '' : ' (' . $virtual . ')');
+                // Magento's di_preference reads as "preference"; other kinds by name ("container binding", "facade").
+                $label = 'di_preference' === $edge->kind ? 'preference' : str_replace('_', ' ', $edge->kind);
+                $via = $label . ' ' . $edge->source->display . ' → ' . $alias->display . (null === $virtual ? '' : ' (' . $virtual . ')');
                 $hops[] = new Hop(SymbolId::method($edge->source->display, $name), $method, $edge->kind, Strength::Inferred, $edge->area, $via, $edge->location);
             }
         }

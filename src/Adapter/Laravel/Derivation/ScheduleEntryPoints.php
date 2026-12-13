@@ -29,25 +29,17 @@ final class ScheduleEntryPoints
     public const string KIND = 'schedule';
     private const string TESTS = 'tests/';
 
-    /** @var array<string, string> class key → its parent's key */
-    private array $parents = [];
-
-    /** @var array<string, string> class key → display */
-    private array $classes = [];
-
-    private function __construct(private readonly SnapshotView $view) {}
+    private function __construct(
+        private readonly SnapshotView $view,
+        private readonly ClassChain $chain,
+    ) {}
 
     /**
      * @param DerivedFacts $commands the command entry points (CommandEntryPoints)
      */
-    public static function derive(SnapshotView $view, DerivedFacts $commands): DerivedFacts
+    public static function derive(SnapshotView $view, ClassChain $chain, DerivedFacts $commands): DerivedFacts
     {
-        $derivation = new self($view);
-        foreach ($view->edgesOfKinds(['extends']) as $edge) {
-            $derivation->parents[$edge['src_key']] ??= $edge['dst_key'];
-            $derivation->classes[$edge['src_key']] ??= $edge['src_display'];
-            $derivation->classes[$edge['dst_key']] ??= $edge['dst_display'];
-        }
+        $derivation = new self($view, $chain);
         $commandTargets = [];
         foreach ($commands->entryPoints as $ep) {
             $commandTargets[$ep->id][] = [$ep->target, $ep->strength];
@@ -118,11 +110,7 @@ final class ScheduleEntryPoints
      */
     private function job(string $class): array
     {
-        $chain = [$class];
-        for ($key = strtolower($class), $seen = []; isset($this->parents[$key]) && !isset($seen[$key]); $key = $this->parents[$key]) {
-            $seen[$key] = true;
-            $chain[] = $this->classes[$this->parents[$key]] ?? $this->parents[$key];
-        }
+        $chain = $this->chain->ancestry($class);
         $candidates = [];
         foreach (['handle', '__invoke'] as $method) {
             foreach ($chain as $link) {
