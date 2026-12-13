@@ -65,7 +65,8 @@ final class LaravelAdapterTest extends TestCase
         $descriptor = (new LaravelAdapter())->descriptor();
         $registry = new KindRegistry([$descriptor]);
 
-        self::assertSame(['route', 'route_group'], array_keys($descriptor->entryPointKinds));
+        self::assertSame(['route', 'route_group', 'command'], array_keys($descriptor->entryPointKinds));
+        self::assertSame('ep:command:invoices:send', Selector::parse('command', 'invoices:send', 1, $registry)->glob);
         self::assertSame('ep:route:GET:/users/{user}', Selector::parse('route', 'GET /users/{user}', 1, $registry)->glob);
         self::assertSame('ep:route_group:web', Selector::parse('route_group', 'web', 1, $registry)->glob);
         self::assertSame('module', Selector::parse('module', 'acme/billing', 1, $registry)->kind);

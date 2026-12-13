@@ -8,13 +8,14 @@ use QaImpact\Adapter\AdapterDescriptor;
 use QaImpact\Adapter\EdgeKind;
 use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
+use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Php\PhpAnalysisFeatures;
 
 /**
  * What the Laravel adapter adds (ADR 0002). Laravel has no areas, and its components are the
- * Composer packages. Stage L3 declares the HTTP entry points; later stages add the console (L4),
+ * Composer packages. Stage L3 declares the HTTP entry points and L4 the console; later stages add
  * the container and events (L5), views (L6) and Filament (L7).
  */
 final class LaravelDescriptor
@@ -30,6 +31,9 @@ final class LaravelDescriptor
                 // ep:route_group:global|web|api|…: every route of a middleware group (D18). Its
                 // definition is the group's middleware, so adding or removing one makes it `changed`.
                 new EntryPointKind('route_group', 'route group', 20, false, SelectorSyntax::Name, 'web', specialNames: ['global' => 'every route', 'web' => 'every web route', 'api' => 'every API route'], compareDefinition: true),
+                // ep:command:<name>: an Artisan command class or Artisan::command() closure. Its definition
+                // is the signature, so a change of arguments or options alone makes it `changed`.
+                new EntryPointKind(CommandEntryPoints::KIND, 'command', 60, false, SelectorSyntax::Name, 'invoices:send', compareDefinition: true),
             ],
             edgeKinds: [
                 // A controller method → the hooks of the FormRequest Laravel validates before calling it.

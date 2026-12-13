@@ -29,7 +29,7 @@ final class LabelsTest extends TestCase
         $labels = Labels::builtIn();
 
         self::assertSame(['webhook', 'GET:/x'], $labels->entryPoint('ep:webhook:GET:/x'));
-        self::assertSame([0, 8, 9], [$labels->kindRank('rest'), $labels->kindRank('cron'), $labels->kindRank('webhook')]);
+        self::assertSame([0, 9, 10], [$labels->kindRank('rest'), $labels->kindRank('cron'), $labels->kindRank('webhook')]);
     }
 
     public function testReadsLabelsNamesAndOrderFromTheDescriptors(): void

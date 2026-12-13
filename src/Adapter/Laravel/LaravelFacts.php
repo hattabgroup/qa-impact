@@ -76,4 +76,12 @@ final class LaravelFacts
      * method. Data: parameters, a list of [name, class]. (A closure route's are in its action.)
      */
     public const string PARAMETERS = 'laravel_parameters';
+
+    /**
+     * An Artisan command: subject the class (or the closure's name for `Artisan::command`, '' when
+     * the callback is not a closure), name the command name ('' when it can't be read), value the
+     * signature (or the name). Data: source (`signature`, `name`, `attribute`, `closure`); for a
+     * class, extends (the direct parent) and abstract; name_dynamic when the name can't be read.
+     */
+    public const string COMMAND = 'laravel_command';
 }
