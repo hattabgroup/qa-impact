@@ -22,6 +22,7 @@ final class GitHubActionTest extends TestCase
 {
     private const string ACTION = __DIR__ . '/../../../action.yml';
     private const string SCRIPT = __DIR__ . '/../../../ci/github/analyze.sh';
+    private const string COMMENT = __DIR__ . '/../../../ci/github/comment.sh';
     private const string ZERO = '0000000000000000000000000000000000000000';
 
     private static string $origin;
@@ -45,7 +46,7 @@ final class GitHubActionTest extends TestCase
         \assert(\is_array($action));
         self::assertSame('composite', $action['runs']['using']);
         self::assertSame('ghcr.io/hattabgroup/qa-impact:0.2', $action['inputs']['image']['default']);
-        [$index, $restore, $analyze, $save, $saveIndex] = $action['runs']['steps'];
+        [$index, $restore, $analyze, $upload, $comment, $save, $saveIndex] = $action['runs']['steps'];
         self::assertSame(['actions/cache/restore@v4', "inputs.mode == 'deployed'"], [$restore['uses'], $restore['if']]);
         self::assertSame('"$GITHUB_ACTION_PATH/ci/github/analyze.sh"', $analyze['run']);
         self::assertSame('${{ github.event.pull_request.head.sha }}', $analyze['env']['QA_IMPACT_ACTION_PR_HEAD']);
@@ -65,6 +66,18 @@ final class GitHubActionTest extends TestCase
         self::assertSame(["qa-impact-index-\${{ runner.os }}-\${{ hashFiles(format('{0}/composer.lock', inputs.working-directory)) }}-", 'qa-impact-index-${{ runner.os }}-'], explode("\n", trim($index['with']['restore-keys'])));
         self::assertStringStartsWith($default . ' && ', $saveIndex['if']);
         self::assertSame('${{ ' . $default . ' }}', $analyze['env']['QA_IMPACT_ACTION_SAVE_INDEX']);
+
+        // The report: the artifact, and the pull request comment that analyze.sh renders and comment.sh posts.
+        $written = "(steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')";
+        self::assertSame(['actions/upload-artifact@v4', '${{ inputs.artifact-name }}', '${{ steps.analyze.outputs.report-dir }}'], [$upload['uses'], $upload['with']['name'], $upload['with']['path']]);
+        self::assertSame("inputs.artifact-name != '' && " . $written, $upload['if']);
+        self::assertSame(['qa-impact', 'false', '${{ github.token }}'], [$action['inputs']['artifact-name']['default'], $action['inputs']['comment']['default'], $action['inputs']['github-token']['default']]);
+        self::assertSame("inputs.comment == 'true' && github.event.pull_request.number && " . $written, $comment['if']);
+        self::assertSame('"$GITHUB_ACTION_PATH/ci/github/comment.sh"', $comment['run']);
+        self::assertSame('${{ inputs.github-token }}', $comment['env']['GH_TOKEN']);
+        self::assertSame('${{ github.event.pull_request.head.repo.full_name }}', $comment['env']['QA_IMPACT_ACTION_PR_HEAD_REPO']);
+        self::assertSame($analyze['env']['QA_IMPACT_ACTION_COMMENT_FILE'], $comment['env']['QA_IMPACT_ACTION_COMMENT_FILE']);
+        self::assertSame(['${{ inputs.comment }}', '${{ inputs.working-directory }}'], [$analyze['env']['QA_IMPACT_ACTION_COMMENT'], $analyze['env']['QA_IMPACT_ACTION_COMMENT_KEY']]);
         foreach (['exit-code', 'status', 'report-dir'] as $output) {
             self::assertSame('${{ steps.analyze.outputs.' . $output . ' }}', $action['outputs'][$output]['value']);
         }
@@ -130,6 +143,60 @@ final class GitHubActionTest extends TestCase
         self::assertSame(2, $run['exit'], $run['output']);
         self::assertStringContainsString('::error title=QA Impact::Bad input (exit code 2)', $run['output']);
         self::assertSame(['exit-code' => '2', 'status' => 'failed'], array_intersect_key($run['outputs'], ['exit-code' => 0, 'status' => 0]));
+        self::assertSame("## QA Impact failed\n\nBad input (exit code 2): see the message above. The step log has the details.\n", $run['summary']);
+    }
+
+    public function testTheShortReportGoesToTheJobSummary(): void
+    {
+        $clone = self::clone();
+        $temp = TempDirectory::create();
+        $run = self::action($clone, ['RUNNER_TEMP' => $temp, 'GITHUB_EVENT_NAME' => 'push', 'GITHUB_SHA' => self::sha('v2'), 'QA_IMPACT_ACTION_BEFORE' => self::sha('v1'), 'QA_IMPACT_ACTION_COMMENT' => 'true']);
+
+        self::assertSame(0, $run['exit'], $run['output']);
+        self::assertStringStartsWith('## QA Impact — ' . substr(self::sha('v1'), 0, 7) . '..' . substr(self::sha('v2'), 0, 7), $run['summary']);
+        self::assertStringContainsString('### Scenarios to run (2)', $run['summary']);
+        self::assertStringContainsString('### Entry points without a scenario (8)', $run['summary']);
+        self::assertFileDoesNotExist($temp . '/qa-impact-comment.md', 'a comment in mode pr only');
+    }
+
+    public function testThePullRequestCommentIsCreatedOnceAndUpdatedInPlace(): void
+    {
+        $clone = self::clone();
+        [$gh, $comments] = self::gh();
+        file_put_contents($comments . '/1', "Looks good to me.\n");
+        $env = ['RUNNER_TEMP' => TempDirectory::create(), 'GITHUB_EVENT_NAME' => 'pull_request', 'GITHUB_BASE_REF' => 'release', 'QA_IMPACT_ACTION_PR_HEAD' => self::sha('v2'), 'QA_IMPACT_ACTION_COMMENT' => 'true', 'QA_IMPACT_ACTION_COMMENT_KEY' => 'apps/shop', 'QA_IMPACT_ACTION_PR_NUMBER' => '7', 'QA_IMPACT_ACTION_PR_HEAD_REPO' => 'acme/shop', 'GITHUB_REPOSITORY' => 'acme/shop', 'GITHUB_RUN_ID' => '99', 'QA_IMPACT_ACTION_ARTIFACT' => 'qa-impact', 'PATH' => $gh . ':' . self::$bin . ':' . getenv('PATH')];
+
+        $first = self::action($clone, $env);
+        self::assertSame(0, $first['exit'], $first['output']);
+        $posted = self::comment($clone, $env);
+        self::assertStringContainsString('Commented on pull request #7.', $posted);
+        self::assertSame(['1', '2'], self::ids($comments), "another comment is left alone");
+        $body = (string) file_get_contents($comments . '/2');
+        self::assertMatchesRegularExpression('/^<!-- qa-impact:apps\/shop result:[0-9a-f]{64} -->\n## QA Impact — /', $body);
+        self::assertStringContainsString('### Scenarios to run (2)', $body);
+        self::assertStringEndsWith("Full report: the `qa-impact` artifact of [this workflow run](https://github.com/acme/shop/actions/runs/99).\n", $body);
+
+        // A rerun with the same result changes nothing.
+        self::action($clone, $env);
+        self::assertStringContainsString('The pull request comment is up to date: the result is the same.', self::comment($clone, $env));
+        self::assertSame($body, file_get_contents($comments . '/2'));
+
+        // A different result updates the same comment.
+        $partial = self::action($clone, [...$env, 'QA_IMPACT_ANALYSIS_MAX_DEPTH' => '1']);
+        self::assertSame('3', $partial['outputs']['exit-code'], $partial['output']);
+        self::assertStringContainsString('Updated the pull request comment (2).', self::comment($clone, $env));
+        self::assertSame(['1', '2'], self::ids($comments), 'still one comment');
+        self::assertStringContainsString('**Status: PARTIAL**', (string) file_get_contents($comments . '/2'));
+    }
+
+    public function testAPullRequestFromAForkGetsNoComment(): void
+    {
+        [$gh, $comments] = self::gh();
+        $env = ['RUNNER_TEMP' => TempDirectory::create(), 'QA_IMPACT_ACTION_PR_NUMBER' => '8', 'QA_IMPACT_ACTION_PR_HEAD_REPO' => 'someone/shop', 'GITHUB_REPOSITORY' => 'acme/shop', 'PATH' => $gh . ':' . getenv('PATH')];
+
+        self::assertStringContainsString('No pull request comment: the pull request comes from a fork (someone/shop)', self::comment(self::clone(), $env));
+        self::assertSame([], self::ids($comments));
+        self::assertFileDoesNotExist($gh . '/calls', 'no API call');
     }
 
     public function testTheDefaultBranchTrimsTheIndexBeforeItIsSaved(): void
@@ -176,7 +243,8 @@ final class GitHubActionTest extends TestCase
     {
         $clone = self::clone();
         $docker = TempDirectory::create();
-        file_put_contents($docker . '/docker', "#!/bin/sh\nprintf '%s\\n' \"\$@\" > " . escapeshellarg($docker . '/args') . "\n");
+        // The first call's arguments (analyze); the job summary's report:render follows.
+        file_put_contents($docker . '/docker', \sprintf("#!/bin/sh\n[ -e %1\$s ] || printf '%%s\\n' \"\$@\" > %1\$s\n", escapeshellarg($docker . '/args')));
         chmod($docker . '/docker', 0o755);
         $cache = TempDirectory::create();
 
@@ -206,17 +274,20 @@ final class GitHubActionTest extends TestCase
     /**
      * @param array<string, string> $env
      *
-     * @return array{exit: ?int, output: string, outputs: array<string, string>}
+     * @return array{exit: ?int, output: string, outputs: array<string, string>, summary: string}
      */
     private static function action(string $clone, array $env): array
     {
         $outputs = TempDirectory::create() . '/github_output';
         touch($outputs);
+        $summary = TempDirectory::create() . '/step_summary';
+        touch($summary);
         $process = new Process(['bash', (string) realpath(self::SCRIPT)], $clone, [
             'PATH' => self::$bin . ':' . getenv('PATH'),
             'HOME' => TempDirectory::create(),
             'RUNNER_TEMP' => TempDirectory::create(),
             'GITHUB_OUTPUT' => $outputs,
+            'GITHUB_STEP_SUMMARY' => $summary,
             'QA_IMPACT_CACHE_DIR' => TempDirectory::create(),
             ...$env,
         ]);
@@ -228,7 +299,69 @@ final class GitHubActionTest extends TestCase
             $values[$key] = $value;
         }
 
-        return ['exit' => $process->getExitCode(), 'output' => $process->getOutput() . $process->getErrorOutput(), 'outputs' => $values];
+        return ['exit' => $process->getExitCode(), 'output' => $process->getOutput() . $process->getErrorOutput(), 'outputs' => $values, 'summary' => (string) file_get_contents($summary)];
+    }
+
+    /**
+     * comment.sh, the step after analyze.sh: it always passes, so this returns its output.
+     *
+     * @param array<string, string> $env
+     */
+    private static function comment(string $clone, array $env): string
+    {
+        $process = new Process(['bash', (string) realpath(self::COMMENT)], $clone, ['HOME' => TempDirectory::create(), 'GH_TOKEN' => 'test-token', ...$env]);
+        $process->mustRun();
+
+        return $process->getOutput() . $process->getErrorOutput();
+    }
+
+    /**
+     * A stand-in `gh` for the three API calls comment.sh makes, keeping the pull request's comments as
+     * files named by their id.
+     *
+     * @return array{string, string} the directory to put on the PATH, and the comments directory
+     */
+    private static function gh(): array
+    {
+        $bin = TempDirectory::create();
+        $comments = TempDirectory::create();
+        file_put_contents($bin . '/gh', \sprintf(<<<'SH'
+            #!/usr/bin/env bash
+            comments=%s
+            echo "$*" >> %s
+            method=GET; path=''; body=''
+            while [ $# -gt 0 ]; do
+              case "$1" in
+                api|--paginate) ;;
+                -X) method=$2; shift ;;
+                -F) body=${2#body=@}; shift ;;
+                --jq) shift ;;
+                *) path=$1 ;;
+              esac
+              shift
+            done
+            case "$method $path" in
+              "GET repos/acme/shop/issues/"*/comments)
+                for f in $(ls "$comments" | sort -n); do printf '%%s %%s\n' "$f" "$(head -n 1 "$comments/$f")"; done ;;
+              "POST repos/acme/shop/issues/"*/comments) cp "$body" "$comments/$(( $(ls "$comments" | wc -l) + 1 ))" ;;
+              "PATCH repos/acme/shop/issues/comments/"*) cp "$body" "$comments/${path##*/}" ;;
+              *) echo "unexpected: $method $path" >&2; exit 1 ;;
+            esac
+            SH, escapeshellarg($comments), escapeshellarg($bin . '/calls')));
+        chmod($bin . '/gh', 0o755);
+
+        return [$bin, $comments];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function ids(string $comments): array
+    {
+        $ids = array_values(array_diff(scandir($comments) ?: [], ['.', '..']));
+        sort($ids, \SORT_NUMERIC);
+
+        return $ids;
     }
 
     /** A full clone, as actions/checkout makes with fetch-depth: 0 (every branch as origin/<branch>). */
