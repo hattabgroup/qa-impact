@@ -12,6 +12,7 @@ use QaImpact\Adapter\Laravel\Derivation\ClassChain;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\FilamentPanels;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
@@ -113,6 +114,7 @@ final class LaravelAdapter implements FrameworkAdapter
             LivewireDerivation::derive($view, $chain, $livewire, $views),
             InertiaDerivation::derive($view, $pages, $routes),
             ScriptDerivation::derive($view),
+            new DerivedFacts([], [], [], FilamentPanels::read($view, $chain)->issues),
         ];
 
         return new DerivedFacts(
