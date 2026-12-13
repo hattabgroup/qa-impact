@@ -11,6 +11,7 @@ use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
+use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
 use QaImpact\Adapter\RepositoryTree;
@@ -72,12 +73,13 @@ final class LaravelAdapter implements FrameworkAdapter
         $routes = RouteDerivation::derive($view);
         $facts = RouteEntryPoints::derive($view, $routes);
         $commands = CommandEntryPoints::derive($view);
+        $schedule = ScheduleEntryPoints::derive($view, $commands);
 
         return new DerivedFacts(
             $facts->edges,
-            [...$facts->entryPoints, ...$commands->entryPoints],
+            [...$facts->entryPoints, ...$commands->entryPoints, ...$schedule->entryPoints],
             $facts->components,
-            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues],
+            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues, ...$schedule->issues],
         );
     }
 

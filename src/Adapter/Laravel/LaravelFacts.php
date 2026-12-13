@@ -84,4 +84,13 @@ final class LaravelFacts
      * class, extends (the direct parent) and abstract; name_dynamic when the name can't be read.
      */
     public const string COMMAND = 'laravel_command';
+
+    /**
+     * A scheduled task: subject its type (`command`, `job`, `call`, `exec`), name what it runs (the
+     * command name, or its class with data.class; the job class; the closure's name or
+     * `Class::method`; the shell command), '' when that can't be read. Value: the calls after it
+     * (`dailyAt('08:00')->withoutOverlapping()`). Data: parameters (a command's arguments),
+     * class, target_dynamic.
+     */
+    public const string SCHEDULE = 'laravel_schedule';
 }
