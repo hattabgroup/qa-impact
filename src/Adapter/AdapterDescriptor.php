@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace QaImpact\Adapter;
 
+use QaImpact\Php\PhpAnalysisFeatures;
+
 /**
  * What an adapter adds to the analysis, for the parts of the core that must not name a framework:
  * entry point kinds (labels, order, scenario selectors), the edge kinds it derives and their roles,
@@ -47,6 +49,8 @@ final readonly class AdapterDescriptor
          * @var list<string>
          */
         public array $hintIssueCodes = [],
+        /** PHP-layer features the framework needs, e.g. named closures for route closures */
+        public PhpAnalysisFeatures $phpFeatures = new PhpAnalysisFeatures(),
     ) {
         $kinds = [];
         foreach ($entryPointKinds as $kind) {

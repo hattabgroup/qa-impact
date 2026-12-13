@@ -11,6 +11,8 @@ use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Config\Config;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\PhpExtractor;
+use QaImpact\Php\PhpAnalysisFeatures;
+use QaImpact\Php\PhpFileAnalyzer;
 use QaImpact\Php\PhpFiles;
 
 /**
@@ -30,6 +32,9 @@ final readonly class IndexSettings
 
     /** Which files are PHP code; adapters name `.php` files that are not */
     public PhpFiles $php;
+
+    /** What the adapters turn on in the PHP layer (named closures …); part of the PHP extractor id */
+    public PhpAnalysisFeatures $phpFeatures;
 
     /** @var list<AdapterFiles> */
     private array $files;
@@ -58,11 +63,18 @@ final readonly class IndexSettings
         $this->exclude = $exclude ?? self::merged(array_map(static fn(AdapterFiles $f): array => $f->defaultExcludes(), $this->files));
         $this->extensions = self::merged([['php'], ...array_map(static fn(AdapterFiles $f): array => $f->indexedExtensions(), $this->files)]);
         $this->php = new PhpFiles(self::merged(array_map(static fn(AdapterFiles $f): array => $f->notPhpSuffixes(), $this->files)));
-        $extractors = [new PhpExtractor($this->php)];
+        $this->phpFeatures = PhpAnalysisFeatures::merge(...array_map(static fn(FrameworkAdapter $adapter): PhpAnalysisFeatures => $adapter->descriptor()->phpFeatures, $adapters));
+        $extractors = [new PhpExtractor($this->php, $this->phpAnalyzer())];
         foreach ($adapters as $adapter) {
             $extractors = [...$extractors, ...$adapter->fileExtractors()];
         }
         $this->extractors = $extractors;
+    }
+
+    /** A PHP analyzer with the adapters' features, for the index and for changed-symbol mapping alike. */
+    public function phpAnalyzer(): PhpFileAnalyzer
+    {
+        return new PhpFileAnalyzer($this->phpFeatures);
     }
 
     /**

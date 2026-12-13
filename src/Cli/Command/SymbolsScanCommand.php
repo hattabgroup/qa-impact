@@ -10,7 +10,6 @@ use QaImpact\Git\BlobReader;
 use QaImpact\Git\GitRunner;
 use QaImpact\Git\RevisionResolver;
 use QaImpact\Git\TreeLister;
-use QaImpact\Php\PhpFileAnalyzer;
 use QaImpact\Support\Json;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -46,14 +45,15 @@ final class SymbolsScanCommand extends TargetCommand
         $git = new GitRunner($config->repository->root);
         $revision = (new RevisionResolver($git))->resolve($this->stringOption($input, 'rev') ?? 'HEAD');
 
-        $php = $this->indexSettings($config, $output, $revision->commit)->php;
+        $settings = $this->indexSettings($config, $output, $revision->commit);
+        $php = $settings->php;
         $started = hrtime(true);
         $files = array_values(array_filter(
             (new TreeLister($git))->files($revision->commit, $paths),
             static fn(array $f): bool => '120000' !== $f['mode'] && $php->isPhp($f['path']),
         ));
 
-        $analyzer = new PhpFileAnalyzer();
+        $analyzer = $settings->phpAnalyzer();
         $blobs = new BlobReader($config->repository->root);
         $stats = ['files' => 0, 'bytes' => 0, 'symbols' => [], 'references' => [], 'strength' => [], 'unresolved' => []];
         $errors = [];

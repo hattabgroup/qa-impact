@@ -17,6 +17,7 @@ namespace QaImpact\Php;
  *   constant   acme\pricing\calculator::SCALE        (also enum cases)
  *   property   acme\pricing\calculator::$currency
  *   file       file:src/Pricing/helpers.php
+ *   closure    closure:routes/web.php@prefix('admin')/get('/users')   (ADR 0004; key = display)
  *   event      event:checkout_cart_add_product_complete
  *   layout     layout:frontend:checkout_index_index     (a page layout handle in an area)
  *
@@ -70,6 +71,18 @@ final readonly class SymbolId implements \JsonSerializable, \Stringable
     }
 
     /**
+     * A closure or arrow function, named from the symbol around it (a file's path, a method, a
+     * function or another closure) and its anchor: the call chain it is an argument of, with literal
+     * arguments (ADR 0004). The key keeps the spelling, so it equals the display.
+     */
+    public static function closure(self $parent, string $anchor): self
+    {
+        $name = 'closure:' . $parent->display . '@' . $anchor;
+
+        return new self($name, $name);
+    }
+
+    /**
      * An event name as a pseudo-symbol, linking dispatch sites to observers. Event names are
      * case-insensitive (Magento lowercases them before dispatching).
      */
@@ -95,13 +108,16 @@ final readonly class SymbolId implements \JsonSerializable, \Stringable
 
     /**
      * Parses a symbol as a user writes it: `Acme\X`, `Acme\X::m()`, `Acme\X::$p`, `Acme\X::CONST`, `Acme\f()`,
-     * `event:checkout_cart_add_product_complete`, `file:src/helpers.php`.
+     * `event:checkout_cart_add_product_complete`, `file:src/helpers.php`, `closure:routes/web.php@get('/')`.
      */
     public static function fromDisplay(string $text): self
     {
         $text = ltrim(trim($text), '\\');
         if (str_starts_with($text, 'event:')) {
             return self::event(substr($text, 6));
+        }
+        if (str_starts_with($text, 'closure:')) {
+            return new self($text, $text);
         }
         if (str_starts_with($text, 'file:')) {
             return self::file(substr($text, 5));

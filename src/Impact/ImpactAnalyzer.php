@@ -57,7 +57,7 @@ final class ImpactAnalyzer
         $changes = $this->withPackageChanges($changes);
         $blobs = new BlobReader($this->index->repositoryRoot(), $changes->outsideGit);
         try {
-            $symbols = (new ChangedSymbolMapper($blobs, $this->index->settings()->php))->map($changes);
+            $symbols = (new ChangedSymbolMapper($blobs, $this->index->settings()->php, $this->index->settings()->phpAnalyzer()))->map($changes);
         } finally {
             $blobs->close();
         }

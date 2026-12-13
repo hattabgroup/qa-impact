@@ -15,6 +15,8 @@ enum SymbolKind: string
     case Constant = 'constant';
     case EnumCase = 'enum_case';
     case Property = 'property';
+    /** A closure or arrow function, with PhpAnalysisFeatures::$namedClosures (ADR 0004) */
+    case Closure = 'closure';
     /** Code outside every class and function: namespace, imports, declare, top-level statements. */
     case File = 'file';
 
@@ -25,6 +27,6 @@ enum SymbolKind: string
 
     public function isCallable(): bool
     {
-        return self::Method === $this || self::Function_ === $this;
+        return self::Method === $this || self::Function_ === $this || self::Closure === $this;
     }
 }

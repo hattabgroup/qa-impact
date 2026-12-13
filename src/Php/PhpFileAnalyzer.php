@@ -11,6 +11,7 @@ use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
+use QaImpact\Php\Internal\ClosureNamer;
 use QaImpact\Php\Internal\ReferenceCollector;
 use QaImpact\Php\Internal\SymbolCollector;
 use QaImpact\Php\Internal\TokenHasher;
@@ -28,7 +29,7 @@ final class PhpFileAnalyzer
     private readonly Parser $parser;
     private readonly Standard $printer;
 
-    public function __construct()
+    public function __construct(public readonly PhpAnalysisFeatures $features = new PhpAnalysisFeatures())
     {
         $this->parser = (new ParserFactory())->createForNewestSupportedVersion();
         $this->printer = new Standard();
@@ -49,12 +50,16 @@ final class PhpFileAnalyzer
 
         $nameResolver = new NameResolver($errors);
         $hasher = new TokenHasher($this->parser->getTokens());
-        $symbols = new SymbolCollector($hasher, $this->printer);
-        $references = new ReferenceCollector(new TypeResolver($nameResolver->getNameContext()), $code, $path);
+        $closures = $this->features->namedClosures;
+        $symbols = new SymbolCollector($hasher, $this->printer, $closures);
+        $references = new ReferenceCollector(new TypeResolver($nameResolver->getNameContext()), $code, $path, $closures);
 
         // One traversal: NameResolver must run first so the collectors see resolved names
-        // and its NameContext reflects the namespace and imports at each node.
-        $traverser = new NodeTraverser($nameResolver, $symbols, $references);
+        // and its NameContext reflects the namespace and imports at each node; ClosureNamer
+        // names each closure before the collectors reach it.
+        $traverser = $closures
+            ? new NodeTraverser($nameResolver, new ClosureNamer($path), $symbols, $references)
+            : new NodeTraverser($nameResolver, $symbols, $references);
         $ast = $traverser->traverse($ast);
 
         // NameResolver reports its own errors (e.g. conflicting imports) through the same handler.

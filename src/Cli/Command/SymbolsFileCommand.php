@@ -10,7 +10,6 @@ use QaImpact\Git\BlobReader;
 use QaImpact\Git\GitRunner;
 use QaImpact\Git\RevisionResolver;
 use QaImpact\Php\FileAnalysis;
-use QaImpact\Php\PhpFileAnalyzer;
 use QaImpact\Support\Json;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -48,7 +47,7 @@ final class SymbolsFileCommand extends TargetCommand
             throw new InvalidInputException(\sprintf('No file "%s" at %s (%s).', $path, $revision->ref, $revision->short()));
         }
 
-        $analysis = (new PhpFileAnalyzer())->analyze($code, $revision->commit, $path);
+        $analysis = $this->indexSettings($config, $output, $revision->commit)->phpAnalyzer()->analyze($code, $revision->commit, $path);
 
         if ('json' === $format) {
             $output->write(Json::encode($analysis), false, OutputInterface::OUTPUT_RAW);
