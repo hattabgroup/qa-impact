@@ -59,11 +59,11 @@ final class RouteEntryPoints
     /** @var array<string, list<array{string, string}>> "class::method" (lower case) → class-typed parameters */
     private array $parameters = [];
 
-    private function __construct(private readonly SnapshotView $view, private readonly ?ViewFiles $views, private readonly ?LivewireComponents $livewire) {}
+    private function __construct(private readonly SnapshotView $view, private readonly ?ViewFiles $views, private readonly ?LivewireComponents $livewire, private readonly ?InertiaDerivation $pages) {}
 
-    public static function derive(SnapshotView $view, RouteTable $table, ?ViewFiles $views = null, ?LivewireComponents $livewire = null): DerivedFacts
+    public static function derive(SnapshotView $view, RouteTable $table, ?ViewFiles $views = null, ?LivewireComponents $livewire = null, ?InertiaDerivation $pages = null): DerivedFacts
     {
-        $derivation = new self($view, $views, $livewire);
+        $derivation = new self($view, $views, $livewire, $pages);
         $derivation->load($table);
         $entryPoints = [...$derivation->routes($table), ...$derivation->groups($table)];
         usort($entryPoints, static fn(EntryPoint $a, EntryPoint $b): int => [$a->id, $a->target->key] <=> [$b->id, $b->target->key]);
@@ -175,6 +175,9 @@ final class RouteEntryPoints
             } elseif (RouteAction::LIVEWIRE === $route->action->type && null !== ($component = $this->livewire?->resolve((string) $route->action->target))) {
                 // Route::livewire('/posts/create', 'pages::post.create'): a full-page component.
                 $targets[] = [LivewireComponents::target($component), Strength::Proven];
+            } elseif (RouteAction::INERTIA === $route->action->type && null !== ($page = $this->pages?->resolve((string) $route->action->target))) {
+                // Route::inertia('/about', 'About') renders the page.
+                $targets[] = [SymbolId::file($page), Strength::Proven];
             }
             foreach ($route->middleware as $m) {
                 if (null === $m->group && null !== $m->class) {

@@ -105,6 +105,7 @@ final class LaravelPhpExtractorTest extends TestCase
             Route::options('/x', fn () => 1);
             Route::livewire('/posts/create', 'pages::post.create');
             Route::livewire('/counter', App\Livewire\Counter::class);
+            Route::inertia('/team', 'About/Team', ['members' => 3]);
             PHP), LaravelFacts::ROUTE);
 
         self::assertSame([
@@ -117,6 +118,7 @@ final class LaravelPhpExtractorTest extends TestCase
             ['options', 'x', 'OPTIONS'],
             ['livewire', 'posts/create', 'GET|HEAD'],
             ['livewire', 'counter', 'GET|HEAD'],
+            ['inertia', 'team', 'GET|HEAD'],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, implode('|', $f->data['methods'])], $routes));
         self::assertSame(['type' => 'view', 'view' => 'pages.about'], $routes[2]->data['action']);
         self::assertSame(['type' => 'redirect', 'to' => '/there'], $routes[3]->data['action']);
@@ -890,6 +892,7 @@ final class LaravelPhpExtractorTest extends TestCase
             use Illuminate\Mail\Mailables\Content;
             use Illuminate\Support\Facades\Blade;
             use Illuminate\Support\Facades\View;
+            use Inertia\Inertia;
 
             class AppServiceProvider extends \Illuminate\Support\ServiceProvider
             {
@@ -919,6 +922,11 @@ final class LaravelPhpExtractorTest extends TestCase
                     $builder->text($label);
                     new Content(view: 'mail.html', markdown: 'mail.markdown');
                     new Content('mail.positional');
+                    Inertia::render('Users/Index', ['users' => []]);
+                    inertia('Users/Show');
+                    inertia()->render(component: 'Users/Edit');
+                    Inertia::render('Reports/' . $type);
+                    inertia();
                 }
             }
             PHP, 'app/Providers/AppServiceProvider.php');
@@ -950,6 +958,12 @@ final class LaravelPhpExtractorTest extends TestCase
             ['new Content', 'mail.positional', []],
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data], self::ofType($facts, LaravelFacts::VIEW)), 'view() alone and a computed ->text() are not views');
         self::assertSame(['App\Providers\AppServiceProvider::pages()'], array_values(array_unique(array_map(static fn(ConfigFact $f): string => $f->subject, self::ofType($facts, LaravelFacts::VIEW)))));
+        self::assertSame([
+            ['Inertia::render', 'Users/Index', []],
+            ['inertia()', 'Users/Show', []],
+            ['inertia()->render', 'Users/Edit', []],
+            ['Inertia::render', '', ['dynamic' => true, 'expression' => "\\Inertia\\Inertia::render('Reports/' . \$type)", 'prefix' => 'Reports/']],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data], self::ofType($facts, LaravelFacts::INERTIA)), 'inertia() alone renders nothing');
     }
 
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void

@@ -14,13 +14,16 @@ use QaImpact\Php\Ast\ScopeTracker;
 
 /**
  * Views PHP code renders, view namespaces and Blade component registrations (v0.2 stage L6.1).
- * See LaravelFacts::VIEW, VIEW_NAMESPACE, BLADE_COMPONENT and LIVEWIRE_COMPONENT.
+ * See LaravelFacts::VIEW, VIEW_NAMESPACE, BLADE_COMPONENT, LIVEWIRE_COMPONENT and INERTIA.
  *
  * Views: `view('posts.show')`, `view()->make|first()`, `View::make|first()`,
  * `response()->view()`, `new Content(view: …, markdown: …)` in a mailable, and `->view()`,
  * `->markdown()`, `->text()` on anything else (mailables, mail messages), recorded as loose: those
  * count only when the view exists. A computed name is recorded with data.dynamic (and data.prefix,
  * its literal start), except on a loose call.
+ *
+ * Inertia pages (L6.3): `Inertia::render('Users/Show')`, `inertia('Users/Show')` and
+ * `inertia()->render()`, a computed name likewise.
  *
  * @internal
  */
@@ -55,6 +58,8 @@ final class ViewCollector extends NodeVisitorAbstract
             'addnamespace' === $method => $this->viewNamespace($args[0]->value ?? null, $args[1]->value ?? null, $node),
             'blade' === $class && \in_array($method, ['component', 'components', 'componentnamespace', 'anonymouscomponentpath'], true) => $this->component((string) $method, $args, $node),
             'livewire' === $class && 'component' === $method => $this->livewire($args, $node),
+            $node instanceof Expr\FuncCall && $node->name instanceof Node\Name && 'inertia' === strtolower($node->name->getLast()) && [] !== $args => $this->inertia('inertia()', $args, $node),
+            ('inertia' === $class || 'inertia' === $onFunction) && 'render' === $method => $this->inertia('inertia' === $class ? 'Inertia::render' : 'inertia()->render', $args, $node),
             $node instanceof Expr\MethodCall && \in_array($method, self::LOOSE_METHODS, true) && null !== Values::string($args[0]->value ?? null) => $this->view('->' . $method, $args[0]->value ?? null, $node, true),
             default => null,
         };
@@ -79,6 +84,18 @@ final class ViewCollector extends NodeVisitorAbstract
             $data['candidates'] = $names;
         }
         $this->facts[] = new ConfigFact(LaravelFacts::VIEW, '*', $this->scope->symbol()->display, $how, $first, $data, $call->getStartLine());
+    }
+
+    /**
+     * @param array<Node\Arg> $args
+     */
+    private function inertia(string $how, array $args, Node $call): void
+    {
+        $name = Values::arg($args, 0, 'component')?->value;
+        $page = Values::string($name);
+        $prefix = Values::prefix($name);
+        $data = null === $page || '' === $page ? ['dynamic' => true, 'expression' => self::render($call), ...(null === $prefix ? [] : ['prefix' => $prefix])] : [];
+        $this->facts[] = new ConfigFact(LaravelFacts::INERTIA, '*', $this->scope->symbol()->display, $how, $page ?? '', $data, $call->getStartLine());
     }
 
     /** `new Content(view: 'mail.order', markdown: 'mail.order-text')` */
