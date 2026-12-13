@@ -1,0 +1,1056 @@
+{
+    "schema_version": "1.2",
+    "tool": {
+        "name": "qa-impact",
+        "version": "0.2.0-dev",
+        "adapters": {
+            "laravel": "1"
+        }
+    },
+    "input": {
+        "mode": "explicit",
+        "base": {
+            "ref": "v1",
+            "commit": "c7a7fdd10d41b0ffb7f0c378cde5861056808bca"
+        },
+        "head": {
+            "ref": "v2",
+            "commit": "01a565d64c2c81e3f991eb62a2744b2240c9c607"
+        },
+        "target": null,
+        "settings": {
+            "max_depth": 8,
+            "max_fanout": 200,
+            "index_settings": "7c4d100af700ed0e6a8aed8bdb9c8bd730dc5a62"
+        },
+        "catalogs": [
+            {
+                "path": "qa/catalog.yml",
+                "sha256": "71f2bc860d8e440421f9c0137f1c11c8ee353180a142688ae6a3f16331b984bc",
+                "scenarios": 2
+            }
+        ],
+        "warnings": []
+    },
+    "status": "complete",
+    "partial_reasons": [],
+    "coverage": {
+        "changed_files": 3,
+        "files_by_kind": {
+            "php": 1,
+            "view": 2
+        },
+        "seeds": 3,
+        "visited_states": 29,
+        "unresolved_on_paths": 0,
+        "possible_caller_sites": 0,
+        "vendor": {
+            "base": "none",
+            "head": "none"
+        },
+        "configuration_compared": "without_vendor",
+        "catalog_scenarios": 2,
+        "scenarios_matched": 2,
+        "uncovered_entry_points": 8,
+        "linked_tests": 0
+    },
+    "changes": [
+        {
+            "path": "app/Services/StandardPriceCalculator.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "php",
+            "module": null
+        },
+        {
+            "path": "resources/js/Components/PriceTag.vue",
+            "old_path": null,
+            "status": "M",
+            "kind": "view",
+            "module": null
+        },
+        {
+            "path": "resources/views/components/price-tag.blade.php",
+            "old_path": null,
+            "status": "M",
+            "kind": "view",
+            "module": null
+        }
+    ],
+    "changed_symbols": [
+        {
+            "id": "sym:App\\Services\\StandardPriceCalculator::total()",
+            "change": "body_changed",
+            "kind": "method",
+            "symbol": "App\\Services\\StandardPriceCalculator::total()",
+            "base": {
+                "rev": "c7a7fdd10d41b0ffb7f0c378cde5861056808bca",
+                "path": "app/Services/StandardPriceCalculator.php",
+                "start_line": 9,
+                "end_line": 12
+            },
+            "head": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "app/Services/StandardPriceCalculator.php",
+                "start_line": 9,
+                "end_line": 14
+            }
+        }
+    ],
+    "config_changes": [],
+    "seeds": [
+        {
+            "id": "file:resources/js/Components/PriceTag.vue@head",
+            "origin": "file",
+            "symbol": "resources/js/Components/PriceTag.vue",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "resources/js/Components/PriceTag.vue",
+                "start_line": 6,
+                "end_line": 6
+            }
+        },
+        {
+            "id": "file:resources/views/components/price-tag.blade.php@head",
+            "origin": "file",
+            "symbol": "resources/views/components/price-tag.blade.php",
+            "change": "file_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "resources/views/components/price-tag.blade.php",
+                "start_line": 2,
+                "end_line": 2
+            }
+        },
+        {
+            "id": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+            "origin": "symbol",
+            "symbol": "App\\Services\\StandardPriceCalculator::total()",
+            "change": "body_changed",
+            "side": "head",
+            "area": "*",
+            "location": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "app/Services/StandardPriceCalculator.php",
+                "start_line": 9,
+                "end_line": 14
+            }
+        }
+    ],
+    "entry_points": [
+        {
+            "id": "ep:command:shop:reprice",
+            "kind": "command",
+            "area": "*",
+            "target": "App\\Console\\Commands\\RepriceCatalogCommand::handle()",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "app/Console/Commands/RepriceCatalogCommand.php",
+                "start_line": 10,
+                "end_line": 10
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:command:shop:reprice",
+                            "to": "App\\Console\\Commands\\RepriceCatalogCommand::handle()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "signature shop:reprice",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Console/Commands/RepriceCatalogCommand.php",
+                            "line": 10
+                        },
+                        {
+                            "from": "App\\Console\\Commands\\RepriceCatalogCommand::handle()",
+                            "to": "App\\Jobs\\RepriceCatalog::handle()",
+                            "kind": "job_dispatch",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "App\\Jobs\\RepriceCatalog::dispatch()",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Console/Commands/RepriceCatalogCommand.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "App\\Jobs\\RepriceCatalog::handle()",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "variable $calculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Jobs/RepriceCatalog.php",
+                            "line": 17
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:job:App\\Jobs\\RepriceCatalog",
+            "kind": "job",
+            "area": "*",
+            "target": "App\\Jobs\\RepriceCatalog::handle()",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "app/Jobs/RepriceCatalog.php",
+                "start_line": 10,
+                "end_line": 10
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:job:App\\Jobs\\RepriceCatalog",
+                            "to": "App\\Jobs\\RepriceCatalog::handle()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "queued",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Jobs/RepriceCatalog.php",
+                            "line": 10
+                        },
+                        {
+                            "from": "App\\Jobs\\RepriceCatalog::handle()",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "variable $calculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Jobs/RepriceCatalog.php",
+                            "line": 17
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:job:App\\Listeners\\UpdateCartTotals",
+            "kind": "job",
+            "area": "*",
+            "target": "App\\Listeners\\UpdateCartTotals::handle()",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "app/Listeners/UpdateCartTotals.php",
+                "start_line": 10,
+                "end_line": 10
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:job:App\\Listeners\\UpdateCartTotals",
+                            "to": "App\\Listeners\\UpdateCartTotals::handle()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "queued",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Listeners/UpdateCartTotals.php",
+                            "line": 10
+                        },
+                        {
+                            "from": "App\\Listeners\\UpdateCartTotals::handle()",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "property $calculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Listeners/UpdateCartTotals.php",
+                            "line": 18
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:livewire:cart-summary",
+            "kind": "livewire",
+            "area": "*",
+            "target": "resources/views/components/⚡cart-summary.blade.php",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "resources/views/components/⚡cart-summary.blade.php",
+                "start_line": 6,
+                "end_line": 6
+            },
+            "strength": "proven",
+            "hops": 2,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:resources/views/components/price-tag.blade.php@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 2,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:livewire:cart-summary",
+                            "to": "resources/views/components/⚡cart-summary.blade.php",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "Livewire component cart-summary",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/components/⚡cart-summary.blade.php",
+                            "line": 6
+                        },
+                        {
+                            "from": "resources/views/components/⚡cart-summary.blade.php",
+                            "to": "resources/views/components/price-tag.blade.php",
+                            "kind": "view_component",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "<x-price-tag>",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/components/⚡cart-summary.blade.php",
+                            "line": 19
+                        }
+                    ]
+                },
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:livewire:cart-summary",
+                            "to": "resources/views/components/⚡cart-summary.blade.php",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "Livewire component cart-summary",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/components/⚡cart-summary.blade.php",
+                            "line": 6
+                        },
+                        {
+                            "from": "resources/views/components/⚡cart-summary.blade.php",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container resolution",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/components/⚡cart-summary.blade.php",
+                            "line": 12
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:route:GET:/",
+            "kind": "route",
+            "area": "*",
+            "target": "closure:routes/web.php@get('/')",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "routes/web.php",
+                "start_line": 8,
+                "end_line": 8
+            },
+            "strength": "proven",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:resources/views/components/price-tag.blade.php@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:route:GET:/",
+                            "to": "closure:routes/web.php@get('/')",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods GET|HEAD; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 8
+                        },
+                        {
+                            "from": "closure:routes/web.php@get('/')",
+                            "to": "resources/views/home.blade.php",
+                            "kind": "view",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "view('home')",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 9
+                        },
+                        {
+                            "from": "resources/views/home.blade.php",
+                            "to": "resources/views/components/price-tag.blade.php",
+                            "kind": "view_component",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "<x-price-tag>",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/home.blade.php",
+                            "line": 5
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:route:GET:/cart",
+            "kind": "route",
+            "area": "*",
+            "target": "closure:routes/web.php@get('/cart')",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "routes/web.php",
+                "start_line": 17,
+                "end_line": 17
+            },
+            "strength": "proven",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:resources/views/components/price-tag.blade.php@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:route:GET:/cart",
+                            "to": "closure:routes/web.php@get('/cart')",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods GET|HEAD; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 17
+                        },
+                        {
+                            "from": "closure:routes/web.php@get('/cart')",
+                            "to": "resources/views/cart.blade.php",
+                            "kind": "view",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "view('cart')",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 18
+                        },
+                        {
+                            "from": "resources/views/cart.blade.php",
+                            "to": "resources/views/components/⚡cart-summary.blade.php",
+                            "kind": "livewire_component",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "<livewire:cart-summary>",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/cart.blade.php",
+                            "line": 5
+                        },
+                        {
+                            "from": "resources/views/components/⚡cart-summary.blade.php",
+                            "to": "resources/views/components/price-tag.blade.php",
+                            "kind": "view_component",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "<x-price-tag>",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/components/⚡cart-summary.blade.php",
+                            "line": 19
+                        }
+                    ]
+                },
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 5,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:route:GET:/cart",
+                            "to": "closure:routes/web.php@get('/cart')",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods GET|HEAD; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 17
+                        },
+                        {
+                            "from": "closure:routes/web.php@get('/cart')",
+                            "to": "resources/views/cart.blade.php",
+                            "kind": "view",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "view('cart')",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 18
+                        },
+                        {
+                            "from": "resources/views/cart.blade.php",
+                            "to": "resources/views/components/⚡cart-summary.blade.php",
+                            "kind": "livewire_component",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "<livewire:cart-summary>",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/cart.blade.php",
+                            "line": 5
+                        },
+                        {
+                            "from": "resources/views/components/⚡cart-summary.blade.php",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container resolution",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/components/⚡cart-summary.blade.php",
+                            "line": 12
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:route:GET:/price/{sku}",
+            "kind": "route",
+            "area": "*",
+            "target": "closure:routes/web.php@get('/price/{sku}')",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "routes/web.php",
+                "start_line": 12,
+                "end_line": 12
+            },
+            "strength": "proven",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:resources/views/components/price-tag.blade.php@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:route:GET:/price/{sku}",
+                            "to": "closure:routes/web.php@get('/price/{sku}')",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods GET|HEAD; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 12
+                        },
+                        {
+                            "from": "closure:routes/web.php@get('/price/{sku}')",
+                            "to": "resources/views/price.blade.php",
+                            "kind": "view",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "view('price')",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 13
+                        },
+                        {
+                            "from": "resources/views/price.blade.php",
+                            "to": "resources/views/components/price-tag.blade.php",
+                            "kind": "view_component",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "<x-price-tag>",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/views/price.blade.php",
+                            "line": 4
+                        }
+                    ]
+                },
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:route:GET:/price/{sku}",
+                            "to": "closure:routes/web.php@get('/price/{sku}')",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods GET|HEAD; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 12
+                        },
+                        {
+                            "from": "closure:routes/web.php@get('/price/{sku}')",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "variable $calculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 13
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:route:GET:/products",
+            "kind": "route",
+            "area": "*",
+            "target": "App\\Http\\Controllers\\ProductController::index()",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "routes/web.php",
+                "start_line": 16,
+                "end_line": 16
+            },
+            "strength": "proven",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "file:resources/js/Components/PriceTag.vue@head",
+                    "change": "file_changed",
+                    "side": "head",
+                    "strength": "proven",
+                    "hops": 3,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:route:GET:/products",
+                            "to": "App\\Http\\Controllers\\ProductController::index()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods GET|HEAD; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "App\\Http\\Controllers\\ProductController::index()",
+                            "to": "resources/js/Pages/Products/Index.vue",
+                            "kind": "inertia_page",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "Inertia::render('Products/Index')",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Http/Controllers/ProductController.php",
+                            "line": 12
+                        },
+                        {
+                            "from": "resources/js/Pages/Products/Index.vue",
+                            "to": "resources/js/Components/PriceTag.vue",
+                            "kind": "script_import",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "import '../../Components/PriceTag.vue'",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "resources/js/Pages/Products/Index.vue",
+                            "line": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:route:POST:/cart/items",
+            "kind": "route",
+            "area": "*",
+            "target": "App\\Http\\Controllers\\CartController::store()",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "routes/web.php",
+                "start_line": 20,
+                "end_line": 20
+            },
+            "strength": "inferred",
+            "hops": 3,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "alternatives_count": 1,
+                    "steps": [
+                        {
+                            "from": "ep:route:POST:/cart/items",
+                            "to": "App\\Http\\Controllers\\CartController::store()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "methods POST; middleware web",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/web.php",
+                            "line": 20
+                        },
+                        {
+                            "from": "App\\Http\\Controllers\\CartController::store()",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "variable $calculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Http/Controllers/CartController.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "ep:schedule:command:shop:reprice",
+            "kind": "schedule",
+            "area": "*",
+            "target": "App\\Console\\Commands\\RepriceCatalogCommand::handle()",
+            "module": "",
+            "declared_at": {
+                "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                "path": "routes/console.php",
+                "start_line": 5,
+                "end_line": 5
+            },
+            "strength": "inferred",
+            "hops": 4,
+            "sides": ["head"],
+            "paths": [
+                {
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+                    "change": "body_changed",
+                    "side": "head",
+                    "strength": "inferred",
+                    "hops": 4,
+                    "alternatives_count": 0,
+                    "steps": [
+                        {
+                            "from": "ep:schedule:command:shop:reprice",
+                            "to": "App\\Console\\Commands\\RepriceCatalogCommand::handle()",
+                            "kind": "entry_point",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "dailyAt('02:00')",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "routes/console.php",
+                            "line": 5
+                        },
+                        {
+                            "from": "App\\Console\\Commands\\RepriceCatalogCommand::handle()",
+                            "to": "App\\Jobs\\RepriceCatalog::handle()",
+                            "kind": "job_dispatch",
+                            "strength": "proven",
+                            "area": "*",
+                            "via": "App\\Jobs\\RepriceCatalog::dispatch()",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Console/Commands/RepriceCatalogCommand.php",
+                            "line": 16
+                        },
+                        {
+                            "from": "App\\Jobs\\RepriceCatalog::handle()",
+                            "to": "App\\Contracts\\PriceCalculator::total()",
+                            "kind": "call",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "variable $calculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Jobs/RepriceCatalog.php",
+                            "line": 17
+                        },
+                        {
+                            "from": "App\\Contracts\\PriceCalculator::total()",
+                            "to": "App\\Services\\StandardPriceCalculator::total()",
+                            "kind": "container_binding",
+                            "strength": "inferred",
+                            "area": "*",
+                            "via": "container binding App\\Contracts\\PriceCalculator → App\\Services\\StandardPriceCalculator",
+                            "rev": "01a565d64c2c81e3f991eb62a2744b2240c9c607",
+                            "path": "app/Providers/AppServiceProvider.php",
+                            "line": 13
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "scenarios": [
+        {
+            "id": "scn:CART-001",
+            "scenario": "CART-001",
+            "title": "A customer adds mugs to the cart",
+            "owner": "team-cart",
+            "priority": "critical",
+            "strength": "inferred",
+            "matched_by": [
+                {
+                    "selector": "route: POST /cart/items",
+                    "finding": "ep:route:POST:/cart/items",
+                    "strength": "inferred",
+                    "hops": 3,
+                    "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head"
+                }
+            ],
+            "steps": ["Add 12 mugs to the cart","Open the cart"],
+            "expected": [
+                {
+                    "outcome": "The cart total is the calculated price of 12 mugs",
+                    "source": {
+                        "type": "qa-lead",
+                        "ref": "laravel-shop example"
+                    }
+                }
+            ],
+            "tests": [],
+            "catalog": {
+                "path": "qa/catalog.yml",
+                "line": 3
+            }
+        },
+        {
+            "id": "scn:CATALOG-001",
+            "scenario": "CATALOG-001",
+            "title": "A customer browses the products",
+            "owner": "team-catalog",
+            "priority": "high",
+            "strength": "proven",
+            "matched_by": [
+                {
+                    "selector": "route: GET /products",
+                    "finding": "ep:route:GET:/products",
+                    "strength": "proven",
+                    "hops": 3,
+                    "seed": "file:resources/js/Components/PriceTag.vue@head"
+                }
+            ],
+            "steps": ["Open /products"],
+            "expected": [
+                {
+                    "outcome": "Each product shows its price",
+                    "source": {
+                        "type": "qa-lead",
+                        "ref": "laravel-shop example"
+                    }
+                }
+            ],
+            "tests": [],
+            "catalog": {
+                "path": "qa/catalog.yml",
+                "line": 15
+            }
+        }
+    ],
+    "uncovered_entry_points": ["ep:livewire:cart-summary","ep:route:GET:/","ep:route:GET:/cart","ep:route:GET:/price/{sku}","ep:command:shop:reprice","ep:job:App\\Jobs\\RepriceCatalog","ep:job:App\\Listeners\\UpdateCartTotals","ep:schedule:command:shop:reprice"],
+    "questions": [
+        {
+            "id": "q:ep:livewire:cart-summary",
+            "entry_point": "ep:livewire:cart-summary",
+            "seed": "file:resources/views/components/price-tag.blade.php@head",
+            "text": "`resources/views/components/price-tag.blade.php` changed (file changed, `resources/views/components/price-tag.blade.php:2`) and Livewire component `cart-summary` reaches it in 2 hop(s), proven evidence. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:route:GET:/",
+            "entry_point": "ep:route:GET:/",
+            "seed": "file:resources/views/components/price-tag.blade.php@head",
+            "text": "`resources/views/components/price-tag.blade.php` changed (file changed, `resources/views/components/price-tag.blade.php:2`) and route `GET /` reaches it in 3 hop(s), proven evidence. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:route:GET:/cart",
+            "entry_point": "ep:route:GET:/cart",
+            "seed": "file:resources/views/components/price-tag.blade.php@head",
+            "text": "`resources/views/components/price-tag.blade.php` changed (file changed, `resources/views/components/price-tag.blade.php:2`) and route `GET /cart` reaches it in 4 hop(s), proven evidence. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:route:GET:/price/{sku}",
+            "entry_point": "ep:route:GET:/price/{sku}",
+            "seed": "file:resources/views/components/price-tag.blade.php@head",
+            "text": "`resources/views/components/price-tag.blade.php` changed (file changed, `resources/views/components/price-tag.blade.php:2`) and route `GET /price/{sku}` reaches it in 3 hop(s), proven evidence. 1 other change(s) reach it too. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:command:shop:reprice",
+            "entry_point": "ep:command:shop:reprice",
+            "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+            "text": "`StandardPriceCalculator::total()` changed (body changed, `app/Services/StandardPriceCalculator.php:9`) and command `shop:reprice` reaches it in 4 hop(s), inferred evidence, through its handler `RepriceCatalogCommand::handle()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:job:App\\Jobs\\RepriceCatalog",
+            "entry_point": "ep:job:App\\Jobs\\RepriceCatalog",
+            "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+            "text": "`StandardPriceCalculator::total()` changed (body changed, `app/Services/StandardPriceCalculator.php:9`) and queued job `App\\Jobs\\RepriceCatalog` reaches it in 3 hop(s), inferred evidence, through its handler `RepriceCatalog::handle()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:job:App\\Listeners\\UpdateCartTotals",
+            "entry_point": "ep:job:App\\Listeners\\UpdateCartTotals",
+            "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+            "text": "`StandardPriceCalculator::total()` changed (body changed, `app/Services/StandardPriceCalculator.php:9`) and queued job `App\\Listeners\\UpdateCartTotals` reaches it in 3 hop(s), inferred evidence, through its handler `UpdateCartTotals::handle()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        },
+        {
+            "id": "q:ep:schedule:command:shop:reprice",
+            "entry_point": "ep:schedule:command:shop:reprice",
+            "seed": "sym:App\\Services\\StandardPriceCalculator::total()@head",
+            "text": "`StandardPriceCalculator::total()` changed (body changed, `app/Services/StandardPriceCalculator.php:9`) and schedule `command shop:reprice` reaches it in 4 hop(s), inferred evidence, through its handler `RepriceCatalogCommand::handle()`. No scenario covers this entry point. Which scenario should verify it, and what is the expected outcome and its approved source?"
+        }
+    ],
+    "tests": [],
+    "affected_modules": [],
+    "unresolved": [],
+    "possible_callers": [],
+    "truncated": [],
+    "deployment": null,
+    "run": {
+        "generated_at": "2026-02-09T09:00:00Z"
+    }
+}
