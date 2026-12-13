@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace QaImpact\Adapter\Magento\Extractor;
 
-use PhpParser\ErrorHandler\Collecting;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\NodeFinder;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
-use PhpParser\Parser;
-use PhpParser\ParserFactory;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Php\Ast\PhpAst;
 
 /**
  * registration.php: `ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__)`,
@@ -24,13 +19,6 @@ use QaImpact\Index\Extraction\FileFacts;
 final class RegistrationExtractor implements FileExtractor
 {
     private const array TYPES = ['module', 'theme', 'library', 'language', 'setup'];
-
-    private readonly Parser $parser;
-
-    public function __construct()
-    {
-        $this->parser = (new ParserFactory())->createForNewestSupportedVersion();
-    }
 
     public function id(): string
     {
@@ -44,16 +32,14 @@ final class RegistrationExtractor implements FileExtractor
 
     public function extract(string $content, string $commit, string $path): FileFacts
     {
-        $errors = new Collecting();
-        $ast = $this->parser->parse($content, $errors);
-        if (null === $ast || $errors->hasErrors()) {
+        $ast = PhpAst::parse($content, $path);
+        if (!$ast->ok()) {
             return new FileFacts();
         }
-        $ast = (new NodeTraverser(new NameResolver()))->traverse($ast);
         $directory = \dirname($path);
 
         $facts = [];
-        foreach ((new NodeFinder())->findInstanceOf($ast, Expr\StaticCall::class) as $call) {
+        foreach ($ast->find(Expr\StaticCall::class) as $call) {
             if (!$call->class instanceof Node\Name || !$call->name instanceof Node\Identifier
                 || 'register' !== $call->name->toLowerString()
                 || 'magento\framework\component\componentregistrar' !== strtolower($call->class->toString())) {

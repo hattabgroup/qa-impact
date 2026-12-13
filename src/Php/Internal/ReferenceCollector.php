@@ -43,8 +43,6 @@ final class ReferenceCollector extends NodeVisitorAbstract
 {
     private const int MAX_EXPRESSION_LENGTH = 120;
 
-    /** Set on a resolution whose computed id was already reported with the call on its result */
-    private const string CONTAINER_REPORTED = 'qaImpactContainerReported';
 
     /** @var list<Reference> */
     private array $references = [];
@@ -63,6 +61,9 @@ final class ReferenceCollector extends NodeVisitorAbstract
 
     /** @var array<int, array<string, list<string>>> variable name → class FQNs, one scope per function */
     private array $scopes = [[]];
+
+    /** @var array<int, true> resolutions (spl_object_id) whose computed id the call on their result reported; the tree is shared (PhpAst), so it is not marked */
+    private array $containerReported = [];
 
     /** @var list<bool> whether each FunctionLike pushed a source symbol */
     private array $pushedSource = [];
@@ -374,7 +375,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
     private function containerSite(Expr\CallLike $node): void
     {
         $service = $this->containerArgument($node);
-        if (null !== $service && null === $this->containerClass($service) && true !== $node->getAttribute(self::CONTAINER_REPORTED)) {
+        if (null !== $service && null === $this->containerClass($service) && !isset($this->containerReported[spl_object_id($node)])) {
             $this->addUnresolved(UnresolvedReason::ContainerResolution, $node, null);
         }
     }
@@ -435,7 +436,7 @@ final class ReferenceCollector extends NodeVisitorAbstract
         [$types, $strength, $via, $reason] = $this->typeOf($node->var);
         if (UnresolvedReason::ContainerResolution === $reason) {
             // Reported here, with the method called on the result, not again at the resolution.
-            $node->var->setAttribute(self::CONTAINER_REPORTED, true);
+            $this->containerReported[spl_object_id($node->var)] = true;
         }
         if ('dispatch' === strtolower($method)) {
             $this->eventDispatch($node, $types, $line);

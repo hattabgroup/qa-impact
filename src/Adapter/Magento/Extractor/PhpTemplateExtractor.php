@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace QaImpact\Adapter\Magento\Extractor;
 
-use PhpParser\ErrorHandler\Collecting;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\NodeVisitorAbstract;
-use PhpParser\Parser;
-use PhpParser\ParserFactory;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Php\Ast\PhpAst;
 
 /**
  * Templates a block class sets in PHP, read statically. Facts `php_template`, with the class as subject:
@@ -32,13 +29,6 @@ use QaImpact\Index\Extraction\FileFacts;
  */
 final class PhpTemplateExtractor implements FileExtractor
 {
-    private readonly Parser $parser;
-
-    public function __construct()
-    {
-        $this->parser = (new ParserFactory())->createForNewestSupportedVersion();
-    }
-
     public function id(): string
     {
         return 'magento-php-template@1';
@@ -54,9 +44,8 @@ final class PhpTemplateExtractor implements FileExtractor
         if (false === stripos($content, '_template') && false === stripos($content, 'settemplate')) {
             return new FileFacts();
         }
-        $errors = new Collecting();
-        $ast = $this->parser->parse($content, $errors);
-        if (null === $ast || $errors->hasErrors()) {
+        $ast = PhpAst::parse($content, $path);
+        if (!$ast->ok()) {
             return new FileFacts();
         }
         $collector = new class extends NodeVisitorAbstract {
@@ -122,7 +111,7 @@ final class PhpTemplateExtractor implements FileExtractor
                 return $expr instanceof Expr\Variable && 'this' === $expr->name;
             }
         };
-        (new NodeTraverser(new NameResolver(), $collector))->traverse($ast);
+        (new NodeTraverser($collector))->traverse($ast->stmts);
 
         return new FileFacts(config: $collector->facts);
     }

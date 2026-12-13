@@ -20,7 +20,7 @@ Each closure is a symbol with a stable, readable name:
 closure:<path>@<anchor>
 ```
 
-- **The anchor** is the chain of calls that the closure is an argument of, with literal arguments kept and other arguments dropped. For example, `Route::prefix('admin')->get('/users', function () {...})` gives `closure:routes/web.php@prefix('admin')/get('/users')`. A closure that is not an argument is anchored by what holds it: `$name`, `['key']`, `return`, or else `closure`.
+- **The anchor** is the chain of calls that the closure is an argument of, with literal arguments (strings, numbers, booleans, `X::class`, and arrays of these) kept and other arguments dropped. For example, `Route::prefix('admin')->get('/users', function () {...})` gives `closure:routes/web.php@prefix('admin')/get('/users')`. A closure that is not an argument is anchored by what holds it: `$name`, `['key']`, `return`, or else `closure`.
 - **Duplicates:** two closures with the same anchor in one file get `#2`, `#3` in source order.
 - **Nesting:** a closure inside another closure, method or function is named from that parent, for example `closure:<parent symbol>@<anchor>`. A route inside a group closure is `closure:closure:routes/web.php@prefix('admin')/group()@get('/users')`.
 - **Links:** the code around a closure has a `closure` reference to it (it defines the closure and may run it), so a closure's changes reach the callers of the code around it.
