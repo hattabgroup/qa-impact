@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\AdapterRegistry;
 use QaImpact\Adapter\KindRegistry;
 use QaImpact\Adapter\Laravel\ComposerFacts;
+use QaImpact\Adapter\Laravel\Derivation\Route;
+use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
+use QaImpact\Adapter\Laravel\Derivation\RouteMiddleware;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\LaravelAdapter;
 use QaImpact\Adapter\Laravel\LaravelFacts;
@@ -18,6 +21,7 @@ use QaImpact\Adapter\RepositoryTree;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
+use QaImpact\Index\SnapshotView;
 use QaImpact\Scenario\Selector;
 use QaImpact\Tests\Support\AcmeGreetingFixture;
 use QaImpact\Tests\Support\LaravelSkeleton;
@@ -25,8 +29,8 @@ use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
 
 /**
- * The Laravel adapter (v0.2 stages L3.1–L3.2): detection, file rules, Composer facts, the Laravel
- * version, and the route and middleware facts of both structures. Routes become entry points in
+ * The Laravel adapter (v0.2 stages L3.1–L3.3): detection, file rules, Composer facts, the Laravel
+ * version, the route and middleware facts of both structures, and the routes derived from them. Routes become entry points in
  * L3.3–L3.5, and with them comes the adapter contract suite.
  */
 #[RequiresPhpExtension('pdo_sqlite')]
@@ -110,6 +114,26 @@ final class LaravelAdapterTest extends TestCase
             'app/Providers/RouteServiceProvider.php laravel_route_file routes/web.php group',
             'routes/web.php laravel_route get /',
         ], self::sorted(array_map($line, self::facts(LaravelSkeleton::classic(), $types))));
+    }
+
+    public function testDerivesTheRoutesOfEitherStructureFromTheIndex(): void
+    {
+        $routes = static function (TempGitRepo $repo): array {
+            $repo->commit('v1');
+            $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new LaravelAdapter()]));
+            $snapshot = $service->snapshotFor($service->resolve('HEAD'));
+            $table = RouteDerivation::derive(new SnapshotView($service->database(), $snapshot->id, $snapshot->commit));
+
+            return array_map(static fn(Route $r): string => $r->methodList() . ' ' . $r->uri . ' ' . $r->action->display() . ' [' . implode(', ', array_map(static fn(RouteMiddleware $m): string => $m->resolved(), $r->middleware)) . ']', $table->routes);
+        };
+
+        self::assertSame([
+            'GET|HEAD up Closure []',
+            'GET|HEAD / Closure [Illuminate\Cookie\Middleware\EncryptCookies, Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse, Illuminate\Session\Middleware\StartSession, Illuminate\View\Middleware\ShareErrorsFromSession, Illuminate\Foundation\Http\Middleware\ValidateCsrfToken, Illuminate\Routing\Middleware\SubstituteBindings]',
+        ], $routes(LaravelSkeleton::modern()));
+        self::assertSame([
+            'GET|HEAD / Closure [Illuminate\Session\Middleware\StartSession]',
+        ], $routes(LaravelSkeleton::classic()), 'Laravel 10: the Kernel\'s web group');
     }
 
     public function testTheVersionComesFromTheLockThenTheConstraint(): void

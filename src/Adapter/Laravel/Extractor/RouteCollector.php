@@ -293,18 +293,20 @@ final class RouteCollector extends NodeVisitorAbstract
         if (null === $string || '' === $string) {
             return [['type' => 'unresolved'], '', [], false];
         }
+        // A relative class in a string also takes the namespace of a group in the file that loads this one.
+        $relative = str_starts_with($string, '\\') ? [] : ['relative' => 'true'];
         if (str_contains($string, '@')) {
             [$controller, $method] = explode('@', $string, 2);
             $controller = $this->qualify($controller, $context);
 
-            return [null === $controller ? ['type' => 'unresolved'] : ['type' => 'controller', 'class' => $controller, 'method' => $method], '', [], false];
+            return [null === $controller ? ['type' => 'unresolved'] : ['type' => 'controller', 'class' => $controller, 'method' => $method, ...$relative], '', [], false];
         }
         if (null !== $context->controller) {
             return [['type' => 'controller', 'class' => $context->controller, 'method' => $string], '', [], false];
         }
         $invokable = $this->qualify($string, $context);
 
-        return [null === $invokable ? ['type' => 'unresolved'] : ['type' => 'invokable', 'class' => $invokable], '', [], false];
+        return [null === $invokable ? ['type' => 'unresolved'] : ['type' => 'invokable', 'class' => $invokable, ...$relative], '', [], false];
     }
 
     /**
