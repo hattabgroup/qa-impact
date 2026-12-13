@@ -403,7 +403,7 @@
                                 "required": ["id", "merge_request", "branch", "title", "commits", "files", "entry_points", "scenarios", "uncovered_entry_points", "untraced_view_files"],
                                 "additionalProperties": false,
                                 "properties": {
-                                    "id": {"type": "string", "description": "mr:<project>!<iid>, branch:<name> or direct-push"},
+                                    "id": {"type": "string", "description": "mr:<project>!<iid> (GitLab), mr:#<number> (GitHub), branch:<name> or direct-push"},
                                     "merge_request": {"type": ["string", "null"]},
                                     "branch": {"type": ["string", "null"]},
                                     "title": {"type": "string"},

@@ -81,6 +81,46 @@ final class DeployedRangeTest extends TestCase
         ], array_map(static fn($d): array => [$d->id, $d->mergeRequest, $d->branch, $d->title, \count($d->commits), $d->files], $deliveries), 'in the order they reached the branch; the merge request merged twice is one delivery');
     }
 
+    /**
+     * The same kinds of delivery as GitHub leaves them (v0.2 stage L9.4): a merge commit, a squash
+     * merge, and a rebase merge, which looks like a direct push.
+     */
+    public function testGitHubPullRequestsAreAttributedByTheirMergeAndSquashMessages(): void
+    {
+        $repo = TempGitRepo::create();
+        AcmeShopFixture::writeTo($repo);
+        $repo->write(self::LESS, ".cart { color: red; }\n")->write('README.md', "Acme shop\n");
+        $repo->commit('v1');
+        $repo->tag('deployed-1');
+        $repo->branch('TICKET-1')->checkout('TICKET-1');
+        $repo->write(AcmeShopFixture::DEFAULT_GREETER, str_replace("return 'Hello ' . \$name;", "return 'Hello, ' . \$name . '.';", $repo->read(AcmeShopFixture::DEFAULT_GREETER)));
+        $repo->commit('friendlier greeting');
+        $repo->checkout('main')->merge('TICKET-1', "Merge pull request #21 from acme/feature/TICKET-1\n\nFriendlier greeting");
+        $repo->write(self::LESS, ".cart { color: blue; }\n");
+        $repo->commit("Cart styles (#22)\n\n* blue\n* review fixes");
+        $repo->write('README.md', "Acme shop.\n");
+        $repo->commit('Fix typo');
+        $repo->tag('deployed-2');
+
+        $changes = ChangeDetector::forRepository($repo->path)->deployment('deployed-1', 'deployed-2');
+        $deliveries = (new MrAttribution(new GitRunner($repo->path)))->attribute($changes);
+
+        self::assertSame([
+            ['mr:#21', '#21', 'feature/TICKET-1', 'Friendlier greeting', [AcmeShopFixture::DEFAULT_GREETER]],
+            ['mr:#22', '#22', null, 'Cart styles', [self::LESS]],
+            ['direct-push', null, null, 'Commits pushed without a merge request', ['README.md']],
+        ], array_map(static fn($d): array => [$d->id, $d->mergeRequest, $d->branch, $d->title, $d->files], $deliveries));
+
+        $out = TempDirectory::create();
+        $analyze = new Process([\PHP_BINARY, self::BIN, 'analyze', '--deployed', '--environment=dev', '--state-file=' . TempDirectory::create() . '/main', '--base=deployed-1', '--head=deployed-2', '--out=' . $out, '--repo=' . $repo->path, '--cache-dir=' . TempDirectory::create()], null, ['SOURCE_DATE_EPOCH' => '0']);
+        $analyze->setTimeout(300);
+        $analyze->run();
+        self::assertSame(ExitCode::Partial->value, $analyze->getExitCode(), $analyze->getErrorOutput());
+        $markdown = (string) file_get_contents($out . '/qa-impact.md');
+        self::assertStringContainsString("### #21 Friendlier greeting (branch `feature/TICKET-1`)\n\n1 commit(s) · 1 file(s) · `#21`", $markdown);
+        self::assertStringContainsString("### #22 Cart styles\n", $markdown);
+    }
+
     public function testTheDeployedReportIsSplitByMergeRequestAndRecordsTheDeployment(): void
     {
         $out = TempDirectory::create();
