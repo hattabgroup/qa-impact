@@ -13,8 +13,11 @@ use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
+use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\ScopeDerivation;
 use QaImpact\Adapter\SelectorSyntax;
 use QaImpact\Php\PhpAnalysisFeatures;
 
@@ -62,6 +65,12 @@ final class LaravelDescriptor
                 new EdgeKind(EventDerivation::DISPATCH, EdgeRole::Call),
                 // event:<class or name> → a listener's method, like Magento's observer.
                 new EdgeKind(EventDerivation::LISTENER, EdgeRole::Subscription, comparedAsConfiguration: true),
+                // event:eloquent.created: <Model> → an observer's method or a model event closure.
+                new EdgeKind(ModelEventDerivation::KIND, EdgeRole::Subscription, comparedAsConfiguration: true),
+                // Code that creates a mailable or notification → the methods that build it.
+                new EdgeKind(MailDerivation::KIND, EdgeRole::Call),
+                // Model::active() → Model::scopeActive(), the local scope that runs.
+                new EdgeKind(ScopeDerivation::KIND, EdgeRole::Call),
             ],
             areas: [],
             componentNoun: 'package',

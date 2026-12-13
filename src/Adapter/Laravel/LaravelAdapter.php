@@ -13,10 +13,13 @@ use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
+use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
+use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
 use QaImpact\Adapter\Laravel\Derivation\ScheduleEntryPoints;
+use QaImpact\Adapter\Laravel\Derivation\ScopeDerivation;
 use QaImpact\Adapter\Laravel\Extractor\ComposerExtractor;
 use QaImpact\Adapter\Laravel\Extractor\LaravelPhpExtractor;
 use QaImpact\Adapter\RepositoryTree;
@@ -28,7 +31,7 @@ use QaImpact\Index\SnapshotView;
  * booted, and `php artisan route:list` is not an input (D19).
  *
  * Stage L3: routes and their middleware become `route` and `route_group` entry points; L4 commands
- * and scheduled tasks; L5 the container's bindings, facades, jobs and events.
+ * and scheduled tasks; L5 the container's bindings, facades, jobs, events, model events, mail and scopes.
  */
 final class LaravelAdapter implements FrameworkAdapter
 {
@@ -77,20 +80,27 @@ final class LaravelAdapter implements FrameworkAdapter
     public function derive(SnapshotView $view): DerivedFacts
     {
         $routes = RouteDerivation::derive($view);
-        $facts = RouteEntryPoints::derive($view, $routes);
         $chain = ClassChain::read($view);
         $commands = CommandEntryPoints::derive($view, $chain);
-        $schedule = ScheduleEntryPoints::derive($view, $chain, $commands);
-        $bindings = BindingDerivation::derive($view);
-        $facades = FacadeDerivation::derive($view, $chain);
-        $jobs = JobDerivation::derive($view, $chain);
-        $events = EventDerivation::derive($view, $chain);
+        $parts = [
+            RouteEntryPoints::derive($view, $routes),
+            new DerivedFacts([], [], [], RouteIssues::derive($view, $routes)),
+            $commands,
+            JobDerivation::derive($view, $chain),
+            ScheduleEntryPoints::derive($view, $chain, $commands),
+            BindingDerivation::derive($view),
+            FacadeDerivation::derive($view, $chain),
+            EventDerivation::derive($view, $chain),
+            ModelEventDerivation::derive($view, $chain),
+            MailDerivation::derive($view, $chain),
+            ScopeDerivation::derive($view, $chain),
+        ];
 
         return new DerivedFacts(
-            [...$facts->edges, ...$bindings->edges, ...$facades->edges, ...$jobs->edges, ...$events->edges],
-            [...$facts->entryPoints, ...$commands->entryPoints, ...$jobs->entryPoints, ...$schedule->entryPoints],
-            $facts->components,
-            [...$facts->issues, ...RouteIssues::derive($view, $routes), ...$commands->issues, ...$schedule->issues, ...$bindings->issues, ...$facades->issues, ...$jobs->issues, ...$events->issues],
+            array_merge(...array_map(static fn(DerivedFacts $p): array => $p->edges, $parts)),
+            array_merge(...array_map(static fn(DerivedFacts $p): array => $p->entryPoints, $parts)),
+            array_merge(...array_map(static fn(DerivedFacts $p): array => $p->components, $parts)),
+            array_merge(...array_map(static fn(DerivedFacts $p): array => $p->issues, $parts)),
         );
     }
 

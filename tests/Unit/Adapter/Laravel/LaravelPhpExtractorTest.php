@@ -748,6 +748,56 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->bool('abstract')], self::ofType($facts, LaravelFacts::LISTENER)), 'a public handle*() or __invoke() typed with a class');
     }
 
+    public function testReadsWhatRunsOnModelEvents(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Models;
+
+            use App\Events\OrderSaved;
+            use App\Observers\AuditObserver;
+            use App\Observers\OrderObserver;
+            use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+
+            #[ObservedBy([OrderObserver::class, AuditObserver::class])]
+            class Order extends \Illuminate\Database\Eloquent\Model
+            {
+                protected $dispatchesEvents = [
+                    'saved' => OrderSaved::class,
+                    'forcedeleted' => OrderSaved::class,
+                    'shipped' => OrderSaved::class,
+                ];
+
+                protected static function booted(): void
+                {
+                    static::created(function (Order $order) {});
+                    static::forceDeleted(queueable(fn (Order $order) => null));
+                    static::saved();
+                }
+
+                public function boot(): void
+                {
+                    User::observe(new \App\Observers\UserObserver());
+                    User::observe([AuditObserver::class]);
+                    User::observe($this->observer);
+                    User::observe(...);
+                }
+            }
+            PHP, 'app/Models/Order.php');
+
+        self::assertSame([
+            ['App\Models\Order', '', 'App\Observers\OrderObserver', ['source' => 'attribute']],
+            ['App\Models\Order', '', 'App\Observers\AuditObserver', ['source' => 'attribute']],
+            ['App\Models\Order', 'saved', 'App\Events\OrderSaved', ['source' => 'dispatches_events']],
+            ['App\Models\Order', 'forceDeleted', 'App\Events\OrderSaved', ['source' => 'dispatches_events']],
+            ['App\Models\Order', 'created', 'closure', ['source' => 'closure']],
+            ['App\Models\Order', 'forceDeleted', 'closure', ['source' => 'closure', 'queued' => true]],
+            ['App\Models\User', '', 'App\Observers\UserObserver', ['source' => 'observe']],
+            ['App\Models\User', '', 'App\Observers\AuditObserver', ['source' => 'observe']],
+            ['App\Models\User', '', '', ['source' => 'observe', 'dynamic' => true]],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, str_starts_with($f->value, 'closure:') ? 'closure' : $f->value, $f->data], self::ofType($facts, LaravelFacts::MODEL_EVENT)));
+    }
+
     public function testFirstClassCallablesHaveNoArgumentsToRead(): void
     {
         $facts = self::extract(<<<'PHP'
