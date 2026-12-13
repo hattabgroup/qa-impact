@@ -19,7 +19,8 @@ use QaImpact\Php\Ast\ScopeTracker;
  *
  *   $panel->id('admin')->path('admin')
  *       ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
- *       ->pages([Dashboard::class])->widgets([…])->middleware([…])->authMiddleware([…]);
+ *       ->pages([Dashboard::class])->widgets([…])->middleware([…])->authMiddleware([…])
+ *       ->login(Login::class)->tenantRegistration(RegisterTeam::class);
  *
  * Whether the class is a PanelProvider is the derivation's to decide (FilamentPanels).
  *
@@ -32,6 +33,9 @@ final class FilamentCollector extends NodeVisitorAbstract
 
     /** Methods that list classes → the kind */
     private const array LISTS = ['resources' => 'resources', 'pages' => 'pages', 'widgets' => 'widgets'];
+
+    /** Methods that register one page of the panel, optionally with the app's class */
+    private const array PAGE_METHODS = ['login', 'registration', 'passwordreset', 'emailverification', 'emailchangeverification', 'profile', 'tenantregistration', 'tenantprofile'];
 
     /** Methods that list middleware → the data key */
     private const array MIDDLEWARE = ['middleware' => 'middleware', 'authmiddleware' => 'auth_middleware'];
@@ -52,7 +56,7 @@ final class FilamentCollector extends NodeVisitorAbstract
         }
         $id = null;
         $path = null;
-        $data = ['default' => false, 'discover' => [], 'resources' => [], 'pages' => [], 'widgets' => [], 'middleware' => [], 'auth_middleware' => []];
+        $data = ['default' => false, 'discover' => [], 'resources' => [], 'pages' => [], 'widgets' => [], 'page_methods' => [], 'middleware' => [], 'auth_middleware' => []];
         /** @var list<Expr\MethodCall> $calls */
         $calls = (new NodeFinder())->findInstanceOf($node->stmts, Expr\MethodCall::class);
         // Inner calls first: the chain's order.
@@ -69,6 +73,7 @@ final class FilamentCollector extends NodeVisitorAbstract
                 'default' === $method => $data['default'] = !self::isFalse(Values::arg($args, 0, 'condition')?->value),
                 isset(self::DISCOVER[$method]) => $data['discover'][] = ['kind' => self::DISCOVER[$method], 'in' => Values::path(Values::arg($args, 0, 'in')?->value, $this->path) ?? '', 'for' => trim(Values::string(Values::arg($args, 1, 'for')?->value) ?? '', '\\')],
                 isset(self::LISTS[$method]) => $data[self::LISTS[$method]] = [...$data[self::LISTS[$method]], ...self::classes(Values::arg($args, 0, $method)?->value)],
+                \in_array($method, self::PAGE_METHODS, true) => $data['page_methods'][] = ['method' => $call->name->toString(), 'class' => self::pageClass($args[0]->value ?? null)],
                 isset(self::MIDDLEWARE[$method]) => $data[self::MIDDLEWARE[$method]] = [...$data[self::MIDDLEWARE[$method]], ...self::classes(Values::arg($args, 0, 'middleware')?->value)],
                 default => null,
             };
@@ -78,6 +83,14 @@ final class FilamentCollector extends NodeVisitorAbstract
         }
 
         return null;
+    }
+
+    /** The class given to `->login(Login::class)`; '' for Filament's own page (`->login()`). */
+    private static function pageClass(?Node $arg): string
+    {
+        $class = Values::className($arg);
+
+        return null !== $class && str_contains($class, '\\') ? $class : '';
     }
 
     private static function isFalse(?Node $expr): bool

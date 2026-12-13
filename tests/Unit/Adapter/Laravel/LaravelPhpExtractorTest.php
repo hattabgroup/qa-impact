@@ -988,7 +988,9 @@ final class LaravelPhpExtractorTest extends TestCase
                         ->pages([Reports::class, $this->extraPage()])
                         ->pages([\App\Filament\Pages\Settings::class])
                         ->middleware([StartSession::class, 'throttle:60'])
-                        ->authMiddleware([Authenticate::class]);
+                        ->authMiddleware([Authenticate::class])
+                        ->login(\App\Filament\Pages\Auth\Login::class)
+                        ->registration();
                     $other->id('ignored');
 
                     return $panel;
@@ -1012,6 +1014,7 @@ final class LaravelPhpExtractorTest extends TestCase
             'resources' => [],
             'pages' => ['App\Filament\Pages\Reports', 'App\Filament\Pages\Settings'],
             'widgets' => [],
+            'page_methods' => [['method' => 'login', 'class' => 'App\Filament\Pages\Auth\Login'], ['method' => 'registration', 'class' => '']],
             'middleware' => ['Illuminate\Session\Middleware\StartSession'],
             'auth_middleware' => ['Filament\Http\Middleware\Authenticate'],
         ], $facts[0]->data, 'positional and named arguments; computed items and middleware aliases are skipped; calls on other variables are not the panel');

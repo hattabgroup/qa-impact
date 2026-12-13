@@ -14,13 +14,14 @@ use QaImpact\Php\SymbolId;
  * `panel()` method of each PanelProvider (FilamentCollector):
  *
  * - classes it lists: `->resources([…])`, `->pages([…])`, `->widgets([…])`, Filament's own
- *   (`Filament\Pages\Dashboard`) included;
+ *   (`Filament\Pages\Dashboard`) included, and the app's pages given to `->login()`,
+ *   `->registration()`, `->profile()`, `->tenantRegistration()` and the like;
  * - classes it discovers: `->discoverResources(in: app_path('Filament/Resources'), for:
  *   'App\Filament\Resources')` and the same for pages, widgets and clusters. A class counts when it
  *   is declared under that directory, in that namespace, is not abstract, and extends Filament's
  *   base class of the kind. Filament's classes are in vendor/, so the base is recognised by name:
- *   `Filament\Resources\Resource`, `Filament\Clusters\Cluster`, a class under `Filament\Pages\` or
- *   `Filament\Widgets\`.
+ *   `Filament\Resources\Resource`, `Filament\Clusters\Cluster`, a class under `Filament\Pages\`
+ *   (not a simple page such as `Tenancy\RegisterTenant`, which discovery skips) or `Filament\Widgets\`.
  *
  * Issues: `filament_discovery_dynamic` for a discovery whose directory or namespace is computed.
  *
@@ -29,6 +30,9 @@ use QaImpact\Php\SymbolId;
 final class FilamentPanels
 {
     public const string PROVIDER = 'filament\panelprovider';
+
+    /** Pages outside Filament\Pages\Page: `->login()`, `->tenantRegistration()` and the like register them */
+    private const array SIMPLE_PAGES = ['filament\pages\simplepage', 'filament\pages\basepage', 'filament\pages\tenancy\registertenant'];
 
     /**
      * @param list<array{id: string, path: string, provider: string, default: bool, location: array{string, int}, members: list<array{kind: string, class: string, via: string, location: ?array{string, int}}>, middleware: list<string>, auth_middleware: list<string>}> $panels
@@ -49,6 +53,11 @@ final class FilamentPanels
             foreach (['resources', 'pages', 'widgets'] as $kind) {
                 foreach (self::strings($fact->data[$kind] ?? []) as $class) {
                     $members[SymbolId::classLike($class)->key] ??= ['kind' => $kind, 'class' => $class, 'via' => '->' . $kind . '()', 'location' => self::declaration($view, $class)];
+                }
+            }
+            foreach (\is_array($fact->data['page_methods'] ?? null) ? $fact->data['page_methods'] : [] as $page) {
+                if (\is_array($page) && \is_string($page['class'] ?? null) && '' !== $page['class'] && \is_string($page['method'] ?? null)) {
+                    $members[SymbolId::classLike($page['class'])->key] ??= ['kind' => 'pages', 'class' => $page['class'], 'via' => '->' . $page['method'] . '()', 'location' => self::declaration($view, $page['class'])];
                 }
             }
             foreach (\is_array($fact->data['discover'] ?? null) ? $fact->data['discover'] : [] as $discover) {
@@ -91,6 +100,8 @@ final class FilamentPanels
             $kind = match (true) {
                 'filament\resources\resource' === $ancestor => 'resources',
                 'filament\clusters\cluster' === $ancestor => 'clusters',
+                // Discovery takes Page's subclasses, not simple pages (login, tenant registration), which a method registers.
+                \in_array($ancestor, self::SIMPLE_PAGES, true) || str_starts_with($ancestor, 'filament\pages\auth\\') => null,
                 str_starts_with($ancestor, 'filament\pages\\') => 'pages',
                 str_starts_with($ancestor, 'filament\widgets\\') => 'widgets',
                 default => null,

@@ -226,8 +226,9 @@ final class LaravelFacts
      * A Filament panel (`panel(Panel $panel)` of a PanelProvider): subject the method (display),
      * name the panel id, value its path ('' when not set). Data: `default` (bool), `discover`
      * (list of {kind: resources|pages|widgets|clusters, in: directory, for: namespace}), the
-     * classes it lists (`resources`, `pages`, `widgets`), and its `middleware` and
-     * `auth_middleware` classes.
+     * classes it lists (`resources`, `pages`, `widgets`), the pages registered by a method
+     * (`page_methods`: {method: login|registration|…|tenantRegistration|tenantProfile, class: the
+     * app's class or '' for Filament's}), and its `middleware` and `auth_middleware` classes.
      */
     public const string FILAMENT_PANEL = 'laravel_filament_panel';
 

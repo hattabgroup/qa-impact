@@ -113,6 +113,8 @@ final class LaravelCommandsTest extends TestCase
                             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
                             ->pages([Dashboard::class])
                             ->widgets([StatsOverview::class])
+                            ->login()
+                            ->tenantRegistration(\App\Filament\Pages\RegisterTeam::class)
                             ->discoverClusters(in: $this->clusters(), for: 'App\Filament\Clusters');
                     }
                 }
@@ -142,6 +144,7 @@ final class LaravelCommandsTest extends TestCase
             ->write('app/Filament/Resources/Orders/Pages/ListOrders.php', "<?php\n\nnamespace App\\Filament\\Resources\\Orders\\Pages;\n\nclass ListOrders extends \\Filament\\Resources\\Pages\\ListRecords\n{\n}\n")
             ->write('app/Filament/Resources/Orders/Columns.php', "<?php\n\nnamespace App\\Filament\\Resources\\Orders;\n\nclass Columns\n{\n}\n")
             ->write('app/Filament/Pages/Settings.php', "<?php\n\nnamespace App\\Filament\\Pages;\n\nclass Settings extends \\Filament\\Pages\\Page\n{\n}\n")
+            ->write('app/Filament/Pages/RegisterTeam.php', "<?php\n\nnamespace App\\Filament\\Pages;\n\nclass RegisterTeam extends \\Filament\\Pages\\Tenancy\\RegisterTenant\n{\n}\n")
             ->write('app/Filament/Widgets/StatsOverview.php', "<?php\n\nnamespace App\\Filament\\Widgets;\n\nclass StatsOverview extends \\Filament\\Widgets\\StatsOverviewWidget\n{\n}\n");
         $repo->commit('v1');
         self::$common = ['--repo=' . $repo->path, '--cache-dir=' . TempDirectory::create()];
@@ -245,6 +248,7 @@ final class LaravelCommandsTest extends TestCase
         self::assertMatchesRegularExpression('/^2 panel\(s\) at HEAD \([0-9a-f]{7}\)$/m', $output, 'a panel() outside a PanelProvider is not a panel');
         self::assertStringContainsString(<<<'TEXT'
             admin (default)  /admin  App\Providers\Filament\AdminPanelProvider  app/Providers/Filament/AdminPanelProvider.php:12
+              page      App\Filament\Pages\RegisterTeam  (->tenantRegistration())  app/Filament/Pages/RegisterTeam.php:5
               page      App\Filament\Pages\Settings  (discovered in app/Filament/Pages)  app/Filament/Pages/Settings.php:5
               page      Filament\Pages\Dashboard  (->pages())
               resource  App\Filament\Resources\Orders\OrderResource  (discovered in app/Filament/Resources)  app/Filament/Resources/Orders/OrderResource.php:5
@@ -253,7 +257,7 @@ final class LaravelCommandsTest extends TestCase
               resource  App\Filament\Resources\Orders\OrderResource  (->resources())  app/Filament/Resources/Orders/OrderResource.php:5
             1 issue(s):
               filament_discovery_dynamic  The admin panel discovers clusters in a computed directory or namespace at app/Providers/Filament/AdminPanelProvider.php:12; those it finds there are not read.
-            TEXT, $output, 'an abstract resource, a resource page and a helper class under the directory are not resources');
+            TEXT, $output, 'an abstract resource, a resource page and a helper class are not resources; a simple page is not discovered, and ->login() without a class is Filament\'s page');
 
         $json = json_decode($this->cli(['laravel:filament', '--format=json', ...self::$common])->getOutput(), true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame(['admin', 'shop'], array_column($json['panels'], 'id'));
