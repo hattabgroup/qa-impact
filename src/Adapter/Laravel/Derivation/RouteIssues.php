@@ -49,6 +49,7 @@ final class RouteIssues
                 $controllers[SymbolId::classLike($route->action->class)->key] ??= [$route, $what];
             }
         }
+        $issues = [...$issues, ...self::controllerMiddleware($view, $table)];
         $declared = $view->declared(array_map('strval', array_keys($controllers)));
         foreach ($controllers as $key => [$route, $what]) {
             if (!isset($declared[$key])) {
@@ -110,6 +111,30 @@ final class RouteIssues
             $indexed = array_filter($providers, static fn(string $p): bool => isset($declared[SymbolId::classLike($p)->key]));
             if ([] === $indexed) {
                 $issues[] = new Issue('package_routes_not_read', $fact->subject, \sprintf('%s has service providers Laravel discovers (%s) that are not in the index; routes they register have no entry points. Index vendor/ to read them.', $fact->subject, implode(', ', $providers)), $path, $fact->line);
+            }
+        }
+
+        return $issues;
+    }
+
+    /**
+     * Middleware a controller declares that can't be read, once per declaration (not per route).
+     *
+     * @return array<string, Issue>
+     */
+    private static function controllerMiddleware(SnapshotView $view, RouteTable $table): array
+    {
+        $controllers = [];
+        foreach ($table->routes as $route) {
+            if ($route->has('controller_middleware_dynamic') && null !== $route->action->class) {
+                $controllers[strtolower($route->action->class)] = true;
+            }
+        }
+        $issues = [];
+        foreach ([] === $controllers ? [] : $view->configFacts([LaravelFacts::CONTROLLER_MIDDLEWARE]) as ['path' => $path, 'fact' => $fact]) {
+            if ($fact->bool('dynamic') && isset($controllers[strtolower($fact->subject)])) {
+                $at = $path . ':' . $fact->line;
+                $issues['controller middleware ' . $at] = new Issue('route_middleware_dynamic', $at, \sprintf('Middleware that %s declares at %s is computed; a change to it alone may not mark the controller\'s routes changed.', $fact->subject, $at), $path, $fact->line);
             }
         }
 

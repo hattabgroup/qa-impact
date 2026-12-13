@@ -29,7 +29,7 @@ final readonly class RouteAction implements \JsonSerializable
         public ?string $method = null,
         /** The closure's name, ADR 0004 (closure) */
         public ?string $closure = null,
-        /** The view (view) or the destination (redirect) */
+        /** The view (view), the destination (redirect), or the framework's class (health, Laravel 13) */
         public ?string $target = null,
         public array $parameters = [],
     ) {}
@@ -79,6 +79,12 @@ final readonly class RouteAction implements \JsonSerializable
         return new self(self::CONTROLLER, $class, $method);
     }
 
+    /** The framework's health check: a closure up to Laravel 12, the invokable $class from 13 */
+    public static function health(?string $class = null): self
+    {
+        return new self(self::HEALTH, target: $class);
+    }
+
     public static function unresolved(): self
     {
         return new self(self::UNRESOLVED);
@@ -96,7 +102,8 @@ final readonly class RouteAction implements \JsonSerializable
         return match ($this->type) {
             self::CONTROLLER => $this->class . '@' . $this->method,
             self::INVOKABLE => (string) $this->class,
-            self::CLOSURE, self::HEALTH => 'Closure',
+            self::CLOSURE => 'Closure',
+            self::HEALTH => $this->target ?? 'Closure',
             self::VIEW => 'Illuminate\Routing\ViewController',
             self::REDIRECT => 'Illuminate\Routing\RedirectController',
             default => '',

@@ -76,7 +76,7 @@ final class Values
      *
      * @return array{list<string>, bool} the middleware read, and whether any could not be read
      */
-    public static function middleware(array $args): array
+    public static function middleware(array $args, bool $closures = false): array
     {
         $items = [];
         foreach ($args as $arg) {
@@ -97,7 +97,8 @@ final class Values
         $read = [];
         $dynamic = false;
         foreach ($items as $item) {
-            $value = self::oneMiddleware($item);
+            // A controller may pass a closure, which route:list shows as "Closure".
+            $value = $closures && ($item instanceof Expr\Closure || $item instanceof Expr\ArrowFunction) ? 'Closure' : self::oneMiddleware($item);
             null === $value ? $dynamic = true : $read[] = $value;
         }
 
@@ -117,7 +118,7 @@ final class Values
         if ($expr instanceof Expr\StaticCall && $expr->class instanceof Name && !$expr->class->isSpecialClassName()) {
             // Middleware::using('a', 'b') and the like build "Class:a,b".
             $params = [];
-            foreach ($expr->getArgs() as $arg) {
+            foreach (self::args($expr) as $arg) {
                 $param = self::string($arg->value) ?? (\is_int($v = self::int($arg->value)) ? (string) $v : null);
                 if (null === $param) {
                     return null;
@@ -181,6 +182,16 @@ final class Values
             ? 'true' === $expr->name->toLowerString() : null;
     }
 
+
+    /**
+     * A call's arguments; none for a first-class callable (`foo(...)`), which has no arguments to read.
+     *
+     * @return list<Node\Arg>
+     */
+    public static function args(Expr\CallLike $call): array
+    {
+        return $call->isFirstClassCallable() ? [] : array_values($call->getArgs());
+    }
     /**
      * The argument at a position, or by name (PHP named arguments).
      *
@@ -219,7 +230,7 @@ final class Values
             return null === $left || null === $right || str_starts_with($right, self::ROOT) ? null : $left . $right;
         }
         if ($expr instanceof Expr\FuncCall && $expr->name instanceof Name) {
-            $args = $expr->getArgs();
+            $args = self::args($expr);
             $function = strtolower($expr->name->getLast());
             if ('dirname' === $function) {
                 $path = self::pathExpr($args[0]->value ?? null, $file);

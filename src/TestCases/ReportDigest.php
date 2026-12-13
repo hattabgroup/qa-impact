@@ -24,11 +24,13 @@ final readonly class ReportDigest
      * @param array<string, mixed> $data        the digest, as sent to the model
      * @param list<string>         $entryPoints the ids of the entry points sent
      * @param list<string>         $omitted     the ids of the entry points left out (MAX_ENTRY_POINTS)
+     * @param list<string>         $frameworks  the adapters the analysis ran (`tool.adapters`), e.g. magento, laravel
      */
     private function __construct(
         public array $data,
         public array $entryPoints,
         public array $omitted,
+        public array $frameworks,
     ) {}
 
     /**
@@ -44,8 +46,11 @@ final readonly class ReportDigest
 
         $changes = self::rows($document['changes'] ?? null);
         $commits = $report->commits;
+        $adapters = \is_array($document['tool'] ?? null) && \is_array($document['tool']['adapters'] ?? null) ? $document['tool']['adapters'] : [];
+        $frameworks = array_values(array_filter(array_map(static fn(mixed $name): string => (string) $name, array_keys($adapters)), static fn(string $name): bool => '' !== $name));
         $data = [
             'project' => $report->project,
+            'frameworks' => $frameworks,
             'report' => $report->id,
             'environment' => $report->environment,
             'status' => $report->status,
@@ -107,7 +112,7 @@ final readonly class ReportDigest
             'long_paths_shortened' => $shortened,
         ];
 
-        return new self($data, array_map(static fn(array $e): string => self::text($e['id'] ?? null), $sent), $omitted);
+        return new self($data, array_map(static fn(array $e): string => self::text($e['id'] ?? null), $sent), $omitted, $frameworks);
     }
 
     public function json(): string

@@ -36,6 +36,25 @@ final class LaravelRouteIssuesTest extends TestCase
                 Route::auth();
                 Route::group([], $file);
                 Route::group([], base_path('routes/gone.php'));
+                Route::get('/exports/{id}', [\App\Http\Controllers\ExportController::class, 'show']);
+                Route::get('/exports/{id}/zip', [\App\Http\Controllers\ExportController::class, 'zip']);
+
+                PHP)
+            ->write('app/Http/Controllers/ExportController.php', <<<'PHP'
+                <?php
+                namespace App\Http\Controllers;
+
+                class ExportController extends Controller
+                {
+                    public function __construct()
+                    {
+                        $this->middleware(Permission::Export->middleware());
+                    }
+
+                    public function show() {}
+
+                    public function zip() {}
+                }
 
                 PHP)
             ->write('routes/orphan.php', "<?php\n\nRoute::get('/orphan', fn () => 1);\n")
@@ -66,6 +85,7 @@ final class LaravelRouteIssuesTest extends TestCase
             'route_file_not_loaded routes/orphan.php @routes/orphan.php:3',
             'route_file_not_loaded routes/web.php:12 @routes/web.php:12',
             'route_macro Route::auth() @routes/web.php:11',
+            'route_middleware_dynamic app/Http/Controllers/ExportController.php:8 @app/Http/Controllers/ExportController.php:8',
             'route_middleware_dynamic routes/web.php:8 @routes/web.php:8',
             'route_uri_dynamic routes/web.php:6 @routes/web.php:6',
             'route_uri_dynamic routes/web.php:7 @routes/web.php:7',
