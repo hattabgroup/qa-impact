@@ -1,0 +1,91 @@
+# QA Impact as a GitHub Action (see docs/ci-github.md):
+#
+#   - uses: actions/checkout@v4
+#     with:
+#       fetch-depth: 0
+#   - uses: hattabgroup/qa-impact@v0.2
+#
+# It runs the image ghcr.io/hattabgroup/qa-impact:0.2 with Docker, so the job needs a Linux runner.
+name: QA Impact
+description: Trace a change to the routes, commands, jobs and pages it can affect, and list what QA should test
+author: hattabgroup
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  mode:
+    description: "pr (what a pull request changes), push (the pushed range) or deployed (since the last deployment). Empty: pr on pull_request events, push otherwise."
+    required: false
+    default: ""
+  image:
+    description: The QA Impact image
+    required: false
+    default: ghcr.io/hattabgroup/qa-impact:0.2
+  out:
+    description: Report directory, relative to working-directory
+    required: false
+    default: qa-impact-out
+  catalogs:
+    description: Scenario catalogs, comma-separated, relative to working-directory (else scenarios.catalogs in qa-impact.yml)
+    required: false
+    default: ""
+  base:
+    description: "push and deployed: the commit to compare with (default: the commit before the push; deployed: the last deployed commit when one is recorded)"
+    required: false
+    default: ""
+  environment:
+    description: "deployed: the environment name in the report; each environment records its own last deployed commit"
+    required: false
+    default: dev
+  working-directory:
+    description: The checked-out repository
+    required: false
+    default: "."
+
+outputs:
+  exit-code:
+    description: "The tool's exit code: 0 complete, 3 partial, 2 bad input, 4 Git history missing, 5 index lock timeout, 1 bug"
+    value: ${{ steps.analyze.outputs.exit-code }}
+  status:
+    description: complete, partial or failed
+    value: ${{ steps.analyze.outputs.status }}
+  report-dir:
+    description: The directory holding qa-impact.json and qa-impact.md
+    value: ${{ steps.analyze.outputs.report-dir }}
+
+runs:
+  using: composite
+  steps:
+    # deployed: the last deployed commit is a file kept in the Actions cache. A cache entry can't be
+    # overwritten, so each run saves a new one and the next run restores the latest by its prefix.
+    - name: Restore the last deployed commit
+      if: inputs.mode == 'deployed'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/qa-impact-state
+        key: qa-impact-state-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: qa-impact-state-${{ inputs.environment }}-
+
+    - name: QA Impact
+      id: analyze
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        QA_IMPACT_ACTION_MODE: ${{ inputs.mode }}
+        QA_IMPACT_ACTION_IMAGE: ${{ inputs.image }}
+        QA_IMPACT_ACTION_OUT: ${{ inputs.out }}
+        QA_IMPACT_ACTION_CATALOGS: ${{ inputs.catalogs }}
+        QA_IMPACT_ACTION_BASE: ${{ inputs.base }}
+        QA_IMPACT_ACTION_ENVIRONMENT: ${{ inputs.environment }}
+        QA_IMPACT_ACTION_STATE_FILE: ${{ runner.temp }}/qa-impact-state/${{ inputs.environment }}
+        QA_IMPACT_ACTION_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        QA_IMPACT_ACTION_BEFORE: ${{ github.event.before }}
+      run: '"$GITHUB_ACTION_PATH/ci/github/analyze.sh"'
+
+    - name: Record the deployed commit
+      if: always() && inputs.mode == 'deployed' && (steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/qa-impact-state
+        key: qa-impact-state-${{ inputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
