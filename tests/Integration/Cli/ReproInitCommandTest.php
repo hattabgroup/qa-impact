@@ -54,12 +54,48 @@ final class ReproInitCommandTest extends TestCase
         self::assertSame(['ep:cron:shop_thing_clean'], array_column($this->analyze($repo)['entry_points'], 'id'));
     }
 
+    public function testTheLaravelReproducerIsAnalysableAndItsCommitsAreStable(): void
+    {
+        $first = TempDirectory::create() . '/repro';
+        $second = TempDirectory::create() . '/repro';
+        self::assertStringContainsString('a Laravel application, commits tagged base and head', $this->cli(['repro:init', $first, '--framework=laravel'])->getOutput());
+        $this->cli(['repro:init', $second, '-f', 'laravel']);
+
+        self::assertSame(self::git($first, 'rev-parse', 'head'), self::git($second, 'rev-parse', 'head'), 'the same commits on every machine');
+        self::assertSame(['app/Services/FriendlyGreeter.php'], self::lines(self::git($first, 'diff', '--name-only', 'base', 'head')));
+
+        $json = $this->analyze($first);
+        self::assertSame(['complete', ['laravel' => '1']], [$json['status'], \is_array($json['tool']) ? $json['tool']['adapters'] : null]);
+        self::assertSame(['ep:route:GET:/greeting/{name}'], array_column($json['entry_points'], 'id'), 'through the binding in AppServiceProvider');
+    }
+
+    public function testTheLaravelReadmeStepsReshapeIt(): void
+    {
+        $repo = TempDirectory::create() . '/repro';
+        $this->cli(['repro:init', $repo, '--framework=laravel']);
+        self::assertStringContainsString('For Laravel 10 or earlier, replace `bootstrap/app.php` with the HTTP and Console Kernels.', (string) file_get_contents($repo . '/README.md'));
+
+        // Steps 1 to 4: a command that uses the greeter is added to base, and head changes the greeter.
+        self::shell($repo, 'git reset -q --hard base');
+        mkdir($repo . '/app/Console/Commands', 0o777, true);
+        file_put_contents($repo . '/app/Console/Commands/Greet.php', "<?php\n\nnamespace App\\Console\\Commands;\n\nuse App\\Contracts\\Greeter;\nuse Illuminate\\Console\\Command;\n\nclass Greet extends Command\n{\n    protected \$signature = 'greet {name}';\n\n    public function handle(Greeter \$greeter): void\n    {\n        \$this->info(\$greeter->greet(\$this->argument('name')));\n    }\n}\n");
+        self::shell($repo, 'git add -A && git commit -q --amend -m "base: the code before the change" && git tag -f base');
+        file_put_contents($repo . '/app/Services/FriendlyGreeter.php', str_replace("'Hello '", "'Hi '", (string) file_get_contents($repo . '/app/Services/FriendlyGreeter.php')));
+        self::shell($repo, 'git add -A && git commit -q -m "head: the change" && git tag -f head');
+
+        $ids = array_column($this->analyze($repo)['entry_points'], 'id');
+        sort($ids);
+        self::assertSame(['ep:command:greet', 'ep:route:GET:/greeting/{name}'], $ids);
+    }
+
     public function testInvalidInputExits2(): void
     {
         $repo = TempDirectory::create() . '/repro';
         $this->cli(['repro:init', $repo]);
         self::assertStringContainsString('is not an empty directory', $this->cli(['repro:init', $repo], ExitCode::InvalidInput->value)->getErrorOutput());
         self::assertStringContainsString('--module must look like Vendor_Module', $this->cli(['repro:init', TempDirectory::create() . '/x', '--module=acme'], ExitCode::InvalidInput->value)->getErrorOutput());
+        self::assertStringContainsString('--framework must be magento or laravel, not "symfony"', $this->cli(['repro:init', TempDirectory::create() . '/x', '--framework=symfony'], ExitCode::InvalidInput->value)->getErrorOutput());
+        self::assertStringContainsString('--module is for --framework=magento', $this->cli(['repro:init', TempDirectory::create() . '/x', '--framework=laravel', '--module=Shop_Thing'], ExitCode::InvalidInput->value)->getErrorOutput());
     }
 
     /**
