@@ -23,6 +23,8 @@ final class MarkdownRenderer
     private const int STOPPED_SHOWN = 25;
     private const int MODULES_SHOWN = 40;
     private const int OTHER_SEEDS_SHOWN = 5;
+    /** Rows per table in summary(): a pull request comment holds at most 65,536 characters. */
+    private const int SUMMARY_ROWS = 50;
 
     /** Hops whose `via` only repeats the two classes the step already names (the JSON keeps it). */
     private const array SELF_EXPLAINING_HOPS = ['di_preference', 'extends', 'implements', 'inherited', 'member'];
@@ -70,6 +72,81 @@ final class MarkdownRenderer
         $this->coverage($doc, $out);
 
         return implode("\n", $out) . "\n";
+    }
+
+    /**
+     * The short form for a CI job summary or a pull request comment: the header, the scenarios to run
+     * and the entry points without a scenario, at most SUMMARY_ROWS rows each, with no evidence. It
+     * points to the full report for the rest.
+     *
+     * @param array<string, mixed> $doc
+     */
+    public function summary(array $doc): string
+    {
+        $this->entryPoints = self::byId($doc['entry_points'] ?? []);
+        $this->seeds = self::byId($doc['seeds'] ?? []);
+        $this->tests = self::byId($doc['tests'] ?? []);
+
+        $out = [];
+        $this->header($doc, $out);
+        $out[0] = '#' . $out[0];
+
+        $scenarios = self::list($doc['scenarios'] ?? []);
+        $out[] = '';
+        $out[] = \sprintf('### Scenarios to run (%d)', \count($scenarios));
+        $out[] = '';
+        if ([] === $scenarios) {
+            $out[] = 'No catalog scenario matches this change.';
+        } else {
+            $out[] = '| Scenario | Business priority | Evidence | Reached via |';
+            $out[] = '|---|---|---|---|';
+            foreach (\array_slice($scenarios, 0, self::SUMMARY_ROWS) as $scenario) {
+                $best = self::list($scenario['matched_by'] ?? [])[0] ?? [];
+                $out[] = \sprintf(
+                    '| %s %s | %s | %s | %s |',
+                    self::cell($scenario['scenario'] ?? ''),
+                    self::cell($scenario['title'] ?? ''),
+                    self::cell($scenario['priority'] ?? ''),
+                    self::cell($scenario['strength'] ?? ''),
+                    $this->findingLabel(self::text($best['finding'] ?? ''), $best['hops'] ?? null),
+                );
+            }
+            self::more($out, \count($scenarios), 'scenario(s)');
+        }
+
+        $uncovered = self::strings($doc['uncovered_entry_points'] ?? []);
+        $out[] = '';
+        $out[] = \sprintf('### Entry points without a scenario (%d)', \count($uncovered));
+        $out[] = '';
+        if ([] === $uncovered) {
+            $out[] = 'Every reached entry point is covered by a scenario above.';
+        } else {
+            $out[] = 'No catalog scenario names these. For each one: **' . QuestionBuilder::ASK . '**';
+            $out[] = '';
+            $out[] = '| Entry point | Evidence | Hops |';
+            $out[] = '|---|---|---|';
+            usort($uncovered, fn(string $a, string $b): int => [$this->labels->kindRank(Labels::kindOf($a)), Labels::kindOf($a)] <=> [$this->labels->kindRank(Labels::kindOf($b)), Labels::kindOf($b)]);
+            foreach (\array_slice($uncovered, 0, self::SUMMARY_ROWS) as $id) {
+                $ep = $this->entryPoints[$id] ?? [];
+                $out[] = \sprintf('| %s | %s | %d |', $this->entryPointLabel($id), self::cell($ep['strength'] ?? ''), (int) ($ep['hops'] ?? 0));
+            }
+            self::more($out, \count($uncovered), 'entry point(s)');
+        }
+        $out[] = '';
+        $out[] = 'The full report, with each scenario\'s steps and the path from each entry point to the changed code, is in `qa-impact.md`.';
+
+        return implode("\n", $out) . "\n";
+    }
+
+    /**
+     * @param list<string> $out
+     */
+    private static function more(array &$out, int $count, string $what): void
+    {
+        if ($count > self::SUMMARY_ROWS) {
+            $out[] = '';
+            $out[] = \sprintf('… and %d more %s in the full report.', $count - self::SUMMARY_ROWS, $what);
+        }
     }
 
     /**

@@ -16,6 +16,9 @@
 # the tool's code: 2 bad input, 1 bug. With QA_IMPACT_ACTION_SAVE_INDEX=true (the default branch, whose
 # index action.yml saves in the Actions cache), old snapshots are deleted first: index:gc --keep=10.
 # Writes exit-code (the tool's), status (complete, partial, failed) and report-dir to $GITHUB_OUTPUT.
+# With a report, its short form (report:render --format=summary) goes to $GITHUB_STEP_SUMMARY, and in mode
+# pr with QA_IMPACT_ACTION_COMMENT=true, the pull request comment (--format=comment, its marker keyed on
+# QA_IMPACT_ACTION_COMMENT_KEY) to QA_IMPACT_ACTION_COMMENT_FILE, which comment.sh posts.
 set -uo pipefail
 
 fail() { # fail <message>: bad input, exit code 2
@@ -140,14 +143,29 @@ case "$status" in
     if [ "$status" -eq 3 ]; then
       echo "::warning title=QA Impact::The result is partial: some changes could not be followed to the end. The report is written and lists why (partial reasons in ${QA_IMPACT_ACTION_OUT:-qa-impact-out}/qa-impact.md)."
     fi
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      qa_impact report:render "$out/qa-impact.json" --format=summary >> "$GITHUB_STEP_SUMMARY" \
+        || echo "::warning title=QA Impact::The job summary could not be written; the report is in ${QA_IMPACT_ACTION_OUT:-qa-impact-out}."
+    fi
+    if [ "${QA_IMPACT_ACTION_COMMENT:-false}" = true ] && [ "$mode" = pr ]; then
+      # The marker's key: letters, digits and ._/:- only (report:render --marker).
+      key=$(printf '%s' "${QA_IMPACT_ACTION_COMMENT_KEY:-.}" | tr -c 'A-Za-z0-9._/:-' '_')
+      comment=${QA_IMPACT_ACTION_COMMENT_FILE:-${RUNNER_TEMP:-/tmp}/qa-impact-comment.md}
+      qa_impact report:render "$out/qa-impact.json" --format=comment --marker="${key:0:100}" > "$comment" \
+        || { rm -f "$comment"; echo "::warning title=QA Impact::The pull request comment could not be rendered."; }
+    fi
     if [ "${QA_IMPACT_ACTION_SAVE_INDEX:-false}" = true ]; then
       qa_impact index:gc --repo="$repo" --keep=10 || echo "::warning title=QA Impact::index:gc failed; the index is saved as it is."
     fi
     exit 0
     ;;
-  2) echo "::error title=QA Impact::Bad input (exit code 2): see the message above." ;;
-  4) echo "::error title=QA Impact::Git history is missing (exit code 4), even after fetching all of it." ;;
-  5) echo "::error title=QA Impact::Another process kept the index locked (exit code 5) after 2 retries." ;;
-  *) echo "::error title=QA Impact::QA Impact failed with exit code $status. This is a bug: please report it." ;;
+  2) message="Bad input (exit code 2): see the message above." ;;
+  4) message="Git history is missing (exit code 4), even after fetching all of it." ;;
+  5) message="Another process kept the index locked (exit code 5) after 2 retries." ;;
+  *) message="QA Impact failed with exit code $status. This is a bug: please report it." ;;
 esac
+echo "::error title=QA Impact::$message"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  printf '## QA Impact failed\n\n%s The step log has the details.\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+fi
 exit "$status"
