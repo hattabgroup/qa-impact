@@ -51,15 +51,15 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
     ) {}
 
     /**
-     * A queue framework: `app/Jobs/<Name>.php` is a queued job (kind `job`, a kind the core does not
-     * know), and the container binds the interface App\Mailer to App\SmtpMailer (a `binding` edge),
+     * A queue framework: `app/Jobs/<Name>.php` is a queued task (kind `task`, a kind neither the core nor
+     * the shipped adapters know), and the container binds the interface App\Mailer to App\SmtpMailer (a `binding` edge),
      * which does not implement it, so only the binding links them.
      */
     public static function reference(): self
     {
         $descriptor = new AdapterDescriptor(
             'fake',
-            [new EntryPointKind('job', 'queued job', 10, false, SelectorSyntax::Name, 'SendWelcome')],
+            [new EntryPointKind('task', 'queued task', 10, false, SelectorSyntax::Name, 'SendWelcome')],
             [new EdgeKind('fake_binding', EdgeRole::Binding, comparedAsConfiguration: true)],
             [],
             'package',
@@ -91,7 +91,7 @@ final class FakeAdapter implements FrameworkAdapter, AdapterFiles
         $entryPoints = [];
         foreach ($view->paths() as $path) {
             if (1 === preg_match('#^app/Jobs/([A-Za-z0-9]+)\.php$#', $path, $m)) {
-                $entryPoints[] = new EntryPoint('ep:job:' . $m[1], 'job', '*', SymbolId::method('App\\Jobs\\' . $m[1], 'handle'), Strength::Proven, null, '', new SourceLocation($view->commit, $path, 1));
+                $entryPoints[] = new EntryPoint('ep:task:' . $m[1], 'task', '*', SymbolId::method('App\\Jobs\\' . $m[1], 'handle'), Strength::Proven, null, '', new SourceLocation($view->commit, $path, 1));
             }
         }
         $edges = $view->hasPath('app/SmtpMailer.php')

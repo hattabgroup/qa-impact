@@ -18,9 +18,10 @@ use QaImpact\Php\SymbolId;
  * Artisan commands as entry points (v0.2 stage L4.1): `ep:command:<name>`.
  *
  * A class is a command when it names one and extends Illuminate\Console\Command, directly or
- * through the project's own base commands; abstract classes and those under tests/ are not. Laravel runs `handle()`, or
- * `__invoke()` when there is none: the first one declared up the class chain is the target. When
- * neither is in the index (a package's base command), every method of the class is, inferred. An
+ * through the project's own base commands; abstract classes and those under tests/ are not.
+ * Laravel runs `handle()`, or `__invoke()` when there is none, declared by the class or inherited;
+ * the target is the class's own method either way (ClassChain::handler). When neither is in the
+ * index (a package's base command), every method of the class is, inferred. An
  * `Artisan::command()` closure is its own target. The signature is the definition (`via`), so a
  * change of arguments or options alone makes the command `changed`.
  */
@@ -110,7 +111,9 @@ final class CommandEntryPoints
                 foreach ($chain as $link) {
                     $symbol = SymbolId::method($link, $method);
                     if (isset($declared[$symbol->key])) {
-                        $targets[$lower] = [[$symbol, Strength::Proven]];
+                        // The command's own method, inherited or not: a change in a hook it overrides
+                        // reaches it through the base's `$this->hook()` (ClassChain::handler).
+                        $targets[$lower] = [[SymbolId::method($chain[0], $method), Strength::Proven]];
                         continue 3;
                     }
                 }

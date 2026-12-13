@@ -111,4 +111,14 @@ final class LaravelFacts
      * derivation finds them among the calls.
      */
     public const string FACADE = 'laravel_facade';
+
+    /**
+     * A job handed to a dispatcher (`dispatch(new X)`, `$this->dispatchSync(X::fromRequest())`,
+     * `Bus::chain([…])`, `Queue::push()`): subject the symbol that dispatches it, name the
+     * dispatcher (`dispatch`, `$this->dispatchSync`, `Bus::chain`), value the job class ('' with
+     * data.dynamic when it can't be read). Data: factory when the job comes from a static method of
+     * its class rather than `new`. `Job::dispatch()` has no fact: the derivation reads those calls
+     * from the PHP index.
+     */
+    public const string DISPATCH = 'laravel_dispatch';
 }

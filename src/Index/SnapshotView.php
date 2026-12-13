@@ -147,6 +147,33 @@ final class SnapshotView
     }
 
     /**
+     * Per-file edges of the given kinds to any of the target keys, ordered by path and line.
+     *
+     * @param list<string> $kinds
+     * @param list<string> $targetKeys
+     *
+     * @return list<array{src_key: string, src_display: string, dst_key: string, dst_display: string, kind: string, path: string, line: int}>
+     */
+    public function edgesTo(array $kinds, array $targetKeys): array
+    {
+        $edges = [];
+        foreach (array_chunk(array_values(array_unique($targetKeys)), self::CHUNK) as $chunk) {
+            $rows = $this->database->all(
+                'SELECT e.src_key, e.src_display, e.dst_key, e.dst_display, e.kind, sf.path, e.line
+                 FROM edge e CROSS JOIN snapshot_file sf ON sf.fact_set_id = e.fact_set_id AND sf.snapshot_id = ?
+                 WHERE e.dst_key IN (' . implode(', ', array_fill(0, \count($chunk), '?')) . ') AND e.kind IN (' . implode(', ', array_fill(0, \count($kinds), '?')) . ')',
+                [$this->snapshotId, ...$chunk, ...$kinds],
+            );
+            foreach ($rows as $row) {
+                $edges[] = ['src_key' => (string) $row['src_key'], 'src_display' => (string) $row['src_display'], 'dst_key' => (string) $row['dst_key'], 'dst_display' => (string) $row['dst_display'], 'kind' => (string) $row['kind'], 'path' => (string) $row['path'], 'line' => (int) $row['line']];
+            }
+        }
+        usort($edges, static fn(array $a, array $b): int => [$a['path'], $a['line'], $a['src_key'], $a['dst_key']] <=> [$b['path'], $b['line'], $b['src_key'], $b['dst_key']]);
+
+        return $edges;
+    }
+
+    /**
      * Per-file edges whose target key matches one of the SQL LIKE patterns, first site per target.
      *
      * @param list<string> $patterns

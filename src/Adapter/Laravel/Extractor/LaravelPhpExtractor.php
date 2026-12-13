@@ -16,13 +16,13 @@ use QaImpact\Php\Ast\ScopeTracker;
  * (PhpAst): routes and their groups (RouteCollector), middleware (MiddlewareCollector), the
  * class-typed parameters of controller methods (ParameterCollector), Artisan commands
  * (CommandCollector), scheduled tasks (ScheduleCollector), container bindings
- * (BindingCollector) and facades (FacadeCollector). Facts
+ * (BindingCollector), facades (FacadeCollector) and dispatched jobs (DispatchCollector). Facts
  * are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
  */
 final class LaravelPhpExtractor implements FileExtractor
 {
     /** Files that mention none of these declare nothing this extractor reads, and are not parsed again. */
-    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor'];
+    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::'];
 
     public function id(): string
     {
@@ -51,9 +51,10 @@ final class LaravelPhpExtractor implements FileExtractor
         $schedule = new ScheduleCollector();
         $bindings = new BindingCollector();
         $facades = new FacadeCollector();
-        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades))->traverse($ast->stmts);
+        $dispatches = new DispatchCollector($scope);
+        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades, $dispatches))->traverse($ast->stmts);
 
-        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts];
+        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts];
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
 
         return new FileFacts(config: $facts);
