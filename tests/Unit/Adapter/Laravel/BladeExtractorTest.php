@@ -7,6 +7,7 @@ namespace QaImpact\Tests\Unit\Adapter\Laravel;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Laravel\Extractor\BladeExtractor;
 use QaImpact\Index\Extraction\ConfigFact;
+use QaImpact\Php\Reference;
 
 final class BladeExtractorTest extends TestCase
 {
@@ -94,6 +95,52 @@ final class BladeExtractorTest extends TestCase
         $facts = self::extract('@includeIf("notifications.{$notification->type}", [\'n\' => $notification])');
 
         self::assertSame([['include', '', 'notifications.']], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, $f->data['prefix'] ?? null], $facts));
+    }
+
+    public function testAnalysesThePhpOfATemplateWithTheFileAsSource(): void
+    {
+        $facts = (new BladeExtractor())->extract(<<<'BLADE'
+            <?php
+
+            use App\Services\Pricing;
+            use Livewire\Component;
+
+            new class extends Component {
+                public function mount(Pricing $pricing): void
+                {
+                    $this->total = $pricing->total();
+                }
+            };
+            ?>
+
+            <div>{{ $total }}</div>
+            @php
+                $tax = app(\App\Services\Tax::class)->rate();
+            @endphp
+            BLADE, 'c0ffee', "resources/views/components/\u{26A1}cart.blade.php");
+
+        self::assertSame([['livewire_sfc', 6]], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->line], $facts->config));
+        self::assertSame([], $facts->symbols, 'the anonymous class is part of the file');
+        $calls = array_values(array_filter(array_map(static fn(Reference $r): string => $r->source->key . ' → ' . $r->target->display . ' ' . $r->line, $facts->references), static fn(string $r): bool => str_contains($r, '::')));
+        self::assertSame([
+            "file:resources/views/components/\u{26A1}cart.blade.php → App\Services\Pricing::total() 9",
+            "file:resources/views/components/\u{26A1}cart.blade.php → App\Services\Tax::rate() 16",
+        ], $calls, '@php blocks keep their lines');
+    }
+
+    public function testAVoltComponentIsASingleFileComponent(): void
+    {
+        $facts = self::extract(<<<'BLADE'
+            <?php
+            use function Livewire\Volt\{state};
+
+            state(['count' => 0]);
+            ?>
+            <div>{{ $count }}</div>
+            BLADE);
+
+        self::assertSame(['livewire_sfc'], array_map(static fn(ConfigFact $f): string => $f->subject, $facts));
+        self::assertSame([], self::extract("<?php \$x = new class extends Model {}; ?>\n<p>Plain</p>"), 'another anonymous class is not a component');
     }
 
     /**

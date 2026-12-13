@@ -36,6 +36,7 @@ final class RouteCollector extends NodeVisitorAbstract
         'any' => self::ANY,
         'match' => [],
         'view' => ['GET', 'HEAD'],
+        'livewire' => ['GET', 'HEAD'], // Livewire 4: Route::livewire('/posts/create', 'pages::post.create')
         'redirect' => self::ANY,
         'permanentredirect' => self::ANY,
         'fallback' => ['GET', 'HEAD'],
@@ -240,6 +241,7 @@ final class RouteCollector extends NodeVisitorAbstract
         $uri = 'fallback' === $verb ? '{fallbackPlaceholder}' : Values::string(Values::arg($args, $offset, 'uri')?->value);
         [$action, $name, $middleware, $middlewareDynamic] = match ($verb) {
             'view' => [['type' => 'view', 'view' => Values::string(Values::arg($args, 1, 'view')?->value) ?? ''], '', [], false],
+            'livewire' => [['type' => 'livewire', 'component' => Values::className(Values::arg($args, 1, 'component')?->value) ?? ''], '', [], false],
             'redirect', 'permanentredirect' => [['type' => 'redirect', 'to' => Values::string(Values::arg($args, 1, 'destination')?->value) ?? ''], '', [], false],
             default => $this->action(Values::arg($args, 'fallback' === $verb ? 0 : $offset + 1, 'action')?->value, $context),
         };

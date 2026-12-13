@@ -24,7 +24,7 @@ use QaImpact\Php\Ast\ScopeTracker;
 final class LaravelPhpExtractor implements FileExtractor
 {
     /** Files that mention none of these declare nothing this extractor reads, and are not parsed again. */
-    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::', 'event', 'listen', 'handle', 'broadcast', 'observe', 'dispatchesEvents', 'Gate', 'polic', 'Attribute', 'view', 'markdown', '->text', 'Content', 'Blade::', ...ModelEventCollector::EVENTS, ...ModelMemberCollector::RELATIONS];
+    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::', 'event', 'listen', 'handle', 'broadcast', 'observe', 'dispatchesEvents', 'Gate', 'polic', 'Attribute', 'view', 'markdown', '->text', 'Content', 'Blade::', 'Livewire::', ...ModelEventCollector::EVENTS, ...ModelMemberCollector::RELATIONS];
 
     public function id(): string
     {

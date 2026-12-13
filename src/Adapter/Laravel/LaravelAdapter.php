@@ -14,6 +14,8 @@ use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
+use QaImpact\Adapter\Laravel\Derivation\LivewireComponents;
+use QaImpact\Adapter\Laravel\Derivation\LivewireDerivation;
 use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
@@ -89,8 +91,9 @@ final class LaravelAdapter implements FrameworkAdapter
         $chain = ClassChain::read($view);
         $commands = CommandEntryPoints::derive($view, $chain);
         $views = ViewFiles::read($view);
+        $livewire = LivewireComponents::read($view, $chain);
         $parts = [
-            RouteEntryPoints::derive($view, $routes, $views),
+            RouteEntryPoints::derive($view, $routes, $views, $livewire),
             new DerivedFacts([], [], [], RouteIssues::derive($view, $routes)),
             $commands,
             JobDerivation::derive($view, $chain),
@@ -103,6 +106,7 @@ final class LaravelAdapter implements FrameworkAdapter
             ScopeDerivation::derive($view, $chain),
             HintDerivation::derive($view, $chain, $routes),
             ViewDerivation::derive($view, $views),
+            LivewireDerivation::derive($view, $chain, $livewire, $views),
         ];
 
         return new DerivedFacts(

@@ -14,7 +14,7 @@ use QaImpact\Php\Ast\ScopeTracker;
 
 /**
  * Views PHP code renders, view namespaces and Blade component registrations (v0.2 stage L6.1).
- * See LaravelFacts::VIEW, VIEW_NAMESPACE and BLADE_COMPONENT.
+ * See LaravelFacts::VIEW, VIEW_NAMESPACE, BLADE_COMPONENT and LIVEWIRE_COMPONENT.
  *
  * Views: `view('posts.show')`, `view()->make|first()`, `View::make|first()`,
  * `response()->view()`, `new Content(view: …, markdown: …)` in a mailable, and `->view()`,
@@ -54,6 +54,7 @@ final class ViewCollector extends NodeVisitorAbstract
             'loadviewsfrom' === $method => $this->viewNamespace($args[1]->value ?? null, $args[0]->value ?? null, $node),
             'addnamespace' === $method => $this->viewNamespace($args[0]->value ?? null, $args[1]->value ?? null, $node),
             'blade' === $class && \in_array($method, ['component', 'components', 'componentnamespace', 'anonymouscomponentpath'], true) => $this->component((string) $method, $args, $node),
+            'livewire' === $class && 'component' === $method => $this->livewire($args, $node),
             $node instanceof Expr\MethodCall && \in_array($method, self::LOOSE_METHODS, true) && null !== Values::string($args[0]->value ?? null) => $this->view('->' . $method, $args[0]->value ?? null, $node, true),
             default => null,
         };
@@ -99,6 +100,20 @@ final class ViewCollector extends NodeVisitorAbstract
         }
         foreach ($directories instanceof Expr\Array_ ? array_map(static fn(Node\ArrayItem $i): Expr => $i->value, $directories->items) : [$directories] as $directory) {
             $this->facts[] = new ConfigFact(LaravelFacts::VIEW_NAMESPACE, '*', $name, '', Values::path($directory, $this->path) ?? '', [], $call->getStartLine());
+        }
+    }
+
+    /**
+     * `Livewire::component('counter', Counter::class)`: an alias for a class component.
+     *
+     * @param array<Node\Arg> $args
+     */
+    private function livewire(array $args, Node $call): void
+    {
+        $alias = Values::string($args[0]->value ?? null);
+        $class = Values::className($args[1]->value ?? null);
+        if (null !== $alias && '' !== $alias && null !== $class) {
+            $this->facts[] = new ConfigFact(LaravelFacts::LIVEWIRE_COMPONENT, '*', $alias, 'alias', $class, [], $call->getStartLine());
         }
     }
 

@@ -14,6 +14,7 @@ use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
+use QaImpact\Adapter\Laravel\Derivation\LivewireDerivation;
 use QaImpact\Adapter\Laravel\Derivation\MailDerivation;
 use QaImpact\Adapter\Laravel\Derivation\ModelEventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteEntryPoints;
@@ -26,7 +27,7 @@ use QaImpact\Php\PhpAnalysisFeatures;
 /**
  * What the Laravel adapter adds (ADR 0002). Laravel has no areas, and its components are the
  * Composer packages. Stage L3 declares the HTTP entry points, L4 the console, and L5 queued jobs
- * and the edges of the container, jobs and events; later stages add views (L6) and Filament (L7).
+ * and the edges of the container, jobs and events; L6 views and Livewire; later stages add Filament (L7).
  */
 final class LaravelDescriptor
 {
@@ -41,6 +42,9 @@ final class LaravelDescriptor
                 // ep:route_group:global|web|api|…: every route of a middleware group (D18). Its
                 // definition is the group's middleware, so adding or removing one makes it `changed`.
                 new EntryPointKind('route_group', 'route group', 20, false, SelectorSyntax::Name, 'web', specialNames: ['global' => 'every route', 'web' => 'every web route', 'api' => 'every API route'], compareDefinition: true),
+                // ep:livewire:<name>: a Livewire component, targeting a class component's __invoke() or the file
+                // of a single- or multi-file one; embedded in pages, or a full page of its own.
+                new EntryPointKind(LivewireDerivation::KIND, 'Livewire component', 30, false, SelectorSyntax::Name, 'counter'),
                 // ep:command:<name>: an Artisan command class or Artisan::command() closure. Its definition
                 // is the signature, so a change of arguments or options alone makes it `changed`.
                 new EntryPointKind(CommandEntryPoints::KIND, 'command', 60, false, SelectorSyntax::Name, 'invoices:send', compareDefinition: true),
@@ -83,6 +87,10 @@ final class LaravelDescriptor
                 new EdgeKind(ViewDerivation::COMPONENT, EdgeRole::Call),
                 // A template → a class component's render() and constructor.
                 new EdgeKind(ViewDerivation::COMPONENT_CLASS, EdgeRole::Call),
+                // A template → the Livewire component it embeds (<livewire:counter />, @livewire('counter')).
+                new EdgeKind(LivewireDerivation::COMPONENT, EdgeRole::Call),
+                // A class component's __invoke() → render() and its public methods, which a request may run.
+                new EdgeKind(LivewireDerivation::METHOD, EdgeRole::Call),
             ],
             areas: [],
             componentNoun: 'package',
