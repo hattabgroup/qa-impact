@@ -14,7 +14,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'laravel:filament', description: 'List the Filament panels read statically, with the resources, pages and widgets each serves')]
+#[AsCommand(name: 'laravel:filament', description: 'List the Filament panels read statically, with the resources, pages and widgets each serves, and the parts of each resource')]
 final class LaravelFilamentCommand extends SnapshotCommand
 {
     protected function configure(): void
@@ -23,7 +23,9 @@ final class LaravelFilamentCommand extends SnapshotCommand
         $this->setHelp(<<<'HELP'
             The Filament panels as qa-impact reads them from each PanelProvider's panel() method,
             without running the app: the id and path, and the resources, pages, widgets and clusters
-            the panel lists or discovers (discoverResources(), discoverPages(), …). Issues list
+            the panel lists or discovers (discoverResources(), discoverPages(), …), and under each
+            resource its pages, relation managers and widgets (getPages(), getRelations(),
+            getWidgets()). Each of these is an entry point ep:filament:<panel>:<class>. Issues list
             discoveries that could not be read.
             HELP);
     }
@@ -48,6 +50,9 @@ final class LaravelFilamentCommand extends SnapshotCommand
             $this->line($output, \sprintf('%s%s  /%s  %s  %s:%d', $panel['id'], $panel['default'] ? ' (default)' : '', ltrim($panel['path'], '/'), $panel['provider'], ...$panel['location']));
             foreach ($panel['members'] as $member) {
                 $this->line($output, \sprintf('  %-9s %s  (%s)%s', rtrim($member['kind'], 's'), $member['class'], $member['via'], null === $member['location'] ? '' : \sprintf('  %s:%d', ...$member['location'])));
+                foreach ($member['parts'] as $part) {
+                    $this->line($output, \sprintf('    %-9s %s%s  %s:%d', rtrim($part['kind'], 's'), $part['class'], 'pages' === $part['kind'] ? \sprintf("  '%s' %s", $part['name'], $part['path']) : '', ...$part['location']));
+                }
             }
         }
         if ([] !== $panels->issues) {

@@ -233,6 +233,14 @@ final class LaravelFacts
     public const string FILAMENT_PANEL = 'laravel_filament_panel';
 
     /**
+     * What a static `getPages()`, `getRelations()` or `getWidgets()` returns (a Filament resource's;
+     * the derivation checks the class): subject the method (display), name `pages`, `relations` or
+     * `widgets`, value ''. Data `items`: for pages a list of {name: the array key, class, path: the
+     * `route()` path, line}; otherwise {class, line} for each class the array names.
+     */
+    public const string FILAMENT_RESOURCE = 'laravel_filament_resource';
+
+    /**
      * What a Blade template uses (BladeExtractor; the fact's path is the template): subject
      * `layout` (`@extends`), `include` (`@include*`, `@each`), `component_view` (`@component`),
      * `component` (`<x-alert>`) or `livewire` (`@livewire`, `<livewire:counter>`); name the

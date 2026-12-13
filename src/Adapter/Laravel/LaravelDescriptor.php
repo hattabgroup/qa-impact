@@ -12,6 +12,7 @@ use QaImpact\Adapter\Laravel\Derivation\BindingDerivation;
 use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
+use QaImpact\Adapter\Laravel\Derivation\FilamentDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
@@ -29,7 +30,7 @@ use QaImpact\Php\PhpAnalysisFeatures;
 /**
  * What the Laravel adapter adds (ADR 0002). Laravel has no areas, and its components are the
  * Composer packages. Stage L3 declares the HTTP entry points, L4 the console, and L5 queued jobs
- * and the edges of the container, jobs and events; L6 views, Livewire and Inertia; later stages add Filament (L7).
+ * and the edges of the container, jobs and events; L6 views, Livewire and Inertia; L7 Filament.
  */
 final class LaravelDescriptor
 {
@@ -46,6 +47,9 @@ final class LaravelDescriptor
                 new EntryPointKind('route_group', 'route group', 20, false, SelectorSyntax::Name, 'web', specialNames: ['global' => 'every route', 'web' => 'every web route', 'api' => 'every API route'], compareDefinition: true),
                 // ep:livewire:<name>: a Livewire component, targeting a class component's __invoke() or the file
                 // of a single- or multi-file one; embedded in pages, or a full page of its own.
+                // ep:filament:<panel>:<class>: what a Filament panel serves (a resource, its pages, relation
+                // managers and widgets, a page, a widget), targeting the class: any of its methods reaches it.
+                new EntryPointKind(FilamentDerivation::KIND, 'Filament', 25, true, SelectorSyntax::Name, '"panel:class", e.g. "admin:App\\Filament\\Resources\\OrderResource"', targetsClass: true),
                 new EntryPointKind(LivewireDerivation::KIND, 'Livewire component', 30, false, SelectorSyntax::Name, 'counter'),
                 // ep:command:<name>: an Artisan command class or Artisan::command() closure. Its definition
                 // is the signature, so a change of arguments or options alone makes it `changed`.
@@ -97,6 +101,8 @@ final class LaravelDescriptor
                 new EdgeKind(InertiaDerivation::KIND, EdgeRole::Call),
                 // A front-end file → a file it imports; a template → a file it loads with @vite.
                 new EdgeKind(ScriptDerivation::KIND, EdgeRole::Call),
+                // A Filament resource page → its resource, whose form and table it shows: it may run any member.
+                new EdgeKind(FilamentDerivation::RESOURCE, EdgeRole::Creates),
             ],
             areas: [],
             componentNoun: 'package',
