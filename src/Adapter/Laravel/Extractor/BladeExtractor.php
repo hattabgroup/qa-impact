@@ -13,6 +13,8 @@ use QaImpact\Adapter\Laravel\LaravelFacts;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Php\PhpAnalysisFeatures;
+use QaImpact\Php\PhpFileAnalyzer;
 
 /**
  * What a Blade template uses (v0.2 stage L6.1), as LaravelFacts::BLADE facts: its layout
@@ -24,6 +26,11 @@ use QaImpact\Index\Extraction\FileFacts;
  * (`@include($view)`, `<x-dynamic-component>`) is recorded with data.dynamic, and with data.prefix
  * when it starts with literal text (`@include('auth.form-' . $method)`). Comments and `@verbatim`
  * blocks are skipped.
+ *
+ * Its PHP (`<?php … ?>`, `@php … @endphp`) is analysed like a PHP file's (v0.2 stage L6.2), with
+ * the template's `file:` node as the source of its references: a Livewire single-file component
+ * (`<?php new class extends Component { … } ?>`) or a template that calls a service reaches what
+ * it calls. Such a component is marked with a `livewire_sfc` fact.
  */
 final class BladeExtractor implements FileExtractor
 {
@@ -43,9 +50,13 @@ final class BladeExtractor implements FileExtractor
 
     private ?Parser $parser = null;
 
+    public function __construct(
+        private readonly PhpFileAnalyzer $analyzer = new PhpFileAnalyzer(new PhpAnalysisFeatures(containerResolution: true)),
+    ) {}
+
     public function id(): string
     {
-        return 'laravel-blade@1';
+        return 'laravel-blade@1.' . PhpFileAnalyzer::VERSION;
     }
 
     public function supports(string $path): bool
@@ -77,9 +88,29 @@ final class BladeExtractor implements FileExtractor
                 ? new ConfigFact(LaravelFacts::BLADE, '*', $kind, '<' . $tag . '>', '', ['dynamic' => true, 'expression' => '<' . $tag . '>'], $line)
                 : new ConfigFact(LaravelFacts::BLADE, '*', $kind, '<' . $tag . '>', $name, [], $line);
         }
+        $php = self::php($code);
+        if (null !== $php && 1 === preg_match('#\bnew\s+class\b[^{;]*\bextends\s+[\w\\\\]*\bComponent\b|\buse\s+function\s+[\\\\]?Livewire[\\\\]Volt[\\\\]#i', $php, $m, \PREG_OFFSET_CAPTURE)) {
+            $facts[] = new ConfigFact(LaravelFacts::BLADE, '*', 'livewire_sfc', '', '', [], self::line($php, $m[0][1]));
+        }
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
+        if (null === $php) {
+            return new FileFacts(config: $facts);
+        }
+        // Closures and an anonymous class's methods belong to the file, so its references start at file:<path>.
+        $analysis = $this->analyzer->analyze($php, $commit, $path);
 
-        return new FileFacts(config: $facts);
+        return new FileFacts(references: $analysis->references, unresolved: $analysis->unresolved, config: $facts);
+    }
+
+    /**
+     * The template as PHP when it has any (`<?php`, `@php … @endphp`): the Blade text is inline
+     * HTML, and `@php` blocks become `<?php … ?>` on the same lines. Null without PHP.
+     */
+    private static function php(string $code): ?string
+    {
+        $code = (string) preg_replace('/(?<![\w@])@php\b(?!\s*\()(.*?)@endphp\b/s', '<?php $1 ?>', $code);
+
+        return str_contains($code, '<?php') ? $code : null;
     }
 
     /**

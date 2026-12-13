@@ -31,7 +31,7 @@ use QaImpact\Php\SymbolId;
  * A computed name that starts with literal text (`@include('auth.form-' . $method)`,
  * `view("errors.{$code}")`) links, inferred, every view whose name starts with it.
  *
- * `Route::view()` routes target their template (RouteEntryPoints). Livewire tags wait for L6.2.
+ * `Route::view()` routes target their template (RouteEntryPoints). Livewire is LivewireDerivation's.
  * Issues: `dynamic_view_name` (a hint: a computed name in a traced method or template that matches
  * no view),
  * `view_not_found` (a literal name with no file; a package's namespace only when its directory is
@@ -61,7 +61,7 @@ final class ViewDerivation
                 continue;
             }
             $blade = LaravelFacts::BLADE === $fact->type;
-            if ($blade && 'livewire' === $fact->subject) {
+            if ($blade && \in_array($fact->subject, ['livewire', 'livewire_sfc'], true)) {
                 continue;
             }
             $source = $blade ? SymbolId::file($path) : SymbolId::fromDisplay($fact->subject);

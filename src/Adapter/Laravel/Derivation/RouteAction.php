@@ -14,6 +14,8 @@ final readonly class RouteAction implements \JsonSerializable
     public const string INVOKABLE = 'invokable';
     public const string CLOSURE = 'closure';
     public const string VIEW = 'view';
+    /** Livewire 4's Route::livewire(): a full-page component, by name or class */
+    public const string LIVEWIRE = 'livewire';
     public const string REDIRECT = 'redirect';
     public const string HEALTH = 'health';
     public const string UNRESOLVED = 'unresolved';
@@ -53,6 +55,7 @@ final readonly class RouteAction implements \JsonSerializable
             self::INVOKABLE === $type && null !== $class => new self($type, $class, '__invoke'),
             self::CLOSURE === $type && \is_string($data['symbol'] ?? null) => new self($type, closure: $data['symbol'], parameters: self::parameters($data['parameters'] ?? [])),
             self::VIEW === $type => new self($type, target: \is_string($data['view'] ?? null) ? $data['view'] : ''),
+            self::LIVEWIRE === $type => new self($type, target: \is_string($data['component'] ?? null) ? $data['component'] : ''),
             self::REDIRECT === $type => new self($type, target: \is_string($data['to'] ?? null) ? $data['to'] : ''),
             self::HEALTH === $type => new self($type),
             default => self::unresolved(),
@@ -105,6 +108,7 @@ final readonly class RouteAction implements \JsonSerializable
             self::CLOSURE => 'Closure',
             self::HEALTH => $this->target ?? 'Closure',
             self::VIEW => 'Illuminate\Routing\ViewController',
+            self::LIVEWIRE => 'Livewire ' . $this->target,
             self::REDIRECT => 'Illuminate\Routing\RedirectController',
             default => '',
         };

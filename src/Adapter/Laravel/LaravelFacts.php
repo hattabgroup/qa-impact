@@ -203,11 +203,18 @@ final class LaravelFacts
     public const string BLADE_COMPONENT = 'laravel_blade_component';
 
     /**
+     * A Livewire component alias, `Livewire::component('counter', Counter::class)`: subject the
+     * alias, name `alias`, value the class.
+     */
+    public const string LIVEWIRE_COMPONENT = 'laravel_livewire_component';
+
+    /**
      * What a Blade template uses (BladeExtractor; the fact's path is the template): subject
      * `layout` (`@extends`), `include` (`@include*`, `@each`), `component_view` (`@component`),
      * `component` (`<x-alert>`) or `livewire` (`@livewire`, `<livewire:counter>`); name the
      * directive or tag as written; value the view or component name ('' with data.dynamic and
-     * data.expression).
+     * data.expression). Subject `livewire_sfc` (name and value '') marks a Livewire single-file
+     * component: the template's PHP block declares `new class extends Component` (or uses Volt).
      */
     public const string BLADE = 'laravel_blade';
 }

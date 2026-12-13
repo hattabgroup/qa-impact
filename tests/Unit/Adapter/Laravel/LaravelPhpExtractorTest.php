@@ -103,6 +103,8 @@ final class LaravelPhpExtractorTest extends TestCase
             Route::permanentRedirect('/old', '/new');
             Route::fallback(fn () => 1);
             Route::options('/x', fn () => 1);
+            Route::livewire('/posts/create', 'pages::post.create');
+            Route::livewire('/counter', App\Livewire\Counter::class);
             PHP), LaravelFacts::ROUTE);
 
         self::assertSame([
@@ -113,9 +115,13 @@ final class LaravelPhpExtractorTest extends TestCase
             ['permanentRedirect', 'old', 'GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS'],
             ['fallback', '{fallbackPlaceholder}', 'GET|HEAD'],
             ['options', 'x', 'OPTIONS'],
+            ['livewire', 'posts/create', 'GET|HEAD'],
+            ['livewire', 'counter', 'GET|HEAD'],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->value, implode('|', $f->data['methods'])], $routes));
         self::assertSame(['type' => 'view', 'view' => 'pages.about'], $routes[2]->data['action']);
         self::assertSame(['type' => 'redirect', 'to' => '/there'], $routes[3]->data['action']);
+        self::assertSame(['type' => 'livewire', 'component' => 'pages::post.create'], $routes[7]->data['action']);
+        self::assertSame(['type' => 'livewire', 'component' => 'App\Livewire\Counter'], $routes[8]->data['action']);
     }
 
     public function testReadsResourcesWithTheirOptions(): void
@@ -874,7 +880,7 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data['attribute']], self::ofType($facts, LaravelFacts::MODEL_MEMBER)));
     }
 
-    public function testReadsViewsViewNamespacesAndBladeComponents(): void
+    public function testReadsViewsViewNamespacesBladeAndLivewireComponents(): void
     {
         $facts = self::extract(<<<'PHP'
             <?php
@@ -896,6 +902,8 @@ final class LaravelPhpExtractorTest extends TestCase
                     Blade::components([Alert::class => 'warning']);
                     Blade::componentNamespace('App\View\Admin', 'admin');
                     Blade::anonymousComponentPath(resource_path('views/ui'), 'ui');
+                    Livewire::component('cart', \App\Livewire\ShoppingCart::class);
+                    Livewire::component($name, $class);
                 }
 
                 public function pages(): void
@@ -927,6 +935,7 @@ final class LaravelPhpExtractorTest extends TestCase
             ['namespace', 'admin', 'App\View\Admin'],
             ['anonymous_path', 'ui', 'resources/views/ui'],
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->subject, $f->value], self::ofType($facts, LaravelFacts::BLADE_COMPONENT)));
+        self::assertSame([['alias', 'cart', 'App\Livewire\ShoppingCart']], array_map(static fn(ConfigFact $f): array => [$f->name, $f->subject, $f->value], self::ofType($facts, LaravelFacts::LIVEWIRE_COMPONENT)), 'a computed alias is skipped');
         self::assertSame([
             ['view()', 'home', []],
             ['view()->make', 'posts.index', []],
