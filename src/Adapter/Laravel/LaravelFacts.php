@@ -149,4 +149,13 @@ final class LaravelFacts
      * (`withEvents(discover: false)`).
      */
     public const string EVENT_DISCOVERY = 'laravel_event_discovery';
+
+    /**
+     * What runs on a model's events: subject the model class, name the event (`created`; '' for an
+     * observer, which handles every event it has a method for), value the observer class, the
+     * closure, or with source `dispatches_events` the event class it dispatches ('' with
+     * data.dynamic). Data: source (`observe`, `attribute` for `#[ObservedBy]`, `closure`,
+     * `dispatches_events`), queued.
+     */
+    public const string MODEL_EVENT = 'laravel_model_event';
 }
