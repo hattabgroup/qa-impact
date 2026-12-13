@@ -78,11 +78,11 @@ final class LaravelPhpExtractorTest extends TestCase
         self::assertSame([
             ['type' => 'controller', 'class' => $controller, 'method' => 'index'],
             ['type' => 'invokable', 'class' => 'App\Http\Controllers\ShowDashboard'],
-            ['type' => 'controller', 'class' => $controller, 'method' => 'edit'],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'edit', 'relative' => 'true'],
             ['type' => 'closure', 'symbol' => "closure:routes/web.php@get('d')"],
             ['type' => 'controller', 'class' => $controller, 'method' => 'store'],
-            ['type' => 'controller', 'class' => $controller, 'method' => 'list'],
-            ['type' => 'controller', 'class' => $controller, 'method' => 'old'],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'list', 'relative' => 'true'],
+            ['type' => 'controller', 'class' => $controller, 'method' => 'old', 'relative' => 'true'],
             ['type' => 'unresolved'],
             ['type' => 'unresolved'],
         ], $actions);
@@ -389,6 +389,47 @@ final class LaravelPhpExtractorTest extends TestCase
             ['App\Http\Controllers\LegacyController', '', 'auth', [], ['index', 'show'], 'constructor'],
             ['App\Http\Controllers\LegacyController', '', 'throttle:10,1', ['store'], [], 'constructor'],
         ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value, $f->data['only'], $f->data['except'], $f->data['source']], $facts));
+    }
+
+    public function testReadsAuthorizeAsAbilityModelsOnlyExcept(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Http\Controllers;
+
+            use Illuminate\Routing\Attributes\Controllers\Authorize;
+
+            #[Authorize('view', ['post', 'comment'], ['show'])]
+            #[Authorize('admin', except: ['index'])]
+            class CommentController
+            {
+            }
+            PHP, 'app/Http/Controllers/CommentController.php');
+
+        self::assertSame([
+            ['can:view,post,comment', ['show'], []],
+            ['can:admin', [], ['index']],
+        ], array_map(static fn(ConfigFact $f): array => [$f->value, $f->data['only'], $f->data['except']], $facts));
+    }
+
+    public function testReadsTheLaravel13InsertCallsAndAuthenticatedSessions(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            return Application::configure(basePath: dirname(__DIR__))
+                ->withMiddleware(function (Middleware $middleware): void {
+                    $middleware->insertBefore(\Illuminate\Http\Middleware\HandleCors::class, \App\Http\Middleware\Early::class);
+                    $middleware->insertAfterInGroup('web', \Illuminate\Session\Middleware\StartSession::class, [\App\Http\Middleware\Locale::class]);
+                    $middleware->authenticateSessions();
+                })
+                ->create();
+            PHP, 'bootstrap/app.php');
+
+        self::assertSame([
+            ['', 'append', 'App\Http\Middleware\Early'],
+            ['web', 'append', 'App\Http\Middleware\Locale'],
+            ['web', 'append', 'auth.session'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->subject, $f->name, $f->value], $facts));
     }
 
     public function testReadsNothingFromBladeUnparsableOrUnrelatedFiles(): void

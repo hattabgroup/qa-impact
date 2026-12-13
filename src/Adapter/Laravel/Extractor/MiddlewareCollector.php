@@ -155,6 +155,19 @@ final class MiddlewareCollector extends NodeVisitorAbstract
                 $aliases = $args[0]->value ?? null;
                 $aliases instanceof Expr\Array_ ? $this->aliases($aliases, 'bootstrap') : null;
                 break;
+            case 'insertbefore':
+            case 'insertafter':
+                // Laravel 13: next to another global middleware; the position is not kept.
+                $this->entries('', 'append', \array_slice($args, 1), $line);
+                break;
+            case 'insertbeforeingroup':
+            case 'insertafteringroup':
+                $group = Values::string($args[0]->value ?? null);
+                null === $group ? null : $this->entries($group, 'append', \array_slice($args, 2), $line);
+                break;
+            case 'authenticatesessions':
+                $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', 'web', 'append', 'auth.session', ['index' => 0, 'source' => 'bootstrap'], $line);
+                break;
             case 'statefulapi':
                 $this->facts[] = new ConfigFact(LaravelFacts::MIDDLEWARE, '*', 'api', 'prepend', 'Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful', ['index' => 0, 'source' => 'bootstrap'], $line);
                 break;
@@ -214,16 +227,20 @@ final class MiddlewareCollector extends NodeVisitorAbstract
                 $kind = $attribute->name->getLast();
                 $args = $attribute->args;
                 if ('Middleware' === $kind) {
+                    // Middleware(Closure|string $middleware, ?array $only, ?array $except)
                     $middleware = Values::arg($args, 0, 'middleware');
                     [$entries] = null === $middleware ? [[]] : Values::middleware([$middleware]);
+                    $position = 1;
                 } elseif ('Authorize' === $kind) {
-                    $abilities = Values::strings(array_values(array_filter($args, static fn(Node\Arg $a): bool => null === $a->name || !\in_array($a->name->toString(), ['only', 'except'], true))));
-                    $entries = null === $abilities || [] === $abilities ? [] : ['can:' . implode(',', $abilities)];
+                    // Authorize(UnitEnum|string $ability, array|string|null $models, ?array $only, ?array $except): Authorize::using($ability, ...$models)
+                    $ability = Values::string(Values::arg($args, 0, 'ability')?->value);
+                    $modelsArg = Values::arg($args, 1, 'models');
+                    $models = null === $modelsArg ? [] : Values::strings([$modelsArg]);
+                    $entries = null === $ability || null === $models ? [] : ['can:' . implode(',', [$ability, ...$models])];
+                    $position = 2;
                 } else {
                     continue;
                 }
-                // Only Middleware takes only and except by position.
-                $position = 'Middleware' === $kind ? 1 : -2;
                 $this->controllerFacts($class, $method, $entries, self::methods(Values::arg($args, $position, 'only')), self::methods(Values::arg($args, $position + 1, 'except')), 'attribute', $attribute->getStartLine());
             }
         }

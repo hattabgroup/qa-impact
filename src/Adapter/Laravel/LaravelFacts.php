@@ -26,6 +26,7 @@ final class LaravelFacts
      * (`match()` with computed methods), class (the class the code is in, e.g. a service provider).
      *
      * action: {type: controller, class, method} | {type: invokable, class} | {type: closure, symbol}
+     * (`relative: "true"` on a controller or invokable class written as a string without a leading `\`)
      * | {type: view, view} | {type: redirect, to} | {type: health} | {type: unresolved}
      */
     public const string ROUTE = 'laravel_route';
