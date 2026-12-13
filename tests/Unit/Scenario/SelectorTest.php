@@ -87,7 +87,7 @@ final class SelectorTest extends TestCase
 
     public function testEntryPointSelectorsAreTheAdaptersKinds(): void
     {
-        self::assertSame(['rest', 'route', 'route_group', 'soap', 'graphql', 'livewire', 'http', 'layout', 'command', 'consumer', 'job', 'cron', 'schedule', 'entry_point', 'event', 'symbol', 'module'], Selector::kinds());
+        self::assertSame(['rest', 'route', 'route_group', 'soap', 'graphql', 'livewire', 'http', 'layout', 'command', 'consumer', 'job', 'cron', 'schedule', 'entry_point', 'event', 'symbol', 'view', 'module'], Selector::kinds());
 
         $kinds = new KindRegistry([new AdapterDescriptor('shop', [
             new EntryPointKind('route', 'route', 10, true, SelectorSyntax::MethodPath, '"METHOD /path", e.g. "GET /orders"'),
@@ -95,7 +95,7 @@ final class SelectorTest extends TestCase
             new EntryPointKind('job', 'job', 30, false, SelectorSyntax::Name, 'nightly'),
         ], [], ['web'], 'package', '^[a-z]+$', 'shop')]);
 
-        self::assertSame(['route', 'page', 'job', 'entry_point', 'event', 'symbol', 'module'], Selector::kinds($kinds));
+        self::assertSame(['route', 'page', 'job', 'entry_point', 'event', 'symbol', 'view', 'module'], Selector::kinds($kinds));
         self::assertSame('ep:route:*:/orders/*', Selector::parse('route', '/orders/*', 1, $kinds)->glob);
         self::assertSame('ep:page:web:orders/list', Selector::parse('page', 'web:orders/list', 1, $kinds)->glob);
         self::assertTrue(Selector::parse('job', 'nightly', 1, $kinds)->selectsEntryPoints());
@@ -104,6 +104,32 @@ final class SelectorTest extends TestCase
         foreach ([['route', 'orders', 'route "orders" must be "METHOD /path", e.g. "GET /orders"'], ['rest', '/V1/x', 'unknown selector "rest"; use one of: route, page, job, entry_point']] as [$kind, $value, $message]) {
             try {
                 Selector::parse($kind, $value, 1, $kinds);
+                self::fail('Expected: ' . $message);
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
+    }
+
+    public function testAViewIsANameInTheAdaptersViewPathsOrAPath(): void
+    {
+        $shop = static fn(array $viewPaths): KindRegistry => new KindRegistry([new AdapterDescriptor('shop', [], [], [], 'package', '^[a-z]+$', 'shop', viewPaths: array_values(array_map(strval(...), $viewPaths)))]);
+        $kinds = $shop(['views/{name}.html', 'pages/{name}.*', 'vendor/{namespace}/{name}.html']);
+
+        $view = Selector::parse('view', 'posts.show', 3, $kinds);
+        self::assertSame('views/posts/show.html|pages/posts/show.*', $view->glob);
+        self::assertFalse($view->selectsEntryPoints());
+        self::assertTrue($view->matches('views/posts/show.html'));
+        self::assertTrue($view->matches('Pages/Posts/Show.vue'), 'matching ignores case');
+        self::assertFalse($view->matches('views/posts/show.html.bak'));
+        self::assertTrue(Selector::parse('view', 'posts.*', 1, $kinds)->matches('views/posts/partials/meta.html'));
+        self::assertSame('vendor/blog/post.html', Selector::parse('view', 'blog::post', 1, $kinds)->glob);
+        self::assertSame('views/a/b.html', Selector::parse('view', '/views/a/b.html', 1, $kinds)->glob, 'a path is taken as it is');
+        self::assertSame('views/a/b.html', Selector::parse('view', 'views/a/b.html', 1, $shop([]))->glob);
+
+        foreach ([['posts.show', 'view "posts.show" must be a file path'], ['blog::post', 'view "blog::post" must be a file path'], ['a b', 'must not contain spaces']] as [$value, $message]) {
+            try {
+                Selector::parse('view', $value, 1, $shop([]));
                 self::fail('Expected: ' . $message);
             } catch (\InvalidArgumentException $e) {
                 self::assertStringContainsString($message, $e->getMessage());

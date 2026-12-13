@@ -104,6 +104,7 @@ A report from a 2.4.8 or 2.4.9 project, good or bad, helps: see [reporting an in
 |---|---|---|
 | Entry-point selectors (`rest`, `soap`, `http`, `graphql`, `cron`, `consumer`, `entry_point`) with `*` wildcards | **Resolved** | Matched scenarios carry the entry point's evidence strength and hop count. Only these selectors cover an entry point. |
 | `symbol` and `event` selectors | **Resolved** | They match any symbol whose code can run the change, with the shortest path's strength |
+| `view` selectors | **Resolved** | They match a view file the trace passes through (Laravel: a Blade dot name or Inertia page; any framework: a path), with the shortest path's strength |
 | `module` selectors | Module-level | Evidence `module`. A module a trace only passes through does not match. |
 | Linked tests | **Resolved** for static references from `Test/` and `tests/` classes, and for declared tests | `references_change` with the reference's strength, or `declared`. No guesses from names. |
 | Tests that use only `X::class`, mocks or the object manager | Not linked | Nothing is reported. The index does not record `X::class` as a reference. |

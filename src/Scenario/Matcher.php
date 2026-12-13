@@ -12,8 +12,9 @@ use QaImpact\Impact\ReachedSymbol;
  *   entry point selectors (rest, soap, http, graphql, cron, consumer, entry_point)
  *       match reached entry points; the evidence is the entry point's strength and hop count.
  *       Only these make an entry point "covered".
- *   symbol, event
- *       match a symbol whose code can run the changed code (any symbol a trace passed through);
+ *   symbol, event, view
+ *       match a symbol whose code can run the changed code (any symbol a trace passed through; for
+ *       a view, a file the trace passed through, the changed file included);
  *       the best match per selector is kept.
  *   module
  *       matches a module with a changed file or a reached entry point (not one a trace merely
