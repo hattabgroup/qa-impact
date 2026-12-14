@@ -14,7 +14,7 @@ final readonly class Route implements \JsonSerializable
      * @param list<string>          $methods    e.g. GET, HEAD
      * @param list<RouteMiddleware> $middleware in the order Laravel gathers them, without duplicates
      * @param list<array{path: string, line: int}> $loadedBy the declarations that load the route's file, outermost first
-     * @param list<string>          $flags      what could not be read: uri_dynamic, name_dynamic, middleware_dynamic, methods_dynamic, options_dynamic, controller_middleware_dynamic (the controller's)
+     * @param list<string>          $flags      what could not be read: uri_dynamic, name_dynamic, middleware_dynamic, methods_dynamic, options_dynamic, controller_middleware_dynamic (the controller's); and file_inferred: its file was loaded as a match of a computed path
      */
     public function __construct(
         public array $methods,

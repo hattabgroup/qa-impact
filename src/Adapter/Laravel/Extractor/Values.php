@@ -21,7 +21,10 @@ final class Values
     /** Marks a path anchored at the repository root while it is being built. */
     private const string ROOT = "\0/";
 
-    /** A literal string, or a concatenation of literal strings. */
+    /**
+     * A literal string, a concatenation of literal strings, or an interpolated string whose parts
+     * are all literal (as a `foreach` over a literal array leaves `"{$endpoint}{format?}"`).
+     */
     public static function string(?Node $expr): ?string
     {
         if ($expr instanceof Expr\BinaryOp\Concat) {
@@ -29,6 +32,18 @@ final class Values
             $right = self::string($expr->right);
 
             return null === $left || null === $right ? null : $left . $right;
+        }
+        if ($expr instanceof Scalar\InterpolatedString) {
+            $string = '';
+            foreach ($expr->parts as $part) {
+                $value = $part instanceof Node\InterpolatedStringPart ? $part->value : self::string($part);
+                if (null === $value) {
+                    return null;
+                }
+                $string .= $value;
+            }
+
+            return $string;
         }
 
         return Literal::string($expr);
@@ -66,6 +81,38 @@ final class Values
         }
 
         return [] === $parts ? null : implode('/', $parts);
+    }
+
+    /**
+     * A computed file path as a glob, its computed parts as `*`: `base_path(sprintf('routes/%s.base.php',
+     * $type))` is `routes/*.base.php`, and so are `"routes/{$type}.base.php"` and
+     * `__DIR__ . '/' . $type . '.base.php'` in routes/. Only the file name may be computed. Null when
+     * the path is literal (see path()), outside the repository, has a computed directory, or doesn't
+     * end in a `.php` file name.
+     */
+    public static function pathPattern(?Node $expr, string $file): ?string
+    {
+        $path = self::pathExpr($expr, $file, true);
+        if (null === $path || !str_starts_with($path, self::ROOT) || !str_contains($path, '*')) {
+            return null;
+        }
+        $parts = [];
+        foreach (explode('/', substr($path, \strlen(self::ROOT))) as $part) {
+            if ('..' === $part) {
+                if ([] === $parts || str_contains((string) end($parts), '*')) {
+                    return null;
+                }
+                array_pop($parts);
+            } elseif ('' !== $part && '.' !== $part) {
+                $parts[] = (string) preg_replace('/\*+/', '*', $part);
+            }
+        }
+        $name = array_pop($parts);
+        if (null === $name || !str_ends_with($name, '.php') || str_contains(implode('/', $parts), '*')) {
+            return null;
+        }
+
+        return implode('/', [...$parts, $name]);
     }
 
     /**
@@ -231,7 +278,10 @@ final class Values
         return $expr instanceof Scalar\Int_ ? $expr->value : null;
     }
 
-    private static function pathExpr(?Node $expr, string $file): ?string
+    /**
+     * @param bool $pattern computed parts become `*` (pathPattern())
+     */
+    private static function pathExpr(?Node $expr, string $file, bool $pattern = false): ?string
     {
         if ($expr instanceof Scalar\MagicConst\Dir) {
             $dir = \dirname($file);
@@ -239,8 +289,8 @@ final class Values
             return self::ROOT . ('.' === $dir ? '' : $dir);
         }
         if ($expr instanceof Expr\BinaryOp\Concat) {
-            $left = self::pathExpr($expr->left, $file);
-            $right = self::pathExpr($expr->right, $file);
+            $left = self::pathExpr($expr->left, $file, $pattern);
+            $right = self::pathExpr($expr->right, $file, $pattern);
 
             return null === $left || null === $right || str_starts_with($right, self::ROOT) ? null : $left . $right;
         }
@@ -248,7 +298,7 @@ final class Values
             $args = self::args($expr);
             $function = strtolower($expr->name->getLast());
             if ('dirname' === $function) {
-                $path = self::pathExpr($args[0]->value ?? null, $file);
+                $path = self::pathExpr($args[0]->value ?? null, $file, $pattern);
                 $levels = isset($args[1]) ? self::int($args[1]->value) : 1;
                 if (null === $path || null === $levels || !str_starts_with($path, self::ROOT)) {
                     return null;
@@ -262,13 +312,38 @@ final class Values
             }
             $base = ['base_path' => '', 'app_path' => 'app', 'resource_path' => 'resources', 'database_path' => 'database', 'config_path' => 'config'][$function] ?? null;
             if (null === $base) {
-                return null;
+                return $pattern ? self::patternString($expr) : null;
             }
-            $tail = isset($args[0]) ? self::string($args[0]->value) : '';
+            $tail = isset($args[0]) ? self::pathExpr($args[0]->value, $file, $pattern) : '';
 
-            return null === $tail ? null : self::ROOT . $base . '/' . $tail;
+            return null === $tail || str_starts_with($tail, self::ROOT) ? null : self::ROOT . $base . '/' . $tail;
         }
 
-        return self::string($expr);
+        return self::string($expr) ?? ($pattern && null !== $expr ? self::patternString($expr) : null);
+    }
+
+    /** A computed string as a glob: sprintf() with a literal format, interpolation, or `*` for anything else. */
+    private static function patternString(Node $expr): string
+    {
+        if ($expr instanceof Expr\FuncCall && $expr->name instanceof Name && 'sprintf' === $expr->name->toLowerString()) {
+            $format = self::string(self::args($expr)[0]->value ?? null);
+            if (null !== $format) {
+                // A conversion (%s, %d, %1$s, %'05d, …) is computed; %% is a percent sign.
+                return str_replace("\0", '%', (string) preg_replace('/%(?:\d+\$)?[-+ 0]*(?:\'.)?-?\d*(?:\.\d+)?[bcdeEfFgGhHosuxX]/', '*', str_replace('%%', "\0", $format)));
+            }
+        }
+        if ($expr instanceof Scalar\InterpolatedString) {
+            $string = '';
+            foreach ($expr->parts as $part) {
+                $string .= $part instanceof Node\InterpolatedStringPart ? $part->value : (self::string($part) ?? '*');
+            }
+
+            return $string;
+        }
+        if ($expr instanceof Expr\BinaryOp\Concat) {
+            return (self::string($expr->left) ?? self::patternString($expr->left)) . (self::string($expr->right) ?? self::patternString($expr->right));
+        }
+
+        return '*';
     }
 }
