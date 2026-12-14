@@ -21,7 +21,8 @@ use QaImpact\Php\PhpFileAnalyzer;
  * (`@extends`), the views it includes (`@include`, `@includeIf`, `@includeWhen`, `@includeUnless`,
  * `@includeFirst`, `@each`, `@component`), its component tags (`<x-alert>`, `<x-forms.input>`,
  * `<x-blog::card>`), Livewire components (`@livewire('counter')`, `<livewire:counter />`) and the
- * scripts and styles it loads with `@vite` (L6.3).
+ * scripts and styles it loads with `@vite` (L6.3). Also the routes its forms and scripts send
+ * requests to (`<form action="{{ route('posts.store') }}">`; PageRequests, LaravelFacts::REQUEST).
  *
  * The arguments of a directive are read as PHP; only literal names count. A computed name
  * (`@include($view)`, `<x-dynamic-component>`) is recorded with data.dynamic, and with data.prefix
@@ -94,6 +95,7 @@ final class BladeExtractor implements FileExtractor
         if (null !== $php && 1 === preg_match('#\bnew\s+class\b[^{;]*\bextends\s+[\w\\\\]*\bComponent\b|\buse\s+function\s+[\\\\]?Livewire[\\\\]Volt[\\\\]#i', $php, $m, \PREG_OFFSET_CAPTURE)) {
             $facts[] = new ConfigFact(LaravelFacts::BLADE, '*', 'livewire_sfc', '', '', [], self::line($php, $m[0][1]));
         }
+        $facts = [...$facts, ...PageRequests::facts($code)];
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
         if (null === $php) {
             return new FileFacts(config: $facts);

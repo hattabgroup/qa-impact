@@ -24,7 +24,7 @@ use QaImpact\Tests\Support\TempGitRepo;
 #[RequiresPhpExtension('pdo_sqlite')]
 final class LaravelHintImpactTest extends TestCase
 {
-    private const array DEFAULTS = ['fmt' => "'#'", 'author' => '[]', 'policy' => 'true', 'gate' => 'true', 'boot' => "'Shop'", 'orphan' => "'csv'", 'with' => "['author']", 'casts' => "['title' => 'string']", 'shop' => "'Shop'"];
+    private const array DEFAULTS = ['fmt' => "'#'", 'author' => '[]', 'policy' => 'true', 'gate' => 'true', 'boot' => "'Shop'", 'orphan' => "'csv'", 'with' => "['author']", 'casts' => "['title' => 'string']", 'shop' => "'Shop'", 'feed' => "'Posts'"];
 
     private const array APP = [
         'app/Support/Formatter.php' => <<<'PHP'
@@ -91,6 +91,11 @@ final class LaravelHintImpactTest extends TestCase
                 public function author(): BelongsTo
                 {
                     return $this->belongsTo(User::class)->withDefault({author});
+                }
+
+                public static function feedItems(): array
+                {
+                    return [{feed}];
                 }
             }
 
@@ -203,6 +208,14 @@ final class LaravelHintImpactTest extends TestCase
             return ['name' => {shop}];
 
             PHP,
+        'app/Config/feed.php' => <<<'PHP'
+            <?php
+
+            use App\Models\Post;
+
+            return ['feeds' => ['main' => ['items' => [Post::class, 'feedItems'], 'url' => '/feed']]];
+
+            PHP,
         'routes/web.php' => <<<'PHP'
             <?php
 
@@ -223,6 +236,8 @@ final class LaravelHintImpactTest extends TestCase
         $hints = array_values(array_filter($service->reader()->issues($snapshot), static fn(Issue $i): bool => \in_array($i->code, HintDerivation::CODES, true)));
 
         self::assertSame([
+            "config_callable app\\models\\post::feeditems() config('feed.feeds.main.items') names it: what reads the setting runs it (often a package)",
+            "config_file file:app/Config/feed.php config('feed.…'): test the features that use it, and the services it sets up",
             "config_file file:app/Config/shop.php config('shop.…'): test the features that use it, and the services it sets up",
             'eloquent_accessor app\models\post::getslugattribute() $post->slug',
             'eloquent_accessor app\models\post::title() $post->title',
@@ -253,6 +268,7 @@ final class LaravelHintImpactTest extends TestCase
         self::assertContains('eloquent_property App\Models\Post::$with: every query of Post eager-loads these relations', self::notes(['with' => '[]']));
         self::assertSame(['eloquent_property App\Models\Post::casts(): reading and writing the attributes of Post'], self::notes(['casts' => "['title' => 'array']"]));
         self::assertSame(["config_file app/Config/shop.php: config('shop.…'): test the features that use it, and the services it sets up"], self::notes(['shop' => "'Store'"]), 'the Application overrides configPath()');
+        self::assertSame(["config_callable App\\Models\\Post::feedItems(): config('feed.feeds.main.items') names it: what reads the setting runs it (often a package)"], self::notes(['feed' => "'Threads'"]), 'a package (spatie/laravel-feed) calls it');
     }
 
     public function testATracePassingAnAccessorNotesIt(): void

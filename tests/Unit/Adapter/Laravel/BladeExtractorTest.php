@@ -6,6 +6,7 @@ namespace QaImpact\Tests\Unit\Adapter\Laravel;
 
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Laravel\Extractor\BladeExtractor;
+use QaImpact\Adapter\Laravel\LaravelFacts;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Php\Reference;
 
@@ -157,6 +158,21 @@ final class BladeExtractorTest extends TestCase
 
         self::assertSame(['livewire_sfc'], array_map(static fn(ConfigFact $f): string => $f->subject, $facts));
         self::assertSame([], self::extract("<?php \$x = new class extends Model {}; ?>\n<p>Plain</p>"), 'another anonymous class is not a component');
+    }
+
+    public function testReadsTheRoutesItsFormsSendRequestsTo(): void
+    {
+        $facts = array_values(array_filter(self::extract(<<<'BLADE'
+            <form method="POST" action="{{ route('posts.store') }}">
+                @csrf
+            </form>
+            <form action="{{ route('posts.update', $post) }}" method="post">@method('PUT')</form>
+            <form action="{{ url('/search') }}" method="get"></form>
+            {{-- <form action="{{ route('commented.out') }}"> --}}
+            <a href="{{ route('posts.index') }}">Back</a>
+            BLADE), static fn(ConfigFact $f): bool => LaravelFacts::REQUEST === $f->type));
+
+        self::assertSame([['form', 'posts.store', 1], ['form', 'posts.update', 4]], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->line], $facts), 'a form with a URL, a link and a comment are left out');
     }
 
     /**

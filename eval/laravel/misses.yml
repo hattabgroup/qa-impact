@@ -9,11 +9,6 @@
 #   corrected_id  labelling errors only: the id the label should have had, scored as found if reported
 
 misses:
-- pr: koel-3031
-  id: ep:route:POST:/api/me
-  class: unsupported
-  note: 'The route''s definition did not change. It shares the rate limiter''s counters (throttle:10,1 without a key prefix) with routes that moved to their own bucket, so it is throttled less often. The tool does not link routes through shared runtime state.'
-
 - pr: koel-3009
   id: ep:route:GET:/download/songs
   class: labelling
@@ -110,13 +105,6 @@ misses:
 - pr: laravelio-1345
   id: ep:route:GET:/forum/feed
   class: unsupported
-  note: 'A package registers the route (Route::feeds() of spatie/laravel-feed) from config/feed.php, which names Thread::getFeedItems() as a callable. Neither the route nor the reference from the configuration is read, and the report says nothing.'
+  explained_by: 'unresolved config_callable Thread::getFeedItems()'
+  note: 'A package registers the route (Route::feeds() of spatie/laravel-feed) from config/feed.php, which names Thread::getFeedItems() as a callable. The route is not read; the report notes that the configuration names the method.'
 
-- pr: pingcrm-162
-  id: ep:route:POST:/users
-  class: unsupported
-  note: 'The changed Users/Create.vue submits to it (form.post(route(''users.store''))). The tool lists the routes that render a page, not the requests a page sends.'
-- pr: pingcrm-162
-  id: ep:route:PUT:/users/{user}
-  class: unsupported
-  note: 'The changed Users/Edit.vue submits to it (form.post(route(''users.update'', id)) with _method put).'

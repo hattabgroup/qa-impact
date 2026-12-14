@@ -26,6 +26,8 @@ use QaImpact\Php\SymbolId;
  *   or serialisation of the model;
  * - `config_file`: a file in the app's configuration directory when it is not config/ (an
  *   `Application::configPath()` override, `useConfigPath()`), which `config('mail.…')` reads;
+ * - `config_callable`: a method a configuration file names as a callable (`[Thread::class,
+ *   'getFeedItems']` in config/feed.php), which what reads the setting runs, a package often;
  * - `service_provider`: a provider's `register()` and `boot()`, which run on every request and command;
  * - `unrouted_controller_method`: a public method of a controller that no route the analysis read
  *   targets and no code calls: dead, or reached through a route it could not read.
@@ -34,7 +36,7 @@ use QaImpact\Php\SymbolId;
  */
 final class HintDerivation
 {
-    public const array CODES = ['policy_ability', 'gate_ability', 'eloquent_accessor', 'eloquent_relation', 'eloquent_property', 'config_file', 'service_provider', 'unrouted_controller_method'];
+    public const array CODES = ['policy_ability', 'gate_ability', 'eloquent_accessor', 'eloquent_relation', 'eloquent_property', 'config_file', 'config_callable', 'service_provider', 'unrouted_controller_method'];
 
     /** The properties of a model Eloquent reads, and when: "every query of Post". */
     private const array PROPERTIES = [
@@ -72,6 +74,7 @@ final class HintDerivation
             ...self::members($view, $chain),
             ...self::properties($view, $models),
             ...self::configFiles($view),
+            ...self::configCallables($view),
             ...self::providers($view, $chain),
             ...self::controllers($view, $chain, $routes),
         ]);
@@ -231,6 +234,36 @@ final class HintDerivation
                     $issues[] = new Issue('config_file', $symbol['key'], \sprintf("config('%s.…'): test the features that use it, and the services it sets up", str_replace('/', '.', $name)), $symbol['path'], 1);
                 }
             }
+        }
+
+        return $issues;
+    }
+
+    /**
+     * The methods the files of the configuration directories (config/, and LaravelFacts::CONFIG_PATH's)
+     * name as callables.
+     *
+     * @return list<Issue>
+     */
+    private static function configCallables(SnapshotView $view): array
+    {
+        $directories = ['config' => true];
+        foreach ($view->configFacts([LaravelFacts::CONFIG_PATH]) as ['path' => $path, 'fact' => $fact]) {
+            if (self::counts($path) && '' !== trim($fact->value, '/')) {
+                $directories[trim($fact->value, '/')] = true;
+            }
+        }
+        $issues = [];
+        foreach ($view->configFacts([LaravelFacts::CONFIG_CALLABLE]) as ['path' => $path, 'fact' => $fact]) {
+            $directory = \dirname($path);
+            while (!isset($directories[$directory]) && '.' !== $directory) {
+                $directory = \dirname($directory);
+            }
+            if ('.' === $directory) {
+                continue;
+            }
+            $setting = str_replace('/', '.', substr($path, \strlen($directory) + 1, -4)) . ('' === $fact->value ? '' : '.' . $fact->value);
+            $issues[] = new Issue('config_callable', SymbolId::method($fact->subject, $fact->name)->key, \sprintf("config('%s') names it: what reads the setting runs it (often a package)", $setting), $path, $fact->line);
         }
 
         return $issues;
