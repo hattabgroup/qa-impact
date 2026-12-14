@@ -35,7 +35,7 @@ v0.1 ships one framework adapter, Magento 2. v0.2 adds **Laravel**, and makes th
 | L8 | Example, fixtures and repro | [l08-example-fixtures.md](l08-example-fixtures.md) | Done |
 | L9 | GitHub Actions | [l09-github-actions.md](l09-github-actions.md) | Done |
 | L10 | Validation on public apps | [l10-validation.md](l10-validation.md) | Done |
-| L11 | Docs and release | [l11-docs-release.md](l11-docs-release.md) | In progress (0.2.0-beta.1 released; 0.2.0 prepared, waiting for the soak and an outside project) |
+| L11 | Docs and release | [l11-docs-release.md](l11-docs-release.md) | Done (0.2.0 released 2026-12-14) |
 
 Decisions D15–D23 are in [Open decisions](../open-decisions.md). The ADRs are [0002 Adapter API v1](../../adr/0002-adapter-api-v1.md), [0003 Adapter selection](../../adr/0003-adapter-selection.md), [0004 Named closures](../../adr/0004-named-closures.md) and [0005 Result schema 1.2](../../adr/0005-result-schema-1-2.md).
 
@@ -44,4 +44,4 @@ Decisions D15–D23 are in [Open decisions](../open-decisions.md). The ADRs are 
 | Release | When |
 |---|---|
 | `0.2.0-beta.1` | L1–L6, L8 and L9 are done. |
-| `0.2.0` | The L10 gates pass, one outside Laravel project runs the action, and two weeks pass with no blocking issue. Adapter API v1 is then declared stable. |
+| `0.2.0` | The L10 gates pass, one outside Laravel project runs the action, and two weeks pass with no blocking issue. Adapter API v1 is then declared stable. Released on 2026-12-14 with the L10 gates met; the soak and the outside project were waived ([L11.5](l11-docs-release.md)). |
