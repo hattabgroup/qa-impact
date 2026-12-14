@@ -6,30 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Laravel support, and a GitHub Action. QA Impact now finds the framework of the project it analyses (`adapters: auto`, the new default) and turns a change in a Laravel application into the routes, commands, jobs, schedules, Livewire components and Filament pages to test, with the same evidence as for Magento. A GitHub Action runs it on pull requests, pushes and deployments.
+## [0.2.0-beta.1] - 2026-12-14
 
-Magento projects get the same reports as with 0.1.4, byte for byte: the JSON result still says schema 1.1, and the index is not rebuilt. A Laravel report uses result schema 1.2, which accepts entry point kinds a consumer may not know yet. The adapter contract, for anyone adding a framework, is documented in [docs/adapter-api.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/adapter-api.md) and becomes stable with 0.2.0.
+A pre-release of 0.2: Laravel support, and a GitHub Action. QA Impact now finds the framework of the project it analyses (`adapters: auto`, the new default) and turns a change in a Laravel application into the routes, commands, jobs, schedules, Livewire components and Filament pages to test, with the same evidence as for Magento. A GitHub Action runs it on pull requests, pushes and deployments.
+
+Magento projects get the same reports as with 0.1.4, byte for byte apart from the tool's version: the JSON result still says schema 1.1, and the index is not rebuilt. A Laravel report uses result schema 1.2, which accepts entry point kinds a consumer may not know yet. The adapter contract, for anyone adding a framework, is documented in [docs/adapter-api.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0-beta.1/docs/adapter-api.md) and becomes stable with 0.2.0.
+
+To try it, use `ghcr.io/hattabgroup/qa-impact:0.2.0-beta.1`, or in GitHub Actions `uses: hattabgroup/qa-impact@v0.2.0-beta.1` with `image: ghcr.io/hattabgroup/qa-impact:0.2.0-beta.1`. A pre-release publishes neither the `:0.2` image nor the `v0.2` action tag; both come with 0.2.0. With Composer, `composer create-project --no-dev hattabgroup/qa-impact:0.2.0-beta.1 /opt/qa-impact`. Options and selectors added in 0.2 may still change before 0.2.0; the 0.1 ones don't.
 
 ### Added
 
-- The Laravel adapter: Laravel 11, 12 and 13 supported and validated on public apps, 10 and older best effort. See [docs/laravel.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/laravel.md) and the [support matrix](https://github.com/hattabgroup/qa-impact/blob/main/docs/support-matrix.md#laravel-adapter-v02). Everything is read statically: the tool never boots the application.
+- The Laravel adapter: Laravel 11, 12 and 13 supported and validated on public apps, 10 and older best effort. See [docs/laravel.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0-beta.1/docs/laravel.md) and the [support matrix](https://github.com/hattabgroup/qa-impact/blob/v0.2.0-beta.1/docs/support-matrix.md#laravel-adapter-v02). Everything is read statically: the tool never boots the application.
   - Entry points: routes (`ep:route:`, with their middleware, and `ep:route_group:` for a middleware group), artisan commands, the schedule, queued jobs and listeners, Livewire components, and the pages, resources and widgets of Filament panels (detected level).
   - Routes are read from `bootstrap/app.php` (Laravel 11+) or the `RouteServiceProvider`, with groups, prefixes, resources, controllers and middleware. A form request's hooks and a bound model's route key are part of the route.
   - The trace follows container bindings and facades, `app()` and `resolve()`, job dispatches, events and their listeners, model observers and closures, mailables and notifications, local scopes, and the methods Laravel calls on the app's objects (an API resource's `toArray()`, a rule's `validate()`, a `Responsable`, an exception's `render()`, a queued job's `failed()`, a model's custom casts).
   - Views: Blade templates (layouts, includes, components and `view()` calls), Livewire components, and Inertia pages with the scripts and styles they import. A changed template reaches the routes that render it.
   - Notes for what Laravel runs by convention, under **May also reach**: policies and gates, accessors, relations, model properties Eloquent reads (`$with`, `casts()` …), service providers, controller methods no route reaches, and callables in configuration files.
   - What can't be read is reported: a computed route URI or middleware, routes that packages register, a view that doesn't exist, a computed view name, and files the trace can't follow (configuration, migrations, translations: the partial reason `untraced_file`).
-  - Scenario selectors `route`, `route_group`, `command`, `schedule`, `job`, `livewire`, `filament` and `view`. See [docs/scenarios.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/scenarios.md).
+  - Scenario selectors `route`, `route_group`, `command`, `schedule`, `job`, `livewire`, `filament` and `view`. See [docs/scenarios.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0-beta.1/docs/scenarios.md).
   - Commands: `laravel:routes` lists every route read and, with `--compare=routes.json` (the output of `php artisan route:list --json`), the routes missed; `laravel:bindings` lists the container bindings and facades, or what one type is bound to and the entry points that use it; `laravel:filament` lists each panel and what it serves.
   - `examples/laravel-shop`, a small Laravel 12 shop with its expected report, and `repro:init --framework=laravel` for a Laravel reproducer.
 - `adapters: auto`: the framework is detected on the commit analysed (Laravel when `composer.json` requires `laravel/framework`, Magento from `app/etc/config.php`, `bin/magento` or a `registration.php`). If both match, both run and the report warns. If neither does, Magento runs as before, with a warning. `config:dump` shows what was picked, for example `auto → laravel (detected)`.
 - `qa-impact entry-points` lists the entry points of the adapters in use, grouped by kind, for Laravel and Magento alike. `magento:entry-points` is unchanged.
-- A GitHub Action, `uses: hattabgroup/qa-impact@v0.2`, in three modes: `pr` (the pull request), `push` and `deployed` (exactly what reached an environment since the last deployment, split by pull request). It writes the short report to the job summary, uploads the report directory as an artifact, and with `comment: true` keeps one pull request comment up to date. The index is kept in the Actions cache and saved from the default branch. A partial report is a warning, not a failure. See [docs/ci-github.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/ci-github.md) and the example workflows in `ci/github/examples/`.
+- A GitHub Action, `uses: hattabgroup/qa-impact@v0.2`, in three modes: `pr` (the pull request), `push` and `deployed` (exactly what reached an environment since the last deployment, split by pull request). It writes the short report to the job summary, uploads the report directory as an artifact, and with `comment: true` keeps one pull request comment up to date. The index is kept in the Actions cache and saved from the default branch. A partial report is a warning, not a failure. See [docs/ci-github.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0-beta.1/docs/ci-github.md) and the example workflows in `ci/github/examples/`.
 - `report:render --format=summary` (the scenarios to run and the entry points without a scenario, no evidence) and `--format=comment` (the summary with a hidden marker and result hash, to update one comment in place).
 - Deployment reports read GitHub's merges: a merge commit `Merge pull request #21 from …` and a squash merge `Title (#22)` belong to pull request `#21` or `#22`, shown as `#21` in the report. GitLab's `!42` is unchanged.
 - Result schema 1.2: entry point kinds and ids follow a pattern instead of a fixed list, the file kind `view`, the partial reason `untraced_file`, and `input.warnings` for the "several frameworks" warning. A result is written as 1.2 only when it uses one of these, so Magento results stay 1.1. Consumers that read `kind` should accept values they don't know.
 - New unresolved reasons, shown as notes: `dynamic_view_name` and `container_resolution`.
-- [docs/adapter-api.md](https://github.com/hattabgroup/qa-impact/blob/main/docs/adapter-api.md) documents the contract for a new framework adapter, with the contract test suite every adapter must pass.
+- [docs/adapter-api.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0-beta.1/docs/adapter-api.md) documents the contract for a new framework adapter, with the contract test suite every adapter must pass.
 
 ### Changed
 
@@ -141,7 +145,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0-beta.1...HEAD
+[0.2.0-beta.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.4...v0.2.0-beta.1
 [0.1.4]: https://github.com/hattabgroup/qa-impact/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hattabgroup/qa-impact/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/hattabgroup/qa-impact/compare/v0.1.1...v0.1.2
