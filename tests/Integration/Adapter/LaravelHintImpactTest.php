@@ -24,7 +24,7 @@ use QaImpact\Tests\Support\TempGitRepo;
 #[RequiresPhpExtension('pdo_sqlite')]
 final class LaravelHintImpactTest extends TestCase
 {
-    private const array DEFAULTS = ['fmt' => "'#'", 'author' => '[]', 'policy' => 'true', 'gate' => 'true', 'boot' => "'Shop'", 'orphan' => "'csv'"];
+    private const array DEFAULTS = ['fmt' => "'#'", 'author' => '[]', 'policy' => 'true', 'gate' => 'true', 'boot' => "'Shop'", 'orphan' => "'csv'", 'with' => "['author']", 'casts' => "['title' => 'string']", 'shop' => "'Shop'"];
 
     private const array APP = [
         'app/Support/Formatter.php' => <<<'PHP'
@@ -69,6 +69,15 @@ final class LaravelHintImpactTest extends TestCase
 
             class Post extends Model
             {
+                protected $with = {with};
+
+                protected $perPage = 20;
+
+                protected function casts(): array
+                {
+                    return {casts};
+                }
+
                 public function getSlugAttribute(): string
                 {
                     return Formatter::slug($this->title);
@@ -174,6 +183,26 @@ final class LaravelHintImpactTest extends TestCase
             }
 
             PHP,
+        'app/Application.php' => <<<'PHP'
+            <?php
+
+            namespace App;
+
+            class Application extends \Illuminate\Foundation\Application
+            {
+                public function configPath($path = '')
+                {
+                    return $this->basePath . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Config' . ($path ? DIRECTORY_SEPARATOR . $path : $path);
+                }
+            }
+
+            PHP,
+        'app/Config/shop.php' => <<<'PHP'
+            <?php
+
+            return ['name' => {shop}];
+
+            PHP,
         'routes/web.php' => <<<'PHP'
             <?php
 
@@ -194,8 +223,12 @@ final class LaravelHintImpactTest extends TestCase
         $hints = array_values(array_filter($service->reader()->issues($snapshot), static fn(Issue $i): bool => \in_array($i->code, HintDerivation::CODES, true)));
 
         self::assertSame([
+            "config_file file:app/Config/shop.php config('shop.…'): test the features that use it, and the services it sets up",
             'eloquent_accessor app\models\post::getslugattribute() $post->slug',
             'eloquent_accessor app\models\post::title() $post->title',
+            'eloquent_property app\models\post::$perPage Post::paginate()',
+            'eloquent_property app\models\post::$with every query of Post eager-loads these relations',
+            'eloquent_property app\models\post::casts() reading and writing the attributes of Post',
             "eloquent_relation app\\models\\post::author() \$post->author, with('author')",
             "eloquent_relation app\\models\\user::posts() \$user->posts, with('posts')",
             "gate_ability app\\auth\\admin::check() can('admin')",
@@ -212,6 +245,14 @@ final class LaravelHintImpactTest extends TestCase
         self::assertSame(["eloquent_relation App\\Models\\Post::author(): \$post->author, with('author')"], self::notes(['author' => "['name' => 'Guest']"]));
         self::assertSame(['service_provider App\Providers\AppServiceProvider::boot(): boot() runs on every request and command'], self::notes(['boot' => "'Store'"]));
         self::assertSame(['unrouted_controller_method App\Http\Controllers\PostController::export(): no route reaches it'], self::notes(['orphan' => "'xlsx'"]));
+    }
+
+    public function testAChangeEloquentOrTheConfigurationReadsIsNoted(): void
+    {
+        // A property is traced from its class, whose methods are noted too.
+        self::assertContains('eloquent_property App\Models\Post::$with: every query of Post eager-loads these relations', self::notes(['with' => '[]']));
+        self::assertSame(['eloquent_property App\Models\Post::casts(): reading and writing the attributes of Post'], self::notes(['casts' => "['title' => 'array']"]));
+        self::assertSame(["config_file app/Config/shop.php: config('shop.…'): test the features that use it, and the services it sets up"], self::notes(['shop' => "'Store'"]), 'the Application overrides configPath()');
     }
 
     public function testATracePassingAnAccessorNotesIt(): void

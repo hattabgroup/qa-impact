@@ -30,6 +30,8 @@ final readonly class Seed implements \JsonSerializable
         /** body_changed, removed, preference_added … */
         public string $change,
         public SourceLocation $location,
+        /** The changed symbol when the trace starts elsewhere: a property, traced from its class */
+        public ?SymbolId $changed = null,
     ) {}
 
     /**

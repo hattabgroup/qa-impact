@@ -71,7 +71,7 @@ final class LaravelAdapterTest extends TestCase
         self::assertSame('ep:route:GET:/users/{user}', Selector::parse('route', 'GET /users/{user}', 1, $registry)->glob);
         self::assertSame('ep:route_group:web', Selector::parse('route_group', 'web', 1, $registry)->glob);
         self::assertSame('module', Selector::parse('module', 'acme/billing', 1, $registry)->kind);
-        self::assertSame('+closures+container', $descriptor->phpFeatures->suffix());
+        self::assertSame('+closures+container+scopes', $descriptor->phpFeatures->suffix());
         self::assertCount(2, KindRegistry::of(AdapterRegistry::create(AdapterRegistry::NAMES))->descriptors, 'no clash with Magento');
     }
 
@@ -85,7 +85,7 @@ final class LaravelAdapterTest extends TestCase
 
         self::assertSame([], $reader->parseErrors($snapshot), 'a Blade template is not parsed as PHP');
         self::assertSame([], $reader->symbolsAt($snapshot, 'storage/logs/laravel.log'));
-        self::assertContains('php@3+closures+container', array_map(static fn($e): string => $e->id(), $service->settings()->extractors));
+        self::assertContains('php@3+closures+container+scopes', array_map(static fn($e): string => $e->id(), $service->settings()->extractors));
         $facts = $reader->configFacts($snapshot, [ComposerFacts::PACKAGE, ComposerFacts::REQUIRE, ComposerFacts::AUTOLOAD]);
         self::assertSame(
             ['composer.json composer_autoload App\\ app/', 'composer.json composer_autoload Database\\Factories\\ database/factories/', 'composer.json composer_autoload Tests\\ tests/', 'composer.json composer_require laravel/framework ^12.0', 'composer.json composer_require php ^8.2', 'composer.json composer_require phpunit/phpunit ^11.5', 'composer.lock composer_package laravel/framework v12.3.0', 'composer.lock composer_package phpunit/phpunit 11.5.2'],

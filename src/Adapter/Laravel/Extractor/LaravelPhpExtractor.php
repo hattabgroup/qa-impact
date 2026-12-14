@@ -17,14 +17,15 @@ use QaImpact\Php\Ast\ScopeTracker;
  * class-typed parameters of controller methods (ParameterCollector), Artisan commands
  * (CommandCollector), scheduled tasks (ScheduleCollector), container bindings
  * (BindingCollector), facades (FacadeCollector), dispatched jobs (DispatchCollector), events
- * (EventCollector), model events (ModelEventCollector), policies and gates (AuthCollector), and
- * model accessors and relations (ModelMemberCollector), and views (ViewCollector). Facts
- * are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
+ * (EventCollector), model events (ModelEventCollector), policies and gates (AuthCollector),
+ * model accessors and relations (ModelMemberCollector), views (ViewCollector), Filament panels
+ * (FilamentCollector) and a configuration directory other than config/ (ConfigPathCollector).
+ * Facts are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
  */
 final class LaravelPhpExtractor implements FileExtractor
 {
     /** Files that mention none of these declare nothing this extractor reads, and are not parsed again. */
-    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::', 'event', 'listen', 'handle', 'broadcast', 'observe', 'dispatchesEvents', 'Gate', 'polic', 'Attribute', 'view', 'markdown', '->text', 'Content', 'Blade::', 'Livewire::', 'inertia', 'Panel', 'getRelations', 'getWidgets', ...ModelEventCollector::EVENTS, ...ModelMemberCollector::RELATIONS];
+    private const array MARKERS = ['route', 'middleware', 'authorize', 'controller', 'command', 'signature', 'schedule', 'bind', 'singleton', 'scoped', '->give', 'getFacadeAccessor', 'dispatch', 'Queue::', 'event', 'listen', 'handle', 'broadcast', 'observe', 'dispatchesEvents', 'Gate', 'polic', 'Attribute', 'view', 'markdown', '->text', 'Content', 'Blade::', 'Livewire::', 'inertia', 'Panel', 'getRelations', 'getWidgets', 'configPath', ...ModelEventCollector::EVENTS, ...ModelMemberCollector::RELATIONS];
 
     public function id(): string
     {
@@ -60,9 +61,10 @@ final class LaravelPhpExtractor implements FileExtractor
         $members = new ModelMemberCollector($scope);
         $views = new ViewCollector($path, $scope);
         $filament = new FilamentCollector($path, $scope);
-        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades, $dispatches, $events, $models, $auth, $members, $views, $filament))->traverse($ast->stmts);
+        $configPath = new ConfigPathCollector($path);
+        (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades, $dispatches, $events, $models, $auth, $members, $views, $filament, $configPath))->traverse($ast->stmts);
 
-        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts, ...$events->facts, ...$models->facts, ...$auth->facts, ...$members->facts, ...$views->facts, ...$filament->facts];
+        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts, ...$events->facts, ...$models->facts, ...$auth->facts, ...$members->facts, ...$views->facts, ...$filament->facts, ...$configPath->facts];
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
 
         return new FileFacts(config: $facts);

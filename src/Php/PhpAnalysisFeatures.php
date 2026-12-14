@@ -20,6 +20,12 @@ final readonly class PhpAnalysisFeatures
          * (`container_resolution`)
          */
         public bool $containerResolution = false,
+        /**
+         * Eloquent's `->scopes(['active', 'ofType' => […]])` and `->scopes('active')` call each named
+         * scope as `->active()` would: a call per name, on the receiver's type; and `Post::query()` is
+         * a query on Post, so a scope called on it is Post's
+         */
+        public bool $eloquentScopes = false,
     ) {}
 
     /** What any of the adapters in use turns on. */
@@ -28,12 +34,13 @@ final readonly class PhpAnalysisFeatures
         return new self(
             namedClosures: [] !== array_filter($features, static fn(self $f): bool => $f->namedClosures),
             containerResolution: [] !== array_filter($features, static fn(self $f): bool => $f->containerResolution),
+            eloquentScopes: [] !== array_filter($features, static fn(self $f): bool => $f->eloquentScopes),
         );
     }
 
-    /** Appended to the PHP extractor id, e.g. "+closures+container"; empty when every feature is off. */
+    /** Appended to the PHP extractor id, e.g. "+closures+container+scopes"; empty when every feature is off. */
     public function suffix(): string
     {
-        return ($this->namedClosures ? '+closures' : '') . ($this->containerResolution ? '+container' : '');
+        return ($this->namedClosures ? '+closures' : '') . ($this->containerResolution ? '+container' : '') . ($this->eloquentScopes ? '+scopes' : '');
     }
 }

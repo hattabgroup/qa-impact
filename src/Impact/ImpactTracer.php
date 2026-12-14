@@ -77,6 +77,10 @@ final class ImpactTracer
         /** @var array<string, array{EntryPoint, string}> $reached ep id → [entry point, state] */
         $reached = [];
         $notes = [];
+        // A property is traced from its class, but what is noted about it (Laravel's $with) is noted.
+        foreach (null === $seed->changed ? [] : $graph->notesFor($seed->changed) as $note) {
+            $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
+        }
         $truncations = [];
         $followed = [];
         /** @var array<string, array{member: string, calls: array{total: int, sites: list<\QaImpact\Index\IndexedUnresolved>}, methods: array<string, true>}> $possible */

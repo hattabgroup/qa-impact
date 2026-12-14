@@ -26,7 +26,8 @@ use QaImpact\Php\SymbolKind;
  * PHP symbols: removed and signature-changed code is traced in the **base** snapshot (who called
  * it before), added, body-changed and class-level changes in the **head** snapshot; a signature
  * change on both sides. Formatting-only and moved symbols are listed but not traced. A changed
- * class or property affects every method of its class.
+ * class or property affects every method of its class. A file's top-level code is traced only when
+ * an adapter notes something about the file (a hint, e.g. Laravel's `config_file`).
  *
  * Configuration: the derived edge kinds the adapters compare as configuration (Magento: preferences,
  * plugins, virtual types, observers) are compared per area between the two snapshots; each
@@ -56,9 +57,11 @@ final class SeedBuilder
     }
 
     /**
+     * @param (\Closure(string, SymbolId): bool)|null $noted whether the side's graph notes something about a node
+     *
      * @return list<Seed>
      */
-    public function fromSymbols(ChangedSymbols $changed): array
+    public function fromSymbols(ChangedSymbols $changed, ?\Closure $noted = null): array
     {
         $seeds = [];
         foreach ($changed->changes as $change) {
@@ -66,6 +69,7 @@ final class SeedBuilder
                 SymbolChangeKind::Removed => ['base'],
                 SymbolChangeKind::SignatureChanged => ['base', 'head'],
                 SymbolChangeKind::Added, SymbolChangeKind::BodyChanged, SymbolChangeKind::ClassLevel => ['head'],
+                SymbolChangeKind::FileLevel => null === $noted ? [] : ['head'],
                 default => [],
             };
             foreach ($sides as $side) {
@@ -74,8 +78,12 @@ final class SeedBuilder
                     continue;
                 }
                 $node = self::node($change);
+                // Top-level code is traced only when an adapter notes something about its file (Laravel's configuration).
+                if (SymbolChangeKind::FileLevel === $change->change && (null === $noted || !$noted($side, $node))) {
+                    continue;
+                }
                 $id = 'sym:' . $change->symbol->display . '@' . $side;
-                $seeds[$id] = new Seed($id, Seed::SYMBOL, $node, $side, '*', $change->change->value, $location);
+                $seeds[$id] = new Seed($id, Seed::SYMBOL, $node, $side, '*', $change->change->value, $location, $node->key === $change->symbol->key ? null : $change->symbol);
             }
         }
         ksort($seeds, \SORT_STRING);
