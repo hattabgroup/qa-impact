@@ -1,6 +1,6 @@
 # The QA Impact tool as a container image, for CI jobs and for running it without a local PHP.
-#   docker build -f docker/Dockerfile -t qa-impact:0.1 .
-#   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" qa-impact:0.1 qa-impact --version
+#   docker build -f docker/Dockerfile -t qa-impact:0.2 .
+#   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" qa-impact:0.2 qa-impact --version
 # No ENTRYPOINT: GitLab's Docker executor runs job scripts in the image's shell.
 ARG PHP_VERSION=8.3
 

@@ -37,4 +37,4 @@ smoke: image
 
 # The tool as a container image for CI jobs (docker/Dockerfile, see docs/ci.md).
 release-image:
-	docker build -f docker/Dockerfile -t qa-impact:0.1 .
+	docker build -f docker/Dockerfile -t qa-impact:0.2 .

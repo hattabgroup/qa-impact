@@ -149,8 +149,6 @@ A failed run writes the reason to the job summary.
 
 ## Versions
 
-Until 0.2.0 is released, `@v0.2` and the `:0.2` image don't exist yet: use the pre-release, `@v0.2.0-beta.1` with `image: ghcr.io/hattabgroup/qa-impact:0.2.0-beta.1`.
-
 `@v0.2` follows the latest 0.2.x release: each release moves the tag. Its default image, `:0.2`, moves with it. To pin one release, use `@v0.2.0` together with `image: ghcr.io/hattabgroup/qa-impact:0.2.0`.
 
 ## Reproducing a report locally
