@@ -14,6 +14,10 @@ declare(strict_types=1);
 // or the extraction missed it, and the report's partial reasons. Once misses.yml classifies a miss
 // (bug, unsupported or labelling, and what in the report explains it), the score counts the silent
 // misses and the recall without labelling errors; a miss it does not list is "unclassified".
+//
+// The exit code is 1 when a gate fails: recall below 0.80, a silent miss, or an unclassified miss
+// (it may be silent until someone classifies it). A change to the tool that loses an entry point
+// therefore fails the score until the miss is classified.
 
 use Symfony\Component\Yaml\Yaml;
 
@@ -153,6 +157,7 @@ $score = [
     'recall_without_labelling_errors' => $valid > 0 ? round(($total['found'] + $total['corrected']) / $valid, 3) : null,
     'silent_misses' => $total['silent'],
     'unclassified_misses' => $total['unclassified'],
+    'passes' => $total['expected'] > 0 && $total['found'] / $total['expected'] >= 0.8 && $total['silent'] === 0 && $total['unclassified'] === 0,
     'pull_requests' => $rows,
 ];
 file_put_contents($out . '/score.json', json_encode($score, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
@@ -164,6 +169,7 @@ foreach ($rows as $row) {
 printf("\nRecall: %d/%d = %s\n", $total['found'], $total['expected'], $score['recall'] ?? '-');
 printf("Without labelling errors (%d): %d/%d = %s\n", $total['labelling'], $total['found'] + $total['corrected'], $valid, $score['recall_without_labelling_errors'] ?? '-');
 printf("Silent misses: %d; unclassified: %d\n", $total['silent'], $total['unclassified']);
+printf("Gates (recall >= 0.80, no silent or unclassified miss): %s\n", $score['passes'] ? 'pass' : 'FAIL');
 foreach ($rows as $row) {
     foreach ($row['misses'] as $miss) {
         $known = isset($miss['known_at_head'])
@@ -178,3 +184,4 @@ foreach ($rows as $row) {
         printf("PARTIAL %s %s\n", $row['pr'], is_array($reason) ? $reason['code'] . ' ' . ($reason['path'] ?? '') : $reason);
     }
 }
+exit($score['passes'] ? 0 : 1);

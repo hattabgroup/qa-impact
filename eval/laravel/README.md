@@ -1,9 +1,10 @@
 # Laravel validation corpus
 
-Three parts of stage L10 use this folder:
+Four parts of stage L10 use this folder:
 - **Route recall (L10.1):** each app's `php artisan route:list --json`, compared with what QA Impact reads. This is the rest of this page.
 - **Labelled pull requests (L10.2):** [prs.yml](prs.yml) lists 16 merged pull requests of these apps, with the entry points a tester should check for each. They were labelled before QA Impact ran on them, following [LABELLING.md](LABELLING.md), which also explains how a second labeller can contribute. How to score them is near the end of this page.
-- **Timing and determinism (L10.3):** [timing.php](timing.php) times cold and warm runs of the same pull requests and checks that both give the same report. See the last section.
+- **Timing and determinism (L10.3):** [timing.php](timing.php) times cold and warm runs of the same pull requests and checks that both give the same report.
+- **Negative check (L10.4):** [negative.php](negative.php) shows that the score fails when the tool loses the view edges. See the last two sections.
 
 Five public MIT-licensed Laravel apps, pinned in `corpus.yml`, used to check the Laravel adapter's route extraction against `php artisan route:list --json`. Only manifests and route lists live here, never the apps' code. `baselines/<name>.routes.json` is the raw `route:list --json` output, pretty-printed (2 spaces) and sorted by `uri`, then `method`. Dev dependencies are installed and `APP_ENV=local`, so dev-only package routes (debugbar, ignition, boost, log-viewer) are included.
 
@@ -46,6 +47,8 @@ docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/app -v <clones>:/eval
 
 The output is a table per pull request and the recall, then each miss with its label. Each miss also says whether its id is an entry point QA Impact knows at the head (the trace missed it) or not (the extraction missed it, or the id is wrong). [misses.yml](misses.yml) classifies each miss: bug, unsupported construct or labelling error, and what in the report explains it. With it, the score also gives the recall without labelling errors and counts the **silent misses**: misses that are not labelling errors and that no partial reason, unresolved entry or possible caller in the report explains. A miss misses.yml does not list is counted as unclassified. After a change to the tool, rerun the score and classify any new miss.
 
+The exit code is 1 when a gate fails: recall below 0.80, a silent miss, or an unclassified miss. An unclassified miss counts because it may be silent until someone classifies it.
+
 ## Timing and determinism
 
 [timing.php](timing.php) runs each pull request in prs.yml twice and checks the 0.2.0 gates for run time and determinism:
@@ -61,3 +64,15 @@ docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/app -v <clones>:/eval
 ```
 
 `--out` must be new or empty. It gets each run's reports (`<app>-<number>/cold` and `/warm`) and `timing.json`. The caches are deleted after each pull request, unless you pass `--keep-caches`. The output is a table of the times, the median and slowest cold and warm runs against the gates (10 and 2 minutes), the number of identical pairs and the peak memory of the largest run. The exit code is 1 if a gate fails.
+
+## Negative check
+
+[negative.php](negative.php) checks that the score catches a regression. It copies the tool into `<out>/broken-tool`, and in the copy the trace stops following the view edges (`view`, `view_layout`, `view_include`, `view_component`, `view_class`). It then scores the pull requests that change a Blade template with the normal tool and with the copy:
+
+```sh
+docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/app -v <clones>:/eval -v <new out dir>:/out -w /app qa-impact-dev:8.3 \
+  sh -c "git config --global --add safe.directory '*' && php eval/laravel/negative.php --apps=/eval --out=/out"
+```
+
+It prints both scores and, for each pull request, the entry points found by each build. It exits 0 when the check holds: the normal build's score passes, the broken build's fails, and every Blade pull request finds fewer entry points without the view edges. If the line in `ImpactGraph` that lists the edge kinds the trace skips changes, the script stops and says so.
+
