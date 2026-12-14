@@ -9,10 +9,8 @@ use QaImpact\Php\PhpAnalysisFeatures;
 /**
  * What an adapter adds to the analysis, for the parts of the core that must not name a framework:
  * entry point kinds (labels, order, scenario selectors), the edge kinds it derives and their roles,
- * its areas, and what it calls a component (ADR 0002).
- *
- * File rules, PHP-layer features and partial reasons join this description when the core reads
- * them from it (v0.2 stages L1.4–L1.8).
+ * its areas, what it calls a component, its hints, the PHP-layer features it needs and how views
+ * are named (ADR 0002, docs/adapter-api.md). File rules are in AdapterFiles.
  */
 final readonly class AdapterDescriptor
 {

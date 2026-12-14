@@ -11,7 +11,7 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 
-For anything larger than a small fix, open an issue or a discussion first, so we can agree on the approach before you write the code. A change to the JSON result, a new framework adapter, or a new runtime dependency always needs that discussion.
+For anything larger than a small fix, open an issue or a discussion first, so we can agree on the approach before you write the code. A change to the JSON result, a new framework adapter, or a new runtime dependency always needs that discussion. [docs/adapter-api.md](docs/adapter-api.md) is the contract an adapter implements.
 
 ## Never share proprietary code
 

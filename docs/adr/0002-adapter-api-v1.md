@@ -1,6 +1,6 @@
 # ADR 0002: Adapter API v1
 
-**Status:** Accepted (2026-12-12, v0.2 stage L0). Implemented in [L1](../stages/v0.2/l01-adapter-api.md); declared stable with 0.2.0.
+**Status:** Accepted (2026-12-12, v0.2 stage L0). Implemented in [L1](../stages/v0.2/l01-adapter-api.md); declared stable with 0.2.0. The contract as built is documented in [docs/adapter-api.md](../adapter-api.md). The file rules listed below under the descriptor (excludes, extensions, non-PHP files, partial reasons) ended up in `AdapterFiles`, returned by `files()`.
 
 ## Context
 
