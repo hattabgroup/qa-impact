@@ -6,9 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-28
+## [0.2.0] - 2026-12-14
 
-Laravel support, and a GitHub Action. It includes everything in [0.2.0-beta.1](https://github.com/hattabgroup/qa-impact/releases/tag/v0.2.0-beta.1), listed below, and has run on an outside Laravel project since then. Magento projects get the same reports as with 0.1.4, apart from the tool's version, and keep their index.
+Laravel support, and a GitHub Action. It includes everything in [0.2.0-beta.1](https://github.com/hattabgroup/qa-impact/releases/tag/v0.2.0-beta.1), listed below. Magento projects get the same reports as with 0.1.4, apart from the tool's version, and keep their index.
 
 From this release on, the command-line options, the exit codes, the JSON result (schema 1.2), the scenario selectors, the GitHub Action's inputs and outputs, and the adapter contract change only in a new minor version (0.3.0), and such changes are listed here. Use `ghcr.io/hattabgroup/qa-impact:0.2.0`, or `:0.2`, which follows the 0.2 releases. In GitHub Actions, use `uses: hattabgroup/qa-impact@v0.2`. See [docs/laravel.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0/docs/laravel.md) and [docs/ci-github.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0/docs/ci-github.md).
 
