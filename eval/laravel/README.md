@@ -1,5 +1,9 @@
 # Laravel validation corpus
 
+Two parts of stage L10 use this folder:
+- **Route recall (L10.1):** each app's `php artisan route:list --json`, compared with what QA Impact reads. This is the rest of this page.
+- **Labelled pull requests (L10.2):** [prs.yml](prs.yml) lists 16 merged pull requests of these apps, with the entry points a tester should check for each. They were labelled before QA Impact ran on them, following [LABELLING.md](LABELLING.md), which also explains how a second labeller can contribute.
+
 Five public MIT-licensed Laravel apps, pinned in `corpus.yml`, used to check the Laravel adapter's route extraction against `php artisan route:list --json`. Only manifests and route lists live here, never the apps' code. `baselines/<name>.routes.json` is the raw `route:list --json` output, pretty-printed (2 spaces) and sorted by `uri`, then `method`. Dev dependencies are installed and `APP_ENV=local`, so dev-only package routes (debugbar, ignition, boost, log-viewer) are included.
 
 How they were captured (in Docker only, per app, `<php>` = the PHP image listed in the app's notes):
