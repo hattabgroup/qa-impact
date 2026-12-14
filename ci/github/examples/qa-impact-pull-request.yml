@@ -1,0 +1,26 @@
+# QA Impact on every pull request: the report in the job summary, as the artifact qa-impact, and as
+# one comment on the pull request, updated in place when a later push changes the result.
+# Copy to .github/workflows/ in your repository. See docs/ci-github.md.
+name: QA Impact
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write    # the comment; without it, leave out comment: true
+
+concurrency:
+  group: qa-impact-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  qa-impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0    # optional: without it, the action fetches the history it needs
+      - uses: hattabgroup/qa-impact@v0.2
+        with:
+          comment: true

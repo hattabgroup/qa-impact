@@ -1,0 +1,34 @@
+# QA Impact after each successful deployment: one checklist for exactly what reached the environment
+# since the last deployment, split by pull request. The last deployed commit is kept in the Actions cache.
+# Copy to .github/workflows/ in your repository, with the name of your deployment workflow below.
+# See docs/ci-github.md.
+name: QA Impact (deployed)
+
+on:
+  workflow_run:
+    workflows: [Deploy]    # your deployment workflow's name
+    types: [completed]
+
+permissions:
+  contents: read
+
+# One at a time, in order: each run starts from the commit the previous one recorded.
+concurrency:
+  group: qa-impact-deployed-staging
+  cancel-in-progress: false
+
+jobs:
+  qa-impact:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - uses: hattabgroup/qa-impact@v0.2
+        with:
+          mode: deployed
+          environment: staging
+          head: ${{ github.event.workflow_run.head_sha }}
+          artifact-name: qa-impact-staging

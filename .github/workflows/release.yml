@@ -3,8 +3,11 @@
 #   2. the CI checks run on the tagged commit;
 #   3. the Docker image is pushed to ghcr.io/hattabgroup/qa-impact:<version> (and :<major>.<minor>,
 #      :latest for a stable release);
-#   4. a GitHub release is created with the CHANGELOG.md section as its notes.
-# A tag with a suffix (v0.2.0-beta.1) is published as a pre-release, without :<major>.<minor> or :latest.
+#   4. a GitHub release is created with the CHANGELOG.md section as its notes;
+#   5. the tag v<major>.<minor> moves to the release, so `uses: hattabgroup/qa-impact@v0.2` (action.yml,
+#      whose default image is :<major>.<minor>) gets the latest patch release.
+# A tag with a suffix (v0.2.0-beta.1) is published as a pre-release, without :<major>.<minor>, :latest
+# or the move of v<major>.<minor>.
 # Packagist reads tags from GitHub by itself.
 name: Release
 
@@ -123,3 +126,21 @@ jobs:
           flags=()
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease --latest=false); fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "QA Impact $VERSION" --notes-file notes.md "${flags[@]}"
+
+  action-tag:
+    name: Move the action's v<major>.<minor> tag
+    needs: [verify, github-release]
+    if: needs.verify.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Point v<major>.<minor> at this release
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          minor="v$(echo "$VERSION" | cut -d. -f1-2)"
+          git tag -f "$minor" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$minor"
+          echo "$minor now points at $GITHUB_REF_NAME ($GITHUB_SHA)."

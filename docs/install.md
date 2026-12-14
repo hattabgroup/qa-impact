@@ -25,7 +25,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" ghcr.io/hattabgr
 - `-v "$PWD:$PWD" -w "$PWD"` mounts the project at the same path inside the container, so the paths in the report are the real ones.
 - The index cache goes to `$HOME/.cache/qa-impact`, which is `/tmp` in the container and so is lost with it. To keep it between runs, mount a folder there: `-v "$HOME/.cache/qa-impact:/tmp/.cache/qa-impact"`. A warm cache turns minutes into seconds on a large project.
 
-For GitLab CI, see [ci.md](ci.md).
+For GitLab CI, see [ci.md](ci.md); for GitHub Actions, [ci-github.md](ci-github.md).
 
 ## Composer
 
