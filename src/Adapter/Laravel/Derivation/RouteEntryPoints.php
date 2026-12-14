@@ -187,6 +187,8 @@ final class RouteEntryPoints
             $via = self::via($route);
             $location = new SourceLocation($this->view->commit, $route->path, $route->line);
             foreach ($targets as [$target, $strength]) {
+                // A route from a file a computed path matches may not be registered: inferred.
+                $strength = $route->has('file_inferred') ? Strength::Inferred : $strength;
                 // A route registered twice for the same entry point (GET /x and GET|POST /x) keeps the first.
                 if (!isset($seen[$id . "\0" . $target->key])) {
                     $seen[$id . "\0" . $target->key] = true;

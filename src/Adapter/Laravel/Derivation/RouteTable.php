@@ -15,6 +15,7 @@ final readonly class RouteTable
      * @param list<array{path: string, line: int}>             $dynamicLoaders loaders whose file can't be read statically
      * @param list<array{path: string, line: int, file: string}> $missing loaders of a file the snapshot doesn't have
      * @param list<string>                                     $loaded   the files whose routes were read (the boot files among them)
+     * @param list<array{path: string, line: int, pattern: string, files: list<string>}> $inferredLoaders loaders whose computed path was read as a glob, and the files it matched
      */
     public function __construct(
         public array $routes,
@@ -23,5 +24,6 @@ final readonly class RouteTable
         public array $dynamicLoaders = [],
         public array $missing = [],
         public array $loaded = [],
+        public array $inferredLoaders = [],
     ) {}
 }

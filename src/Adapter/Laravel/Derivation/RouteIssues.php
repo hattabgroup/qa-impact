@@ -72,6 +72,9 @@ final class RouteIssues
         foreach ($table->dynamicLoaders as ['path' => $path, 'line' => $line]) {
             $issues['loader ' . $path . ':' . $line] = new Issue('route_file_not_loaded', $path . ':' . $line, \sprintf('The file of routes loaded at %s:%d has a computed path; its routes are not read.', $path, $line), $path, $line);
         }
+        foreach ($table->inferredLoaders as ['path' => $path, 'line' => $line, 'pattern' => $pattern, 'files' => $files]) {
+            $issues['inferred ' . $path . ':' . $line] = new Issue('route_file_inferred', $path . ':' . $line, \sprintf('The file of routes loaded at %s:%d has a computed path, read as %s: the routes of %s are read, with inferred entry points.', $path, $line, $pattern, implode(', ', $files)), $path, $line);
+        }
         foreach ($table->missing as ['path' => $path, 'line' => $line, 'file' => $file]) {
             $issues['missing ' . $path . ':' . $line] = new Issue('route_file_not_loaded', $file, \sprintf('%s:%d loads %s, which is not in the index (excluded, generated, or not committed); its routes are not read.', $path, $line, $file), $path, $line);
         }

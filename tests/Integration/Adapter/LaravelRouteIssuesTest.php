@@ -8,9 +8,11 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\LaravelAdapter;
+use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\Derived\Issue;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
+use QaImpact\Model\Strength;
 use QaImpact\Tests\Support\LaravelSkeleton;
 use QaImpact\Tests\Support\TempDirectory;
 
@@ -39,8 +41,10 @@ final class LaravelRouteIssuesTest extends TestCase
                 Route::group([], base_path('routes/gone.php'));
                 Route::get('/exports/{id}', [\App\Http\Controllers\ExportController::class, 'show']);
                 Route::get('/exports/{id}/zip', [\App\Http\Controllers\ExportController::class, 'zip']);
+                Route::group([], base_path(sprintf('routes/%s.extra.php', $type)));
 
                 PHP)
+            ->write('routes/admin.extra.php', "<?php\n\nRoute::get('/admin', fn () => 1);\n")
             ->write('app/Http/Controllers/ExportController.php', <<<'PHP'
                 <?php
                 namespace App\Http\Controllers;
@@ -82,6 +86,7 @@ final class LaravelRouteIssuesTest extends TestCase
             'package_routes_not_read acme/blog @composer.lock:4',
             'route_action_unresolved App\Http\Controllers\MissingController @routes/web.php:10',
             'route_action_unresolved routes/web.php:9 @routes/web.php:9',
+            'route_file_inferred routes/web.php:16 @routes/web.php:16',
             'route_file_not_loaded routes/gone.php @routes/web.php:13',
             'route_file_not_loaded routes/orphan.php @routes/orphan.php:3',
             'route_file_not_loaded routes/web.php:12 @routes/web.php:12',
@@ -98,6 +103,10 @@ final class LaravelRouteIssuesTest extends TestCase
         }
         self::assertSame('Route::auth() at routes/web.php:11 is not a router method (a macro, or a package\'s); the routes it registers are not read.', $byCode['route_macro Route::auth()']);
         self::assertStringContainsString('Acme\Blog\BlogServiceProvider', $byCode['package_routes_not_read acme/blog']);
+        self::assertSame('The file of routes loaded at routes/web.php:16 has a computed path, read as routes/*.extra.php: the routes of routes/admin.extra.php are read, with inferred entry points.', $byCode['route_file_inferred routes/web.php:16']);
+
+        $admin = array_values(array_filter($service->reader()->entryPoints($service->snapshotFor($service->resolve('HEAD')), 'route'), static fn(EntryPoint $e): bool => 'ep:route:GET:/admin' === $e->id));
+        self::assertSame([Strength::Inferred], array_map(static fn(EntryPoint $e): Strength => $e->strength, $admin), 'its file may not be the one loaded');
     }
 
     public function testACleanApplicationHasNoIssues(): void

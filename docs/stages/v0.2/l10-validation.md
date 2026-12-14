@@ -1,6 +1,6 @@
 # Stage L10: Validation on public apps
 
-**Status:** In progress (L10.1 done for 4 of the 5 apps; koel is not cloned yet)  
+**Status:** In progress (L10.1 done: project route recall 1.000 on all five apps)  
 [← L9](l09-github-actions.md) · [Plan overview](README.md) · [L11 →](l11-docs-release.md)
 
 **Objective.** Measure the Laravel adapter on real public apps before 0.2.0, with the same protocol as the v0.1 validation ([Stage 9](../stage-09-validation.md)).
@@ -11,7 +11,7 @@
 
 | ID | Task |
 |---|---|
-| L10.1 | **Done for 4 of 5 apps.** Route recall: `laravel:routes --compare` against each app's baseline. The comparison now also reports **project recall**, the measure for the gate. It leaves out the routes packages register (not read: `package_routes_not_read`, or `route_macro` for a package's macro in the app's route files). It counts a route as found when its action is a page a Filament panel serves, because Filament registers those routes and the tool has an entry point for the page instead (`ep:filament:<panel>:<class>`, L7.2). Such a miss is listed with its panel ("a page of the admin Filament panel"); the JSON has `project_recall`, `project_routes`, `filament_entry_points` and, per miss, `filament_panel`. Results are below. Tests: `LaravelCommandsTest`. |
+| L10.1 | **Done.** Route recall: `laravel:routes --compare` against each app's baseline. For koel, the route reader now loads files a computed path matches (`routes/*.base.php`), reads routes registered in a `foreach` over a literal array, and ignores `web`, `api`, `pages` and `health` when `withRouting()` has `using`, as Laravel does (see the results). The comparison now also reports **project recall**, the measure for the gate. It leaves out the routes packages register (not read: `package_routes_not_read`, or `route_macro` for a package's macro in the app's route files). It counts a route as found when its action is a page a Filament panel serves, because Filament registers those routes and the tool has an entry point for the page instead (`ep:filament:<panel>:<class>`, L7.2). Such a miss is listed with its panel ("a page of the admin Filament panel"); the JSON has `project_recall`, `project_routes`, `filament_entry_points` and, per miss, `filament_panel`. Results are below. Tests: `LaravelCommandsTest`, `RouteDerivationTest` (a glob loader and a named file, `using` without `then`, loops, path patterns), `LaravelRouteIssuesTest` (`route_file_inferred`, inferred entry points). |
 | L10.2 | About 15 public pull requests across the categories (routes, middleware, container, events, jobs, views, Livewire, Inertia), labelled before the tool runs. A second labeller is recruited through GitHub Discussions. |
 | L10.3 | Cold and warm runs, timed; two runs compared for determinism. |
 | L10.4 | Negative check: with the `view_*` edges disabled, the Blade pull requests must fail. |
@@ -42,13 +42,28 @@
 | laravel.io | 115 | 38 | 77 | 73 | 4 | 0 | 1.000 | 0.635 |
 | pingcrm | 32 | 4 | 28 | 28 | 0 | 0 | 1.000 | 0.875 |
 | filament-demo | 82 | 27 | 55 | 4 | 51 | 0 | 1.000 | 0.049 |
-| koel | 275 | | | | | | not run | |
+| koel | 275 | 18 | 257 | 257 | 0 | 0 | 1.000 | 0.935 |
 
 No route was read that the baselines lack, and no route had an unreadable URI. Every route left out as a package's is explained:
-- **By a `package_routes_not_read` issue for its package:** debugbar, Ignition, Sanctum, Livewire, Flux, Filament's own pages and controllers (login, logout, the default dashboard, tenancy redirects, import and export downloads), Spatie login link, Resend, and laravel/boost.
+- **By a `package_routes_not_read` issue for its package:** debugbar, Ignition, Sanctum, Livewire, Flux, Filament's own pages and controllers (login, logout, the default dashboard, tenancy redirects, import and export downloads), Spatie login link, Resend, laravel/boost, and log-viewer.
 - **By `route_macro`:** laravel.io's `Route::feeds()` (spatie/laravel-feed) in routes/web.php registers `articles/feed` and `forum/feed`.
-- **By the framework itself:** laravel.io's `storage/{path}` (GET and PUT). Laravel 12+ registers them for a local disk with `serve` on; laravel.io has no config/filesystems.php, so the framework's default local disk applies. The closures are in vendor/laravel/framework, and no code in the repository reaches them.
+- **By the framework itself.** No code in the repository reaches these routes; their code is in vendor/laravel/framework.
+  - laravel.io's `storage/{path}` (GET and PUT). Laravel 12+ registers them for a local disk with `serve` on. laravel.io has no config/filesystems.php, so the framework's default local disk applies.
+  - koel's `broadcasting/auth`. `withRouting(channels: …)` enables broadcasting, which registers it.
 
-Middleware differences on the matched routes: BookStack's 52, from the 10 controllers whose middleware is computed (`Permission::X->middleware()`); each has a `route_middleware_dynamic` issue. The other apps have none.
+Middleware differences on the matched routes:
+- BookStack has 52, from the 10 controllers whose middleware is computed (`Permission::X->middleware()`); each has a `route_middleware_dynamic` issue.
+- koel has 9 (below).
+- The other apps have none.
+
+**koel.** The first run found 0 of its 257 routes. The fix added two things to the route reader and corrected one bug:
+- **Route files loaded through a helper.** `withRouting(using: …)` calls `RouteServiceProvider::loadVersionAwareRoutes('web')` and `('api')`, and that static method loads `base_path(sprintf('routes/%s.base.php', $type))`, a computed path. A computed path that has a literal shape is now read as a glob over the file name, here `routes/*.base.php` (`Values::pathPattern()`, recorded as `path_pattern`). Every file of the snapshot that matches is loaded, except a file another loader names. Those routes are flagged `file_inferred`, their entry points are inferred, and the issue `route_file_inferred` says which files the glob matched. This recovers 206 routes. The helper's second computed path (`routes/<type>.<api version>.php`, from a request header) is a plain variable, so it keeps its `route_file_not_loaded` issue; it names files koel doesn't have, so it loses nothing.
+- **Routes registered in a loop.** routes/subsonic.php registers its 51 `rest/…` routes in `foreach ($endpoints as $endpoint => $controller)` over a literal array, with the URI `"{$endpoint}{format?}"`. A route call in a `foreach` over a literal array, or over a variable last assigned one, is now read once per entry, with the loop's key and value put in its arguments. Interpolated strings whose parts are all literal are read as strings. A loop around a group isn't unrolled, and a call gives at most 1000 copies.
+- **The reader read too much of `withRouting(using: …)`.** It also read `web`, `api`, `pages` and `health` when `using` was given. Laravel 11.x–13.x ignores them when `using` is given without `then`, so koel has no `up` route; the reader now matches that.
+
+koel's differences are explained:
+- 9 `rest/…` routes lack only their feature middleware (`radio.enabled`, `podcasts.enabled`), which comes from `Arr::wrap($featureMiddleware[$endpoint] ?? [])`. The route has a `route_middleware_dynamic` issue.
+- The `/` route's action is a closure held in a variable (`route_action_unresolved`).
+- The 18 routes left out: log-viewer, boost and Sanctum have `package_routes_not_read` issues. `broadcasting/auth` is the framework's `BroadcastController`, registered because `withRouting(channels: …)` enables broadcasting.
 
 filament-demo's 51 pages: 44 resource pages, the 3 dashboards of the admin panel, its own `Login` page (on both panels), and the tenant panel's `Settings` and `RegisterTeam`. laravel.io's 4 are the list pages of its 4 resources.

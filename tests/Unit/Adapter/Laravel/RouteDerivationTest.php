@@ -378,6 +378,105 @@ final class RouteDerivationTest extends TestCase
         self::assertSame('unresolved', $routes[2]->action->type);
     }
 
+    public function testComputedRouteFilesAndLoopsOverLiteralArrays(): void
+    {
+        $table = self::derive([
+            'bootstrap/app.php' => <<<'PHP'
+                <?php
+                use App\Providers\RouteServiceProvider;
+                use Illuminate\Foundation\Application;
+                use Illuminate\Support\Facades\Route;
+
+                return Application::configure(basePath: dirname(__DIR__))
+                    ->withRouting(
+                        using: function (): void {
+                            RouteServiceProvider::loadRoutes('web');
+                            Route::middleware('api')->group(base_path('routes/rest.php'));
+                        },
+                        web: __DIR__.'/../routes/web.php',
+                        health: '/up',
+                    )
+                    ->create();
+                PHP,
+            'app/Providers/RouteServiceProvider.php' => <<<'PHP'
+                <?php
+                namespace App\Providers;
+
+                use Illuminate\Support\Facades\Route;
+
+                class RouteServiceProvider extends \Illuminate\Foundation\Support\Providers\RouteServiceProvider
+                {
+                    public static function loadRoutes(string $type): void
+                    {
+                        Route::group([], base_path(sprintf('routes/%s.base.php', $type)));
+                        Route::prefix('admin')->group(base_path('routes/admin.base.php'));
+                        Route::group([], $versioned);
+                        Route::group([], base_path("routes/{$type}.missing.php"));
+                    }
+                }
+                PHP,
+            'routes/web.php' => "<?php\nRoute::get('/ignored', fn () => 1);\n",
+            'routes/web.base.php' => "<?php\nRoute::middleware('web')->get('/home', fn () => 1);\n",
+            'routes/api.base.php' => "<?php\nRoute::get('/api/me', fn () => 1);\n",
+            'routes/admin.base.php' => "<?php\nRoute::get('/users', fn () => 1);\n",
+            'routes/rest.php' => <<<'PHP'
+                <?php
+                use App\Http\Controllers\AlbumController;
+                use App\Http\Controllers\PingController;
+
+                $endpoints = ['ping' => PingController::class, 'getAlbum' => AlbumController::class];
+
+                Route::prefix('rest')->group(static function () use ($endpoints): void {
+                    foreach ($endpoints as $endpoint => $controller) {
+                        Route::match(['get', 'post'], "{$endpoint}{format?}", $controller)->name("rest.{$endpoint}");
+                    }
+                });
+                foreach (['a', 'b'] as $letter) {
+                    Route::get('letters/' . $letter, [PingController::class, $letter]);
+                }
+                foreach ($computed as $uri) {
+                    Route::get($uri, fn () => 1);
+                }
+                PHP,
+        ]);
+
+        self::assertSame([
+            'GET|HEAD admin/users  Closure',
+            'GET|HEAD api/me  Closure',
+            'GET|POST|HEAD rest/ping{format?} rest.ping App\Http\Controllers\PingController',
+            'GET|POST|HEAD rest/getAlbum{format?} rest.getAlbum App\Http\Controllers\AlbumController',
+            'GET|HEAD letters/a  App\Http\Controllers\PingController@a',
+            'GET|HEAD letters/b  App\Http\Controllers\PingController@b',
+            'GET|HEAD   Closure',
+            'GET|HEAD home  Closure',
+        ], self::lines($table), 'using without then: web and health are ignored; a named file is not one of the glob\'s');
+        self::assertSame([[], ['file_inferred'], ['file_inferred']], array_map(static fn(Route $r): array => $r->flags, [$table->routes[0], $table->routes[1], $table->routes[7]]));
+        self::assertSame([['path' => 'app/Providers/RouteServiceProvider.php', 'line' => 10, 'pattern' => 'routes/*.base.php', 'files' => ['routes/api.base.php', 'routes/web.base.php']]], $table->inferredLoaders);
+        self::assertSame([['path' => 'app/Providers/RouteServiceProvider.php', 'line' => 12], ['path' => 'app/Providers/RouteServiceProvider.php', 'line' => 13]], $table->dynamicLoaders, 'a variable, and a glob no file matches');
+        self::assertSame(['uri_dynamic'], $table->routes[6]->flags, 'a loop over a computed array');
+        self::assertSame(['web'], array_values(array_unique(array_map(static fn(RouteMiddleware $m): ?string => $m->group, $table->routes[7]->middleware))), 'the file\'s own middleware');
+    }
+
+    public function testPathPatterns(): void
+    {
+        $pattern = static function (string $code, string $file = 'app/Providers/X.php'): ?string {
+            $expr = (new \PhpParser\ParserFactory())->createForHostVersion()->parse('<?php ' . $code . ';')[0] ?? null;
+
+            return \QaImpact\Adapter\Laravel\Extractor\Values::pathPattern($expr instanceof \PhpParser\Node\Stmt\Expression ? $expr->expr : null, $file);
+        };
+
+        self::assertSame('routes/*.base.php', $pattern("base_path(sprintf('routes/%s.base.php', \$type))"));
+        self::assertSame('routes/*-*.php', $pattern("base_path(sprintf('routes/%1\$s-%02d.php', \$a, \$b))"));
+        self::assertSame('routes/*.php', $pattern('base_path("routes/{$type}.php")'));
+        self::assertSame('routes/v*.php', $pattern("__DIR__ . '/v' . \$version . '.php'", 'routes/web.php'));
+        self::assertNull($pattern("base_path('routes/' . \$dir . '/../api/' . \$name . '.php')"), '.. out of a computed part');
+        self::assertNull($pattern("base_path('routes/web.php')"), 'literal');
+        self::assertNull($pattern('base_path($file)'), 'no file name');
+        self::assertNull($pattern("base_path(\$dir . '/web.php')"), 'a computed directory');
+        self::assertNull($pattern("base_path('routes/' . \$dir . '/web.php')"), 'a computed directory');
+        self::assertNull($pattern('$file'), 'not anchored in the repository');
+    }
+
     public function testInflector(): void
     {
         $cases = ['photos' => 'photo', 'categories' => 'category', 'addresses' => 'address', 'statuses' => 'status', 'people' => 'person',

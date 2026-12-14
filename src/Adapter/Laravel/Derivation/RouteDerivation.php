@@ -20,6 +20,11 @@ use QaImpact\Index\SnapshotView;
  * prefix, middleware, domain and namespace, and the files it loads in turn (`require`,
  * `group(<file>)`) with both. A route registered twice for the same methods, domain and URI keeps
  * the last one, as Laravel's RouteCollection does.
+ *
+ * A loader whose path is computed but has a literal shape (`base_path(sprintf('routes/%s.base.php',
+ * $type))`, recorded as the glob `routes/*.base.php`) loads every file of the snapshot that matches,
+ * except the files another loader names (v0.2 stage L10.1). Their routes are flagged
+ * `file_inferred`, and their entry points are inferred.
  */
 final class RouteDerivation
 {
@@ -31,6 +36,12 @@ final class RouteDerivation
     private const array NOT_HTTP = ['commands', 'channels', 'pages'];
 
     private const array FLAGS = ['uri_dynamic', 'name_dynamic', 'middleware_dynamic', 'methods_dynamic', 'action_dynamic'];
+
+    /** @var array<string, true> the files loaders name with a literal path: a glob doesn't load them */
+    private array $named = [];
+
+    /** @var list<array{path: string, line: int, pattern: string, files: list<string>}> */
+    private array $inferredLoaders = [];
 
     /** @var array<string, list<ConfigFact>> route, resource and route file facts by path */
     private array $byPath = [];
@@ -82,6 +93,9 @@ final class RouteDerivation
                 $derivation->controllerMiddleware[strtolower($fact->subject)][] = $fact;
             } elseif (\in_array($fact->type, [LaravelFacts::ROUTE, LaravelFacts::RESOURCE, LaravelFacts::ROUTE_FILE], true)) {
                 $derivation->byPath[$path][] = $fact;
+                if (LaravelFacts::ROUTE_FILE === $fact->type && !$fact->bool('path_dynamic')) {
+                    $derivation->named[$fact->subject] = true;
+                }
                 if ('bootstrap/app.php' === $path || '' !== $fact->string('class')) {
                     $boot[$path] = true;
                 }
@@ -103,7 +117,7 @@ final class RouteDerivation
         $loaded = array_map('strval', array_keys($derivation->loaded));
         sort($loaded);
 
-        return new RouteTable($routes, $derivation->middleware, $unloaded, $derivation->dynamicLoaders, $derivation->missing, $loaded);
+        return new RouteTable($routes, $derivation->middleware, $unloaded, $derivation->dynamicLoaders, $derivation->missing, $loaded, $derivation->inferredLoaders);
     }
 
     /**
@@ -131,7 +145,21 @@ final class RouteDerivation
         }
         $at = ['path' => $path, 'line' => $fact->line];
         if ($fact->bool('path_dynamic')) {
-            $this->dynamicLoaders[] = $at;
+            $pattern = $fact->string('path_pattern');
+            $files = '' === $pattern ? [] : array_values(array_filter(
+                array_map('strval', array_keys($this->paths)),
+                fn(string $file): bool => fnmatch($pattern, $file, \FNM_PATHNAME) && !isset($this->named[$file]) && $file !== $path && !\in_array($file, array_column($chain, 'path'), true),
+            ));
+            sort($files);
+            if ([] === $files) {
+                $this->dynamicLoaders[] = $at;
+
+                return;
+            }
+            $this->inferredLoaders[] = [...$at, 'pattern' => $pattern, 'files' => $files];
+            foreach ($files as $file) {
+                $this->load($file, $context->merge([...$fact->data, 'file_inferred' => true]), [...$chain, $at]);
+            }
         } elseif (!isset($this->paths[$fact->subject])) {
             $this->missing[] = [...$at, 'file' => $fact->subject];
         } elseif ($fact->subject !== $path && !\in_array($fact->subject, array_column($chain, 'path'), true)) {

@@ -26,6 +26,8 @@ final readonly class LoaderContext
         public bool $uriDynamic = false,
         public bool $nameDynamic = false,
         public bool $middlewareDynamic = false,
+        /** Loaded as one of the files a computed path matches */
+        public bool $fileInferred = false,
     ) {}
 
     /**
@@ -53,6 +55,7 @@ final readonly class LoaderContext
             $this->uriDynamic || true === ($data['uri_dynamic'] ?? false),
             $this->nameDynamic || true === ($data['name_dynamic'] ?? false),
             $this->middlewareDynamic || true === ($data['middleware_dynamic'] ?? false),
+            $this->fileInferred || true === ($data['file_inferred'] ?? false),
         );
     }
 
@@ -61,7 +64,7 @@ final readonly class LoaderContext
      */
     public function flags(): array
     {
-        return array_keys(array_filter(['uri_dynamic' => $this->uriDynamic, 'name_dynamic' => $this->nameDynamic, 'middleware_dynamic' => $this->middlewareDynamic]));
+        return array_keys(array_filter(['uri_dynamic' => $this->uriDynamic, 'name_dynamic' => $this->nameDynamic, 'middleware_dynamic' => $this->middlewareDynamic, 'file_inferred' => $this->fileInferred]));
     }
 
     /**

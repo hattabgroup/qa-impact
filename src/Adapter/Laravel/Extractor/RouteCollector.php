@@ -6,6 +6,10 @@ namespace QaImpact\Adapter\Laravel\Extractor;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
+use PhpParser\NodeVisitor\CloningVisitor;
 use PhpParser\NodeVisitorAbstract;
 use QaImpact\Adapter\Laravel\LaravelFacts;
 use QaImpact\Index\Extraction\ConfigFact;
@@ -16,6 +20,11 @@ use QaImpact\Php\Ast\ScopeTracker;
  * Routes, resources and the files of routes a PHP file declares through the `Route` facade (or
  * `$router` in a route file), with the attributes of the groups around them; `withRouting()` of
  * bootstrap/app.php; `loadRoutesFrom()` of a provider; `require` in a route file. See LaravelFacts.
+ *
+ * A route in a `foreach` over a literal array (`$endpoints = ['ping' => PingController::class, …]`
+ * earlier in the file, or the array itself) is read once per entry, with the loop's key and value
+ * put in its arguments (v0.2 stage L10.1). A file loaded from a computed path records the path as a
+ * glob (`path_pattern`, Values::pathPattern()).
  *
  * Runs after a ScopeTracker in the same traversal.
  *
@@ -77,6 +86,15 @@ final class RouteCollector extends NodeVisitorAbstract
     /** @var array<int, true> calls already read as part of a chain (object id) */
     private array $consumed = [];
 
+    /** At most this many routes come from one route call in loops; beyond it, the call is read once, as computed. */
+    private const int MAX_UNROLLED = 1000;
+
+    /** @var array<string, Expr\Array_> variables last assigned a literal array, by name */
+    private array $arrays = [];
+
+    /** @var list<array{Stmt\Foreach_, ?string, string, list<array{Expr, Expr}>}> the foreach loops being visited over a literal array: key and value variables, entries */
+    private array $loops = [];
+
     public function __construct(private readonly string $path, private readonly ScopeTracker $scope) {}
 
     /**
@@ -102,11 +120,22 @@ final class RouteCollector extends NodeVisitorAbstract
             $this->stack[] = [$group ?? $this->context(), null !== $group || $this->inGroup()];
         } elseif ($node instanceof Expr\Include_) {
             $this->requireFile($node);
+        } elseif ($node instanceof Expr\Assign && $node->var instanceof Expr\Variable && \is_string($node->var->name)) {
+            if ($node->expr instanceof Expr\Array_) {
+                $this->arrays[$node->var->name] = $node->expr;
+            } else {
+                unset($this->arrays[$node->var->name]);
+            }
+        } elseif ($node instanceof Stmt\Foreach_) {
+            $this->enterLoop($node);
         } elseif (($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall)
             && !$node->isFirstClassCallable() && !isset($this->consumed[spl_object_id($node)])) {
             $steps = $this->chain($node);
             if (null !== $steps) {
-                $this->route($steps);
+                $copies = $this->unrolled($node, $steps);
+                foreach (null === $copies ? [$steps] : $copies as $copy) {
+                    $this->route($copy);
+                }
             } elseif ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier) {
                 match ($node->name->toLowerString()) {
                     'withrouting' => $this->withRouting($node),
@@ -123,9 +152,90 @@ final class RouteCollector extends NodeVisitorAbstract
     {
         if ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction) {
             array_pop($this->stack);
+        } elseif ($node instanceof Stmt\Foreach_ && [] !== $this->loops && end($this->loops)[0] === $node) {
+            array_pop($this->loops);
         }
 
         return null;
+    }
+
+    /** A `foreach` over a literal array, or over a variable last assigned one, into plain variables. */
+    private function enterLoop(Stmt\Foreach_ $loop): void
+    {
+        $array = $loop->expr instanceof Expr\Variable && \is_string($loop->expr->name) ? $this->arrays[$loop->expr->name] ?? null : $loop->expr;
+        $key = $loop->keyVar;
+        if (!$array instanceof Expr\Array_ || $loop->byRef || !$loop->valueVar instanceof Expr\Variable || !\is_string($loop->valueVar->name)
+            || (null !== $key && !($key instanceof Expr\Variable && \is_string($key->name)))) {
+            return;
+        }
+        $entries = [];
+        $index = 0;
+        foreach ($array->items as $item) {
+            if ($item->unpack || $item->byRef) {
+                return;
+            }
+            $entries[] = [$item->key ?? new Node\Scalar\Int_($index++), $item->value];
+        }
+        $this->loops[] = [$loop, $key instanceof Expr\Variable ? (string) $key->name : null, $loop->valueVar->name, $entries];
+    }
+
+    /**
+     * A route call inside loops over literal arrays: one copy of its chain per entry (per
+     * combination in nested loops), the loop variables replaced by the entry's key and value. Null
+     * when the call uses no loop variable, registers a group (its closure is visited once), or would
+     * give too many copies.
+     *
+     * @param list<array{string, array<Node\Arg>, int}> $steps
+     *
+     * @return ?list<list<array{string, array<Node\Arg>, int}>>
+     */
+    private function unrolled(Expr $call, array $steps): ?array
+    {
+        if ([] === $this->loops || \in_array('group', array_map(static fn(array $step): string => strtolower($step[0]), $steps), true)) {
+            return null;
+        }
+        $used = [];
+        foreach ((new NodeFinder())->findInstanceOf($call, Expr\Variable::class) as $variable) {
+            \is_string($variable->name) ? $used[$variable->name] = true : null;
+        }
+        $bindings = [[]];
+        foreach ($this->loops as [, $key, $value, $entries]) {
+            if (!isset($used[$value]) && (null === $key || !isset($used[$key]))) {
+                continue;
+            }
+            $next = [];
+            foreach ($bindings as $binding) {
+                foreach ($entries as [$entryKey, $entryValue]) {
+                    $next[] = [...$binding, ...null === $key ? [] : [$key => $entryKey], $value => $entryValue];
+                }
+            }
+            if (\count($next) > self::MAX_UNROLLED) {
+                return null;
+            }
+            $bindings = $next;
+        }
+        if ([[]] === $bindings) {
+            return null;
+        }
+        $copies = [];
+        foreach ($bindings as $binding) {
+            $traverser = new NodeTraverser(new CloningVisitor(), new class ($binding) extends NodeVisitorAbstract {
+                /** @param array<string, Expr> $binding */
+                public function __construct(private readonly array $binding) {}
+
+                public function leaveNode(Node $node): ?Node
+                {
+                    return $node instanceof Expr\Variable && \is_string($node->name) && isset($this->binding[$node->name]) ? clone $this->binding[$node->name] : null;
+                }
+            });
+            [$copy] = $traverser->traverse([new Stmt\Expression($call)]);
+            $steps = $copy instanceof Stmt\Expression ? $this->chain($copy->expr) : null;
+            if (null !== $steps) {
+                $copies[] = $steps;
+            }
+        }
+
+        return $copies;
     }
 
     private function context(): RouteContext
@@ -543,12 +653,14 @@ final class RouteCollector extends NodeVisitorAbstract
     /**
      * bootstrap/app.php (Laravel 11+): `withRouting(web: …, api: …, commands: …, channels: …,
      * pages: …, health: '/up', apiPrefix: 'api')`. The `using` and `then` closures are read as any
-     * other code.
+     * other code. With `using` and no `then`, Laravel (11.x–13.x) ignores `web`, `api`, `pages` and
+     * `health`: `using` loads the routes.
      */
     private function withRouting(Expr\MethodCall $call): void
     {
         $args = Values::args($call);
         $root = $this->context();
+        $using = null !== Values::arg($args, 0, 'using') && null === Values::arg($args, 8, 'then');
         $apiPrefixArg = Values::arg($args, 7, 'apiPrefix');
         $apiPrefix = null === $apiPrefixArg ? 'api' : Values::string($apiPrefixArg->value);
         $loaders = [
@@ -560,7 +672,7 @@ final class RouteCollector extends NodeVisitorAbstract
         ];
         foreach ($loaders as $key => [$position, $context]) {
             $arg = Values::arg($args, $position, $key);
-            if (null === $arg) {
+            if (null === $arg || ($using && \in_array($key, ['web', 'api', 'pages'], true))) {
                 continue;
             }
             $files = $arg->value instanceof Expr\Array_ ? array_map(static fn(Node\ArrayItem $item): Expr => $item->value, $arg->value->items) : [$arg->value];
@@ -568,7 +680,7 @@ final class RouteCollector extends NodeVisitorAbstract
                 $this->routeFile($file, $key, 'with_routing', $file->getStartLine(), $context);
             }
         }
-        $health = Values::arg($args, 6, 'health');
+        $health = $using ? null : Values::arg($args, 6, 'health');
         if (null !== $health) {
             $uri = Values::string($health->value);
             $context = null === $uri ? $root->with(uriDynamic: true) : $root;
@@ -595,20 +707,24 @@ final class RouteCollector extends NodeVisitorAbstract
 
     private function requireFile(Expr\Include_ $include): void
     {
-        $path = Values::path($include->expr, $this->path);
-        $this->requires[] = [$this->fileFact($path, '', 'require', $include->getStartLine(), $this->context()), $this->inGroup()];
+        $this->requires[] = [$this->fileFact($include->expr, '', 'require', $include->getStartLine(), $this->context()), $this->inGroup()];
     }
 
     private function routeFile(Node $expr, string $key, string $via, int $line, RouteContext $context): void
     {
-        $this->facts[] = $this->fileFact(Values::path($expr, $this->path), $key, $via, $line, $context);
+        $this->facts[] = $this->fileFact($expr, $key, $via, $line, $context);
     }
 
-    private function fileFact(?string $path, string $key, string $via, int $line, RouteContext $context): ConfigFact
+    private function fileFact(Node $expr, string $key, string $via, int $line, RouteContext $context): ConfigFact
     {
+        $path = Values::path($expr, $this->path);
         $data = [...$context->data(), ...$this->classData()];
         if (null === $path) {
             $data['path_dynamic'] = true;
+            $pattern = Values::pathPattern($expr, $this->path);
+            if (null !== $pattern) {
+                $data['path_pattern'] = $pattern;
+            }
         }
 
         return new ConfigFact(LaravelFacts::ROUTE_FILE, '*', $path ?? '', $key, $via, $data, $line);
