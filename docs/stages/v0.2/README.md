@@ -35,7 +35,7 @@ v0.1 ships one framework adapter, Magento 2. v0.2 adds **Laravel**, and makes th
 | L8 | Example, fixtures and repro | [l08-example-fixtures.md](l08-example-fixtures.md) | Done |
 | L9 | GitHub Actions | [l09-github-actions.md](l09-github-actions.md) | Done |
 | L10 | Validation on public apps | [l10-validation.md](l10-validation.md) | Done |
-| L11 | Docs and release | [l11-docs-release.md](l11-docs-release.md) | In progress (0.2.0-beta.1 prepared) |
+| L11 | Docs and release | [l11-docs-release.md](l11-docs-release.md) | In progress (0.2.0-beta.1 released; 0.2.0 remains) |
 
 Decisions D15–D23 are in [Open decisions](../open-decisions.md). The ADRs are [0002 Adapter API v1](../../adr/0002-adapter-api-v1.md), [0003 Adapter selection](../../adr/0003-adapter-selection.md), [0004 Named closures](../../adr/0004-named-closures.md) and [0005 Result schema 1.2](../../adr/0005-result-schema-1-2.md).
 
