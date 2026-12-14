@@ -10,7 +10,7 @@
 #
 # The report goes to the job summary (short form) and to the artifact qa-impact (in full).
 # It runs the image ghcr.io/hattabgroup/qa-impact:0.2 with Docker, so the job needs a Linux runner.
-name: QA Impact
+name: QA Impact Checklist
 description: Trace a change to the routes, commands, jobs and pages it can affect, and list what QA should test
 author: hattabgroup
 branding:
