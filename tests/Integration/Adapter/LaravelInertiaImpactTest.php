@@ -26,7 +26,7 @@ use QaImpact\Tests\Support\TempGitRepo;
 #[RequiresPhpExtension('pdo_sqlite')]
 final class LaravelInertiaImpactTest extends TestCase
 {
-    private const array DEFAULTS = ['row' => 'Row', 'avatar' => 'Avatar', 'layout' => 'App', 'sales' => 'Sales', 'about' => 'About', 'root' => 'Shop', 'bootstrap' => 'axios', 'table' => 'red', 'unused' => 'Unused'];
+    private const array DEFAULTS = ['row' => 'Row', 'avatar' => 'Avatar', 'layout' => 'App', 'sales' => 'Sales', 'about' => 'About', 'root' => 'Shop', 'bootstrap' => 'axios', 'table' => 'red', 'unused' => 'Unused', 'edit' => 'Edit user'];
 
     private const array APP = [
         'app/Http/Controllers/UserController.php' => <<<'PHP'
@@ -62,6 +62,23 @@ final class LaravelInertiaImpactTest extends TestCase
                 {
                     return Inertia::render(component: 'Users/Missing');
                 }
+
+                public function edit(int $user)
+                {
+                    return Inertia::render('Users/Edit', ['user' => $user]);
+                }
+
+                public function update(int $user): void
+                {
+                }
+
+                public function destroy(int $user): void
+                {
+                }
+
+                public function import(): void
+                {
+                }
             }
 
             PHP,
@@ -85,6 +102,23 @@ final class LaravelInertiaImpactTest extends TestCase
             }
 
             TSX,
+        'resources/js/Pages/Users/Edit.vue' => <<<'VUE'
+            <script setup>
+            import { Link, useForm } from '@inertiajs/vue3';
+
+            const props = defineProps({ user: Object });
+            const form = useForm({ name: '' });
+            const save = () => form.put(route('users.update', props.user.id));
+            const upload = () => axios.post('/users/import?source=edit');
+            </script>
+
+            <template>
+                <h1>%edit%</h1>
+                <Link :href="route('users.index')">Back</Link>
+                <Link method="delete" :href="route('users.destroy', user.id)" as="button">Delete</Link>
+            </template>
+
+            VUE,
         'resources/js/Pages/Reports/Sales.vue' => <<<'VUE'
             <template><h1>%sales%</h1></template>
 
@@ -156,11 +190,16 @@ final class LaravelInertiaImpactTest extends TestCase
             Route::get('/missing', [UserController::class, 'missing']);
             Route::inertia('/about', 'About');
             Route::inertia('/gone', 'Gone');
+            Route::get('/users/{user}/edit', [UserController::class, 'edit']);
+            Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+            Route::post('/users/import', [UserController::class, 'import']);
 
             PHP,
     ];
 
-    private const array EVERY_PAGE = ['ep:route:GET:/about', 'ep:route:GET:/reports/{type}', 'ep:route:GET:/users', 'ep:route:GET:/users/{user}'];
+    /** Every page, and the requests the edit page sends: it loads the root view's scripts too. */
+    private const array EVERY_PAGE = ['ep:route:DELETE:/users/{user}', 'ep:route:GET:/about', 'ep:route:GET:/reports/{type}', 'ep:route:GET:/users', 'ep:route:GET:/users/{user}', 'ep:route:GET:/users/{user}/edit', 'ep:route:POST:/users/import', 'ep:route:PUT:/users/{user}'];
 
     public function testPagesAndImportsAreLinked(): void
     {
@@ -170,11 +209,13 @@ final class LaravelInertiaImpactTest extends TestCase
         $snapshot = $service->snapshotFor($service->resolve('HEAD'));
 
         self::assertSame([
+            "inertia_page App\\Http\\Controllers\\UserController::edit() → resources/js/Pages/Users/Edit.vue (Inertia::render('Users/Edit'))",
             "inertia_page App\\Http\\Controllers\\UserController::index() → resources/js/Pages/Users/Index.vue (Inertia::render('Users/Index'))",
             "inertia_page App\\Http\\Controllers\\UserController::report() → resources/js/Pages/Reports/Sales.vue (\\Inertia\\Inertia::render('Reports/' . \$type)) inferred",
             "inertia_page App\\Http\\Controllers\\UserController::show() → resources/js/Pages/Users/Show.tsx (inertia('Users/Show'))",
             'inertia_page resources/js/Pages/About.svelte → resources/views/app.blade.php (root view)',
             'inertia_page resources/js/Pages/Reports/Sales.vue → resources/views/app.blade.php (root view)',
+            'inertia_page resources/js/Pages/Users/Edit.vue → resources/views/app.blade.php (root view)',
             'inertia_page resources/js/Pages/Users/Index.vue → resources/views/app.blade.php (root view)',
             'inertia_page resources/js/Pages/Users/Show.tsx → resources/views/app.blade.php (root view)',
             "script_import resources/css/app.css → resources/css/table.css (@import './table.css')",
@@ -201,6 +242,7 @@ final class LaravelInertiaImpactTest extends TestCase
         self::assertSame(['ep:route:GET:/users/{user}'], self::reached(['avatar' => 'Photo']), 'an import without its extension');
         self::assertSame(['ep:route:GET:/reports/{type}'], self::reached(['sales' => 'Revenue']), 'a computed page name');
         self::assertSame(['ep:route:GET:/about'], self::reached(['about' => 'Team']), 'Route::inertia');
+        self::assertSame(['ep:route:DELETE:/users/{user}', 'ep:route:GET:/users/{user}/edit', 'ep:route:POST:/users/import', 'ep:route:PUT:/users/{user}'], self::reached(['edit' => 'Change user']), "the routes the page sends requests to: route('users.update'), a delete link, a literal URL; not the link back");
         self::assertSame(self::EVERY_PAGE, self::reached(['root' => 'Store']), 'the root view');
         self::assertSame(self::EVERY_PAGE, self::reached(['bootstrap' => 'http']), 'a script the root view loads, through app.js');
         self::assertSame(self::EVERY_PAGE, self::reached(['table' => 'blue']), 'a style app.css imports');

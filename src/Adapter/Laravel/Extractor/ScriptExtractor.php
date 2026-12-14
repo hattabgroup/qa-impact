@@ -15,7 +15,8 @@ use QaImpact\Index\Extraction\FileFacts;
  * in scripts and single-file components (a static import or export starts a statement), `@import`,
  * `@use` and `@forward` in styles. Only literal specifiers count:
  * `import.meta.glob()` and template literals (how Inertia's app resolves its pages) are not followed.
- * Comments are skipped.
+ * Comments are skipped. Scripts and components also give the routes they send requests to
+ * (PageRequests, LaravelFacts::REQUEST).
  */
 final class ScriptExtractor implements FileExtractor
 {
@@ -53,6 +54,10 @@ final class ScriptExtractor implements FileExtractor
                     $facts[] = new ConfigFact(LaravelFacts::SCRIPT_IMPORT, '*', '', $how, $m[$group][0], [], substr_count($code, "\n", 0, $m[0][1]) + 1);
                 }
             }
+        }
+
+        if (\in_array(strtolower(pathinfo($path, \PATHINFO_EXTENSION)), self::SCRIPTS, true)) {
+            $facts = [...$facts, ...PageRequests::facts($code)];
         }
 
         return new FileFacts(config: $facts);

@@ -65,6 +65,9 @@ final class LaravelDescriptor
                 new EdgeKind(RouteEntryPoints::FORM_REQUEST, EdgeRole::Call),
                 // A controller method → the route binding methods of a model its URI binds.
                 new EdgeKind(RouteEntryPoints::ROUTE_BINDING, EdgeRole::Call),
+                // rate_limit:<limiter> → a route whose own throttle middleware counts with it: a route that
+                // joins or leaves the limiter seeds it, which reaches the routes that share its counters.
+                new EdgeKind(RouteEntryPoints::RATE_LIMIT, EdgeRole::Subscription, comparedAsConfiguration: true),
                 // An abstract type → the class the container binds to it (`bind`, `singleton`, `scoped`,
                 // contextual, `$bindings`, `#[Bind]`), like Magento's di_preference.
                 new EdgeKind(BindingDerivation::KIND, EdgeRole::Binding, comparedAsConfiguration: true),

@@ -257,4 +257,19 @@ final class LaravelFacts
      * or `useConfigPath`, value the directory relative to the repository root (`app/Config`).
      */
     public const string CONFIG_PATH = 'laravel_config_path';
+
+    /**
+     * A request a page sends to a route, which changes something (PageRequests; the fact's path is
+     * the script, component or template): name the verb (`post`, `put`, `patch`, `delete`, or
+     * `form` for a template's `<form action>`), value the route's name, or with data.url a literal
+     * URL (`/users`).
+     */
+    public const string REQUEST = 'laravel_request';
+
+    /**
+     * A method the array a file returns names as a callable, `[Thread::class, 'getFeedItems']`
+     * (ConfigCallableCollector): subject the class, name the method, value the keys around it
+     * (`feeds.main.items`). It is configuration when the file is in the configuration directory.
+     */
+    public const string CONFIG_CALLABLE = 'laravel_config_callable';
 }

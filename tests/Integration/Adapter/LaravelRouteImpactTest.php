@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Laravel\LaravelAdapter;
 use QaImpact\Git\ChangeDetector;
+use QaImpact\Impact\ConfigChange;
 use QaImpact\Impact\Hop;
 use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Impact\ReachedEntryPoint;
@@ -297,6 +298,38 @@ final class LaravelRouteImpactTest extends TestCase
         // Its definition changed, and the added middleware is a new target: one seed for the group.
         self::assertContains($result->reached[0]->seed->change, ['entry_point_changed', 'entry_point_added']);
         self::assertSame(Seed::ENTRY_POINT, $result->reached[0]->seed->origin);
+    }
+
+    public function testARouteThatMovesToAnotherRateLimiterReachesTheRoutesThatShareEither(): void
+    {
+        $routes = <<<'PHP'
+            <?php
+
+            use Illuminate\Support\Facades\Route;
+
+            Route::middleware('throttle:10,1')->group(function () {
+                Route::post('/login', fn () => 'in');
+                Route::post('/reset', fn () => 'reset');
+                %s
+            });
+            Route::get('/embeds/{id}', fn () => 'embed')->middleware('throttle:60,1,embeds');
+            Route::get('/feed', fn () => 'feed')->middleware('throttle:60,1');
+            Route::get('/limited', fn () => 'limited')->middleware('throttle:uploads');
+            %s
+
+            PHP;
+        $repo = LaravelSkeleton::modern()->write('routes/web.php', \sprintf($routes, "Route::get('/share/{id}', fn () => 'share');", ''));
+        $base = $repo->commit('v1');
+        $repo->write('routes/web.php', \sprintf($routes, '', "Route::get('/share/{id}', fn () => 'share')->middleware('throttle:60,1,embeds');"));
+        $head = $repo->commit('v2');
+        $service = new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new LaravelAdapter()]));
+        $result = (new ImpactAnalyzer($service))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
+
+        self::assertSame(['ep:route:GET:/embeds/{id}', 'ep:route:GET:/feed', 'ep:route:GET:/share/{id}', 'ep:route:POST:/login', 'ep:route:POST:/reset'], self::ids($result), "throttle:10,1 and throttle:60,1 count together; not the uploads limiter's route");
+        self::assertSame([
+            'removed rate_limit:throttle → ep:route:GET:/share/{id} (throttle:10,1)',
+            'added rate_limit:throttle:embeds → ep:route:GET:/share/{id} (throttle:60,1,embeds)',
+        ], array_map(static fn(ConfigChange $c): string => $c->change . ' ' . $c->source . ' → ' . $c->target . ' (' . $c->via . ')', array_values(array_filter($result->configChanges, static fn(ConfigChange $c): bool => 'rate_limit' === $c->kind))));
     }
 
     /**

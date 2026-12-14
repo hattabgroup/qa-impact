@@ -27,6 +27,18 @@ use QaImpact\Php\SymbolId;
  *
  *   form_request   action → the hooks of a FormRequest parameter Laravel validates before the call
  *   route_binding  action → the route binding methods of a model parameter its URI binds
+ *   rate_limit     rate_limit:<limiter> → the route (its id), for each route whose own throttle
+ *                  middleware counts requests with others' (compared as configuration)
+ *
+ * A route also targets, inferred, the pages that send it a request that changes something
+ * (`form.post(route('users.store'))`, `<form action="{{ route(…) }}">`, LaravelFacts::REQUEST): a
+ * change in the page may change what it sends. And the counters of its own throttle middleware,
+ * `rate_limit:<limiter>`: `throttle:10,1` and `throttle:60,1` count together per user or IP in
+ * `rate_limit:throttle` (Laravel keys them by the prefix, here none), `throttle:60,1,embeds` in
+ * `rate_limit:throttle:embeds`, and `throttle:login` in the named limiter's `rate_limit:login`. A route that joins or leaves a limiter changes how
+ * often the others are throttled: the `rate_limit` edges seed the limiter, which reaches them. A
+ * throttle from a middleware group (`throttle:api` in `api`) is left out: every route of the group
+ * shares it, so each new route would reach them all.
  *
  * A middleware class the snapshot declares without a `handle()` (it overrides only what the
  * framework's handle() calls) is reached through each of its methods instead, as inferred.
@@ -36,6 +48,9 @@ final class RouteEntryPoints
 {
     public const string FORM_REQUEST = 'form_request';
     public const string ROUTE_BINDING = 'route_binding';
+    public const string RATE_LIMIT = 'rate_limit';
+
+    private const array THROTTLES = ['illuminate\routing\middleware\throttlerequests' => true, 'illuminate\routing\middleware\throttlerequestswithredis' => true];
 
     private const array VERBS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 
@@ -58,6 +73,9 @@ final class RouteEntryPoints
 
     /** @var array<string, list<array{string, string}>> "class::method" (lower case) → class-typed parameters */
     private array $parameters = [];
+
+    /** @var array<string, array<string, true>> route name, or "METHOD uri" for a literal URL → the pages that send it a request */
+    private array $requests = [];
 
     private function __construct(private readonly SnapshotView $view, private readonly ?ViewFiles $views, private readonly ?LivewireComponents $livewire, private readonly ?InertiaDerivation $pages) {}
 
@@ -109,6 +127,47 @@ final class RouteEntryPoints
         return implode('; ', $parts);
     }
 
+    /**
+     * The counters a route's own throttle middleware uses, as Laravel's ThrottleRequests keys them:
+     * `rate_limit:<name>` for a named limiter (`throttle:login`), `rate_limit:throttle` for a number
+     * of attempts (`throttle:60,1`), `rate_limit:throttle:<prefix>` with a prefix
+     * (`throttle:60,1,embeds`); and the middleware as written.
+     *
+     * @return array{SymbolId, string}|null
+     */
+    public static function rateLimiter(Route $route): ?array
+    {
+        foreach ($route->middleware as $m) {
+            if (null !== $m->group || null === $m->class || !isset(self::THROTTLES[strtolower(ltrim($m->class, '\\'))])) {
+                continue;
+            }
+            $parameters = array_map('trim', explode(',', $m->parameters));
+            $named = 1 === \count($parameters) && '' !== $parameters[0] && !is_numeric($parameters[0]);
+            $key = 'rate_limit:' . ($named ? $parameters[0] : 'throttle' . ('' === ($parameters[2] ?? '') ? '' : ':' . $parameters[2]));
+
+            return [SymbolId::fromStored($key, $key), $m->name];
+        }
+
+        return null;
+    }
+
+    /**
+     * The pages that send the route a request: by its name, or by a literal URL equal to its URI.
+     *
+     * @return list<string>
+     */
+    private function pages(Route $route): array
+    {
+        $pages = null === $route->name ? [] : $this->requests[$route->name] ?? [];
+        foreach (array_diff($route->methods, ['HEAD', 'GET']) as $method) {
+            $pages += $this->requests[$method . ' ' . trim($route->uri, '/')] ?? [];
+        }
+        $pages = array_map('strval', array_keys($pages));
+        sort($pages, \SORT_STRING);
+
+        return $pages;
+    }
+
     /** The class hierarchy, the parameters, and which middleware classes declare handle(). */
     private function load(RouteTable $table): void
     {
@@ -125,6 +184,12 @@ final class RouteEntryPoints
                 }
             }
             $this->parameters[strtolower($fact->subject . '::' . $fact->name)] = $list;
+        }
+
+        foreach ($this->view->configFacts([LaravelFacts::REQUEST]) as ['path' => $path, 'fact' => $fact]) {
+            $verb = strtoupper($fact->name);
+            $key = true === ($fact->data['url'] ?? null) ? $verb . ' ' . trim($fact->value, '/') : $fact->value;
+            $this->requests[$key][$path] = true;
         }
 
         $classes = [];
@@ -183,6 +248,13 @@ final class RouteEntryPoints
                 if (null === $m->group && null !== $m->class) {
                     array_push($targets, ...$this->middlewareTargets[strtolower($m->class)] ?? []);
                 }
+            }
+            foreach ($this->pages($route) as $page) {
+                $targets[] = [SymbolId::file($page), Strength::Inferred];
+            }
+            $limiter = self::rateLimiter($route);
+            if (null !== $limiter) {
+                $targets[] = [$limiter[0], Strength::Inferred];
             }
             $via = self::via($route);
             $location = new SourceLocation($this->view->commit, $route->path, $route->line);
@@ -264,6 +336,13 @@ final class RouteEntryPoints
         }
         $declared = $this->view->declared(array_map(static fn(array $c): string => $c[1]->key, $candidates));
         $edges = [];
+        foreach ($table->routes as $route) {
+            $id = self::id($route);
+            $limiter = self::rateLimiter($route);
+            if (null !== $id && null !== $limiter) {
+                $edges[$limiter[0]->key . "\0" . $id . "\0" . self::RATE_LIMIT] ??= new DerivedEdge($limiter[0], SymbolId::fromStored($id, $id), self::RATE_LIMIT, Strength::Inferred, $limiter[1], '*', $route->path, $route->line);
+            }
+        }
         foreach ($candidates as [$source, $target, $kind, $via, $route]) {
             $key = $source->key . "\0" . $target->key . "\0" . $kind;
             if (isset($declared[$target->key]) && !isset($edges[$key])) {

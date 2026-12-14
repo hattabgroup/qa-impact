@@ -19,7 +19,8 @@ use QaImpact\Php\Ast\ScopeTracker;
  * (BindingCollector), facades (FacadeCollector), dispatched jobs (DispatchCollector), events
  * (EventCollector), model events (ModelEventCollector), policies and gates (AuthCollector),
  * model accessors and relations (ModelMemberCollector), views (ViewCollector), Filament panels
- * (FilamentCollector) and a configuration directory other than config/ (ConfigPathCollector).
+ * (FilamentCollector), a configuration directory other than config/ (ConfigPathCollector) and the
+ * methods a returned array names as callables (ConfigCallableCollector).
  * Facts are in LaravelFacts. A file PHP cannot parse yields nothing: its errors are the PHP extractor's.
  */
 final class LaravelPhpExtractor implements FileExtractor
@@ -64,7 +65,7 @@ final class LaravelPhpExtractor implements FileExtractor
         $configPath = new ConfigPathCollector($path);
         (new NodeTraverser($scope, $routes, $middleware, $parameters, $commands, $schedule, $bindings, $facades, $dispatches, $events, $models, $auth, $members, $views, $filament, $configPath))->traverse($ast->stmts);
 
-        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts, ...$events->facts, ...$models->facts, ...$auth->facts, ...$members->facts, ...$views->facts, ...$filament->facts, ...$configPath->facts];
+        $facts = [...$routes->facts(), ...$middleware->facts, ...$parameters->facts, ...$commands->facts, ...$schedule->facts, ...$bindings->facts, ...$facades->facts, ...$dispatches->facts, ...$events->facts, ...$models->facts, ...$auth->facts, ...$members->facts, ...$views->facts, ...$filament->facts, ...$configPath->facts, ...ConfigCallableCollector::facts($ast->stmts)];
         usort($facts, static fn(ConfigFact $a, ConfigFact $b): int => $a->line <=> $b->line);
 
         return new FileFacts(config: $facts);
@@ -72,6 +73,10 @@ final class LaravelPhpExtractor implements FileExtractor
 
     private static function mentionsAny(string $content): bool
     {
+        // A file that returns an array may be configuration that names callables (ConfigCallableCollector).
+        if (1 === preg_match('/^return\s*\[/m', $content)) {
+            return true;
+        }
         foreach (self::MARKERS as $marker) {
             if (false !== stripos($content, $marker)) {
                 return true;

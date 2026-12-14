@@ -6,6 +6,7 @@ namespace QaImpact\Tests\Unit\Adapter\Laravel;
 
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Laravel\Extractor\ScriptExtractor;
+use QaImpact\Adapter\Laravel\LaravelFacts;
 use QaImpact\Index\Extraction\ConfigFact;
 
 final class ScriptExtractorTest extends TestCase
@@ -71,6 +72,40 @@ final class ScriptExtractorTest extends TestCase
             ['@import', './table.css'],
             ['@import', 'variables'],
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value], $facts));
+    }
+
+    public function testReadsTheRoutesAPageSendsRequestsTo(): void
+    {
+        $facts = array_values(array_filter(self::extract(<<<'VUE'
+            <script>
+            export default {
+                methods: {
+                    store() { this.form.post(this.route('users.store').url()) },
+                    update() { this.form.post(this.route('users.update', this.user.id).url(), { onSuccess: () => {} }) },
+                    destroy() { this.$inertia.delete(this.route('users.destroy', this.user.id)) },
+                    restore() { router.put(route("users.restore", id)) },
+                    upload() { axios.patch('/api/avatar?size=2', data) },
+                    search() { router.get(route('users')) },
+                    computed() { form.post(url) },
+                    later() { form.post(`/users/${id}`) },
+                },
+            }
+            // form.post(route('commented.out'))
+            </script>
+            <template>
+                <Link method="post" :href="route('logout')" as="button">Log out</Link>
+                <inertia-link :href="route('users.edit', user.id)">Edit</inertia-link>
+            </template>
+            VUE), static fn(ConfigFact $f): bool => LaravelFacts::REQUEST === $f->type));
+
+        self::assertSame([
+            ['post', 'users.store', [], 4],
+            ['post', 'users.update', [], 5],
+            ['delete', 'users.destroy', [], 6],
+            ['put', 'users.restore', [], 7],
+            ['patch', '/api/avatar', ['url' => true], 8],
+            ['post', 'logout', [], 17],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data, $f->line], $facts), 'GET requests, links, computed names and URLs, and comments are left out');
     }
 
     /**

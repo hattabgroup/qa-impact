@@ -1191,6 +1191,35 @@ final class LaravelPhpExtractorTest extends TestCase
         self::assertSame([' useConfigPath settings', ' useConfigPath conf'], array_map($line, $used));
     }
 
+    public function testReadsTheCallablesAConfigurationFileNames(): void
+    {
+        $facts = self::ofType(self::extract(<<<'PHP'
+            <?php
+
+            use App\Models\Thread;
+
+            return [
+                'feeds' => [
+                    'main' => [
+                        'items' => [Thread::class, 'getFeedItems'],
+                        'url' => '/feed',
+                    ],
+                    'news' => ['items' => ['App\Models\Article', 'feed']],
+                ],
+                'pair' => ['local', 'production'],
+                'dynamic' => [Thread::class, $method],
+                'list' => [[Thread::class, 'first']],
+            ];
+            PHP, 'config/feed.php'), LaravelFacts::CONFIG_CALLABLE);
+
+        $line = static fn(ConfigFact $f): string => $f->subject . '::' . $f->name . ' ' . $f->value . ' L' . $f->line;
+        self::assertSame([
+            'App\Models\Thread::getFeedItems feeds.main.items L8',
+            'App\Models\Article::feed feeds.news.items L11',
+            'App\Models\Thread::first list.0 L15',
+        ], array_map($line, $facts), 'two strings without a class name, or a method that is not a name, are not callables');
+    }
+
     /**
      * @return list<ConfigFact>
      */
