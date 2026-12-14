@@ -1,6 +1,6 @@
 # Stage L10: Validation on public apps
 
-**Status:** In progress (L10.1 done: project route recall 1.000 on all five apps; L10.2: entry point recall 0.880 and 0 silent misses pass, after fixing the 6 causes)  
+**Status:** In progress (L10.1 done: project route recall 1.000 on all five apps; L10.2 done: entry point recall 0.880 and 0 silent misses, after fixing the 6 causes; L10.3 done: slowest cold run 67 s, warm 4 s, output identical twice; Magento parity green; L10.4 left)  
 [← L9](l09-github-actions.md) · [Plan overview](README.md) · [L11 →](l11-docs-release.md)
 
 **Objective.** Measure the Laravel adapter on real public apps before 0.2.0, with the same protocol as the v0.1 validation ([Stage 9](../stage-09-validation.md)).
@@ -13,7 +13,7 @@
 |---|---|
 | L10.1 | **Done.** Route recall: `laravel:routes --compare` against each app's baseline. For koel, the route reader now loads files a computed path matches (`routes/*.base.php`), reads routes registered in a `foreach` over a literal array, and ignores `web`, `api`, `pages` and `health` when `withRouting()` has `using`, as Laravel does (see the results). The comparison now also reports **project recall**, the measure for the gate. It leaves out the routes packages register (not read: `package_routes_not_read`, or `route_macro` for a package's macro in the app's route files). It counts a route as found when its action is a page a Filament panel serves, because Filament registers those routes and the tool has an entry point for the page instead (`ep:filament:<panel>:<class>`, L7.2). Such a miss is listed with its panel ("a page of the admin Filament panel"); the JSON has `project_recall`, `project_routes`, `filament_entry_points` and, per miss, `filament_panel`. Results are below. Tests: `LaravelCommandsTest`, `RouteDerivationTest` (a glob loader and a named file, `using` without `then`, loops, path patterns), `LaravelRouteIssuesTest` (`route_file_inferred`, inferred entry points). |
 | L10.2 | **Done.** About 15 public pull requests across the categories (routes, middleware, container, events, jobs, views, Livewire, Inertia), labelled before the tool runs. A second labeller is recruited through GitHub Discussions. [eval/laravel/prs.yml](../../../eval/laravel/prs.yml) has 16, chosen by a fixed rule: for each category, the most recent merged pull request before the pinned commit that matches it, changes app code and at most 20 files, from two apps where the history allows. The apps are koel (7), laravel.io (4), BookStack (3) and pingcrm (2, its Inertia pull requests, on Laravel 8). filament-demo has none that changes app code. The 158 expected entry points (2 to 20 per pull request) follow [eval/laravel/LABELLING.md](../../../eval/laravel/LABELLING.md). Agents labelled them reading only the apps' code, with no access to QA Impact's code or output, and every id was checked against the apps' route files and classes. The labels were committed on their own, before the run. [eval/laravel/score.php](../../../eval/laravel/score.php) runs `analyze` on each pull request and scores it; [eval/laravel/misses.yml](../../../eval/laravel/misses.yml) classifies every miss. Results are below: recall 0.848 (0.894 without the 8 labelling errors), and 8 silent misses with 6 causes, to fix before 0.2.0. The first fixes (scopes applied by name, model properties, configuration outside config/) bring recall to 0.861 and leave 4 silent misses. The second part (requests a page sends, callables in configuration, shared rate limiters) brings recall to 0.880 and leaves none. |
-| L10.3 | Cold and warm runs, timed; two runs compared for determinism. |
+| L10.3 | **Done.** Cold and warm runs, timed; two runs compared for determinism. [eval/laravel/timing.php](../../../eval/laravel/timing.php) runs each of the 16 labelled pull requests twice. The cold run has an empty cache. The warm run has the base already indexed, as a CI warm job leaves it. The script checks that the two reports are byte-identical. With vendor installed in the clones, every gate passes by a wide margin (results below). |
 | L10.4 | Negative check: with the `view_*` edges disabled, the Blade pull requests must fail. |
 
 **Gates for 0.2.0.**
@@ -130,4 +130,43 @@ Tests: `LaravelModelImpactTest` covers a scope applied by name on a typed model,
 Report sizes: seven reports list more entry points, all from the new targets. koel #3031 has 16, up from 3: the routes that shared the moved routes' counters. pingcrm #138 has 27, up from 15: the forms of the pages that use its changed shared components. The laravel.io reports gain the logout, email resend and reply forms of changed layouts (two or three each). No entry point was lost.
 
 Tests: `LaravelInertiaImpactTest` covers a page's `form.put(route(…))`, `axios.post('/…')` and `<Link method="delete">`. `ScriptExtractorTest` and `BladeExtractorTest` cover the request facts. `LaravelRouteImpactTest` covers a route that moves to another rate limiter. `LaravelHintImpactTest` and `LaravelPhpExtractorTest` cover the configuration callable.
+
+### L10.3 Timing and determinism (2026-12-14)
+
+Runs on PHP 8.3 in the `qa-impact-dev` image, on a 12-core machine with 30 GB of memory; the tool is single-threaded. Each clone has its dependencies installed (`composer install --no-scripts`, dev dependencies included) at its pinned commit, so a cold run indexes `vendor/` as a project's first CI run would. [eval/laravel/timing.php](../../../eval/laravel/timing.php):
+
+| Pull request | Cold (s) | Warm (s) | Identical |
+|---|---|---|---|
+| koel #3031 | 52.5 | 1.2 | yes |
+| BookStack #5860 | 7.3 | 0.7 | yes |
+| koel #3011 | 54.3 | 1.4 | yes |
+| BookStack #5405 | 6.6 | 0.9 | yes |
+| koel #3009 | 52.8 | 1.1 | yes |
+| koel #2935 | 53.9 | 4.0 | yes |
+| koel #3079 | 55.1 | 1.2 | yes |
+| BookStack #5400 | 7.4 | 1.2 | yes |
+| koel #3076 | 55.9 | 1.8 | yes |
+| laravel.io #1551 | 5.0 | 1.1 | yes |
+| koel #3023 | 55.3 | 2.3 | yes |
+| laravel.io #1549 | 4.8 | 1.0 | yes |
+| laravel.io #1386 | 3.9 | 0.9 | yes |
+| laravel.io #1345 | 3.9 | 1.0 | yes |
+| pingcrm #162 | 0.6 | 0.3 | yes |
+| pingcrm #138 | 0.7 | 0.4 | yes |
+
+- **Cold:** median 7.3 s, slowest 55.9 s (gate 10 min).
+- **Warm:** median 1.1 s, slowest 4.0 s (gate 2 min). koel #2935, the slowest, reaches 191 entry points.
+- **Determinism:** 16 of 16 pairs give byte-identical `qa-impact.json` and `qa-impact.md`, though one run built its index from scratch and the other reused the base's.
+- **Memory:** the largest run peaked at 257 MB.
+
+The installed `vendor/` matches each app's lock file at the pinned commit. At a pull request's revisions, every package whose version differs is skipped (`vendor: partial`), and for BookStack and laravel.io that is most of them. Their cold runs above leave out most of the vendor. So each app's last commit (`HEAD~1..HEAD`) was also run cold, where the head's vendor is fully indexed. That is the worst case of a first run:
+
+| App | Files indexed at head | Cold (s) | Rerun on the same cache (s) | Identical |
+|---|---|---|---|---|
+| koel | 21,339 | 66.5 | 0.8 | yes |
+| BookStack | 17,288 | 64.5 | 0.6 | yes |
+| laravel.io | 25,068 | 67.4 | 0.8 | yes |
+| pingcrm | 8,249 | 17.7 | 0.3 | yes |
+
+**Magento parity: green.** `MagentoParityTest` compares 30 changes to the Magento fixtures with the goldens built from `v0.1.4` (L1.0). The goldens and the acme-shop expected output have not been edited since, and the test passes in `make check-all` on PHP 8.3 to 8.6.
 
