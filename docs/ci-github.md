@@ -161,4 +161,4 @@ SOURCE_DATE_EPOCH=$(git log -1 --format=%ct <head>) qa-impact analyze --repo=. -
 
 ## How the action is tested
 
-[action-selftest.yml](../.github/workflows/action-selftest.yml) runs the action from the current commit, with an image built from that commit, on the [laravel-shop example](../examples/laravel-shop/README.md). On a pull request it checks the report, the job summary and the artifact, then runs the action a second time and checks that the pull request still has exactly one QA Impact comment. On a push to `main` it runs in mode `push`.
+[action-selftest.yml](../.github/workflows/action-selftest.yml) runs the action from the current commit, with an image built from that commit, on the [laravel-shop example](../examples/laravel-shop/README.md). It checks the exit code, the status and the report against the example's expected JSON. On a pull request it then runs the action a second time and checks that the pull request still has exactly one QA Impact comment. On a push to `main` it runs in mode `push`. The job summary and the comment's text are checked by `GitHubActionTest`, which runs the scripts with a stand-in `gh` and `docker`.
