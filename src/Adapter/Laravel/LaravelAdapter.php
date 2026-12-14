@@ -14,6 +14,7 @@ use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FilamentDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FilamentPanels;
+use QaImpact\Adapter\Laravel\Derivation\FrameworkCallDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
@@ -109,6 +110,7 @@ final class LaravelAdapter implements FrameworkAdapter
             EventDerivation::derive($view, $chain),
             ModelEventDerivation::derive($view, $chain),
             MailDerivation::derive($view, $chain),
+            FrameworkCallDerivation::derive($view, $chain),
             ScopeDerivation::derive($view, $chain),
             HintDerivation::derive($view, $chain, $routes),
             ViewDerivation::derive($view, $views),

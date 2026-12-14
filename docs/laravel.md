@@ -40,6 +40,7 @@ The trace also follows how Laravel connects code:
 - **Container:** the container bindings, facades and `app(X::class)`.
 - **Dispatch:** jobs, events and their listeners, model observers, and mailables and notifications.
 - **Eloquent:** local scopes.
+- **Methods Laravel calls on your objects:** code that creates an API resource, a validation rule, a `Responsable` or an exception reaches its `toArray()`, `validate()`, `toResponse()` or `render()`. A queued job's `handle()` reaches its `failed()`, `backoff()` and other hooks.
 
 Each step of the evidence names how it was made, for example "container binding `PaymentGateway` → `StripeGateway`".
 
@@ -118,7 +119,8 @@ Each command takes `--rev` for another commit and `--format=json`.
 
 The [support matrix](support-matrix.md#laravel-adapter-v02) has the details. The main ones:
 - **Routes that packages register aren't read**, since their service providers don't run. The issue `package_routes_not_read` names the package.
-- **Methods Laravel calls on your objects aren't traced:** an API resource's `toArray()`, a validation rule's `validate()`, a custom cast's `get()` and `set()`. A change inside one reaches nothing, and the report doesn't say so yet. Test the routes that use them.
+- **Custom casts are noted, not traced to routes.** A change in a cast's `get()` or `set()` reaches the models whose casts use it, and the report notes "reading and writing the attributes of User". It doesn't list the routes that read those attributes.
+- **Objects created from a class string aren't linked.** `new $rule()` or a resource made in a package doesn't reach the methods Laravel calls on it.
 - **Filament is detected, not traced deeply.** A change in a resource lists its pages, but forms, tables and actions aren't followed further.
 - **Model events fire only from calls on a model of known type.** `$user->posts()->create()` and query builder calls don't reach observers.
 - **`.env` and the database aren't read.** Behaviour that depends on configuration values or data is outside the trace.

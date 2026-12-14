@@ -81,6 +81,16 @@ final class ClassChain
     }
 
     /**
+     * Every class the chain holds: those that extend another, and those extended.
+     *
+     * @return array<string, string> key → display
+     */
+    public function known(): array
+    {
+        return $this->classes;
+    }
+
+    /**
      * The indexed classes that extend any of the ancestors, directly or not.
      *
      * @param array<string, mixed> $ancestors keys (lowercase) of the ancestors
