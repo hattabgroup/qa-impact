@@ -888,6 +888,39 @@ final class LaravelPhpExtractorTest extends TestCase
         ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data['attribute']], self::ofType($facts, LaravelFacts::MODEL_MEMBER)));
     }
 
+    public function testReadsTheCastClassesOfModelCasts(): void
+    {
+        $facts = self::extract(<<<'PHP'
+            <?php
+            namespace App\Models;
+
+            use App\Casts\Money;
+            use Illuminate\Database\Eloquent\Casts\AsEncryptedCollection;
+
+            class Invoice extends \Illuminate\Database\Eloquent\Model
+            {
+                protected $casts = ['total' => Money::class, 'tax' => Money::class . ':2', 'paid' => 'boolean'];
+
+                protected function casts(): array
+                {
+                    return [
+                        'fee' => 'App\Casts\Money:4',
+                        'lines' => AsEncryptedCollection::of(Line::class),
+                        'issued_at' => 'datetime:Y-m-d',
+                        $this->dynamic() => Money::class,
+                    ];
+                }
+            }
+            PHP, 'app/Models/Invoice.php');
+
+        self::assertSame([
+            ['total', 'App\Casts\Money', 'property'],
+            ['tax', 'App\Casts\Money', 'property'],
+            ['fee', 'App\Casts\Money', 'method'],
+            ['lines', 'Illuminate\Database\Eloquent\Casts\AsEncryptedCollection', 'method'],
+        ], array_map(static fn(ConfigFact $f): array => [$f->name, $f->value, $f->data['source']], self::ofType($facts, LaravelFacts::MODEL_CAST)), 'built-in casts and a computed attribute are left out');
+    }
+
     public function testReadsViewsViewNamespacesBladeAndLivewireComponents(): void
     {
         $facts = self::extract(<<<'PHP'

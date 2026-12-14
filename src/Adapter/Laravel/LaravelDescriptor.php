@@ -13,6 +13,7 @@ use QaImpact\Adapter\Laravel\Derivation\CommandEntryPoints;
 use QaImpact\Adapter\Laravel\Derivation\EventDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FacadeDerivation;
 use QaImpact\Adapter\Laravel\Derivation\FilamentDerivation;
+use QaImpact\Adapter\Laravel\Derivation\FrameworkCallDerivation;
 use QaImpact\Adapter\Laravel\Derivation\HintDerivation;
 use QaImpact\Adapter\Laravel\Derivation\InertiaDerivation;
 use QaImpact\Adapter\Laravel\Derivation\JobDerivation;
@@ -84,6 +85,11 @@ final class LaravelDescriptor
                 new EdgeKind(ModelEventDerivation::KIND, EdgeRole::Subscription, comparedAsConfiguration: true),
                 // Code that creates a mailable or notification → the methods that build it.
                 new EdgeKind(MailDerivation::KIND, EdgeRole::Call),
+                // A method Laravel calls on the app's object: code that creates an API resource, a
+                // rule, a Responsable or an exception → its toArray(), validate(), toResponse(),
+                // render() …; a queued job's handle() → its failed(), backoff() …; a model's casts →
+                // each cast class's get() and set().
+                new EdgeKind(FrameworkCallDerivation::KIND, EdgeRole::Call),
                 // Model::active() → Model::scopeActive(), the local scope that runs.
                 new EdgeKind(ScopeDerivation::KIND, EdgeRole::Call),
                 // Code that renders a view → file:<its Blade template>.

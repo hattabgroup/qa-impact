@@ -181,6 +181,13 @@ final class LaravelFacts
     public const string MODEL_MEMBER = 'laravel_model_member';
 
     /**
+     * A cast class a model's casts name: subject the class, name the attribute, value the cast
+     * class (`App\Casts\Money`, from `Money::class`, `Money::class . ':2'`, `'App\Casts\Money:2'`
+     * or `AsEncrypted::of(…)`). Data: source, `method` (`casts()`) or `property` (`$casts`).
+     */
+    public const string MODEL_CAST = 'laravel_model_cast';
+
+    /**
      * A view a PHP symbol renders: subject the symbol around the call (display), name how
      * (`view()`, `View::make`, `->view()`, `->markdown()`, `new Content`), value the view name
      * (`posts.show`, `blog::post`; '' with data.dynamic and data.expression). Data: loose, for a
