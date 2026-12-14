@@ -21,7 +21,7 @@
         "settings": {
             "max_depth": 8,
             "max_fanout": 200,
-            "index_settings": "7c4d100af700ed0e6a8aed8bdb9c8bd730dc5a62"
+            "index_settings": "7eb230d692147745a9aeecab8e1de7413f577f95"
         },
         "catalogs": [
             {

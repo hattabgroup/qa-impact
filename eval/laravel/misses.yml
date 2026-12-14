@@ -1,6 +1,6 @@
 # How each miss of the L10.2 run was classified, after the run, by reading the app's code at base and
 # head and the report. score.php reads this file to count silent misses and the recall without
-# labelling errors.
+# labelling errors. Updated after each fix: a miss the tool now finds is removed.
 #
 #   class         bug: the tool does something wrong; unsupported: a construct the tool does not read;
 #                 labelling: the label is wrong (the entry point's behaviour can't change, or the id is wrong)
@@ -13,15 +13,6 @@ misses:
   id: ep:route:POST:/api/me
   class: unsupported
   note: 'The route''s definition did not change. It shares the rate limiter''s counters (throttle:10,1 without a key prefix) with routes that moved to their own bucket, so it is throttled less often. The tool does not link routes through shared runtime state.'
-
-- pr: bookstack-5860
-  id: ep:route:GET:/api/image-gallery/{id}
-  class: unsupported
-  note: 'read() applies the changed Image::scopeVisible() by name, Image::query()->scopes([''visible'']). A scope named in scopes() is not read as a call, not even as a possible caller.'
-- pr: bookstack-5860
-  id: ep:route:GET:/api/image-gallery
-  class: unsupported
-  note: 'list() applies the changed scope through scopes([''visible'']), as read() does.'
 
 - pr: koel-3009
   id: ep:route:GET:/download/songs
@@ -37,7 +28,8 @@ misses:
 - pr: koel-2935
   id: ep:route:GET:/api/songs/{song}/waveform
   class: unsupported
-  note: 'Song::$with changed. Eloquent reads $with on every query of the model; the tool traces the property only where code reads it, and nothing does.'
+  explained_by: 'unresolved eloquent_property Song::$with'
+  note: 'Song::$with changed. Eloquent reads $with on every query of the model, which the trace does not follow; the report notes it.'
 - pr: koel-2935
   id: ep:route:GET:/play/{songId}/{transcode?}/{bitRate?}
   class: labelling
@@ -48,7 +40,7 @@ misses:
   id: ep:route:GET:/
   class: unsupported
   explained_by: 'untraced_view_file for the changed scripts (broadcastSubscriber.ts, http.ts, utils/deployment.ts)'
-  note: 'Only front-end scripts reach the page. Also a bug, without effect here: GET / has no entry point at all, because its action is a closure held in a variable ($showApp) and all its middleware comes from the web group.'
+  note: 'Only front-end scripts reach the page.'
 - pr: koel-3079
   id: ep:route:GET:/{fallbackPlaceholder}
   class: unsupported
@@ -77,7 +69,8 @@ misses:
 - pr: bookstack-5400
   id: ep:route:POST:/register/confirm/resend
   class: unsupported
-  note: 'BookStack''s configuration is in app/Config (its Application overrides configPath()). A change there is not recognised as configuration, so app/Config/mail.php is neither traced nor reported as an untraced file.'
+  explained_by: 'unresolved config_file app/Config/mail.php'
+  note: 'BookStack''s configuration is in app/Config (its Application overrides configPath()). The report notes the changed app/Config/mail.php as configuration that config(''mail.…'') reads.'
 
 - pr: laravelio-1551
   id: ep:job:App\Jobs\UpdateProfile

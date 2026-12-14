@@ -103,6 +103,7 @@ final class LaravelRouteIssuesTest extends TestCase
         }
         self::assertSame('Route::auth() at routes/web.php:11 is not a router method (a macro, or a package\'s); the routes it registers are not read.', $byCode['route_macro Route::auth()']);
         self::assertStringContainsString('Acme\Blog\BlogServiceProvider', $byCode['package_routes_not_read acme/blog']);
+        self::assertSame("The action of the route GET|HEAD /action at routes/web.php:9 can't be read statically; it has no middleware of its own either, so it has no entry point (its groups' middleware is traced through their route_group entry points).", $byCode['route_action_unresolved routes/web.php:9'], 'only the web group\'s middleware');
         self::assertSame('The file of routes loaded at routes/web.php:16 has a computed path, read as routes/*.extra.php: the routes of routes/admin.extra.php are read, with inferred entry points.', $byCode['route_file_inferred routes/web.php:16']);
 
         $admin = array_values(array_filter($service->reader()->entryPoints($service->snapshotFor($service->resolve('HEAD')), 'route'), static fn(EntryPoint $e): bool => 'ep:route:GET:/admin' === $e->id));

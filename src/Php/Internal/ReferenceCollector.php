@@ -358,6 +358,15 @@ final class ReferenceCollector extends NodeVisitorAbstract
             return [$this->className($expr->class) ?? [], Strength::Proven, null, UnresolvedReason::UnknownReceiverType];
         }
 
+        // Eloquent: Post::query() is a query on Post, whose scopes `->published()` and `->scopes(['published'])` call.
+        if ($this->features->eloquentScopes && $expr instanceof Expr\StaticCall && $expr->class instanceof Name
+            && $expr->name instanceof Identifier && 'query' === $expr->name->toLowerString()) {
+            $models = $this->className($expr->class) ?? [];
+            if (1 === \count($models)) {
+                return [$models, Strength::Inferred, 'query on ' . $models[0], UnresolvedReason::UnknownReceiverType];
+            }
+        }
+
         // Magento's generated factories: XFactory::create() returns an X.
         if (($expr instanceof Expr\MethodCall || $expr instanceof Expr\NullsafeMethodCall) && $expr->name instanceof Identifier && 'create' === $expr->name->toLowerString()) {
             [$factories, , $factoryVia] = $this->typeOf($expr->var);
@@ -441,6 +450,9 @@ final class ReferenceCollector extends NodeVisitorAbstract
         if ('dispatch' === strtolower($method)) {
             $this->eventDispatch($node, $types, $line);
         }
+        if ($this->features->eloquentScopes && 'scopes' === strtolower($method)) {
+            $this->namedScopes($node, $types, $strength, $via, $reason, $line);
+        }
 
         if (1 === \count($types)) {
             $class = $this->currentClass();
@@ -462,6 +474,41 @@ final class ReferenceCollector extends NodeVisitorAbstract
         }
 
         $this->addUnresolved($reason, $node, $method);
+    }
+
+    /**
+     * Eloquent's `->scopes(['visible', 'ofType' => ['gallery']])` or `->scopes('visible')` applies each
+     * named scope as `->visible()` would (PhpAnalysisFeatures::$eloquentScopes): a call to each name
+     * on the receiver's type, or, as for any call, an unresolved one when the type is not known. A
+     * computed name is one more unresolved call, without a member.
+     *
+     * @param list<string> $types
+     */
+    private function namedScopes(Expr\MethodCall|Expr\NullsafeMethodCall $node, array $types, Strength $strength, ?string $via, UnresolvedReason $reason, int $line): void
+    {
+        $first = $node->args[0] ?? null;
+        $value = $first instanceof Node\Arg ? $first->value : null;
+        $names = [];
+        $computed = !$value instanceof Expr\Array_ && !$value instanceof Node\Scalar\String_;
+        foreach ($value instanceof Expr\Array_ ? $value->items : [$value] as $item) {
+            // A string item names a scope; a string key names one called with the item as its arguments.
+            $name = $item instanceof Node\ArrayItem ? ($item->key ?? $item->value) : $item;
+            if ($name instanceof Node\Scalar\String_ && 1 === preg_match('/^[A-Za-z_]\w*$/', $name->value)) {
+                $names[$name->value] = true;
+            } else {
+                $computed = true;
+            }
+        }
+        foreach (array_keys($names) as $name) {
+            match (\count($types)) {
+                1 => $this->addReference($this->source(), SymbolId::method($types[0], $name), ReferenceKind::Call, $strength, $line, 'scopes()' . (null === $via ? '' : ' on ' . $via)),
+                0 => $this->addUnresolved($reason, $node, $name),
+                default => $this->addUnresolved(UnresolvedReason::UnionReceiverType, $node, $name, $types),
+            };
+        }
+        if ($computed) {
+            $this->addUnresolved(UnresolvedReason::DynamicMethodName, $node, null);
+        }
     }
 
     /**

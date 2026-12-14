@@ -44,7 +44,9 @@ final class RouteIssues
                 $issues['middleware ' . $at] ??= new Issue('route_middleware_dynamic', $at, \sprintf('Some middleware of the route %s at %s is computed; a change to it alone may not mark the route changed.', $what, $at), $route->path, $route->line);
             }
             if (RouteAction::UNRESOLVED === $route->action->type) {
-                $issues['action ' . $at] ??= new Issue('route_action_unresolved', $at, \sprintf('The action of the route %s at %s can\'t be read statically; only its middleware is traced.', $what, $at), $route->path, $route->line);
+                // Without an action or middleware of its own, the route has nothing to trace to: no entry point.
+                $own = array_filter($route->middleware, static fn(RouteMiddleware $m): bool => null === $m->group && null !== $m->class);
+                $issues['action ' . $at] ??= new Issue('route_action_unresolved', $at, \sprintf('The action of the route %s at %s can\'t be read statically; %s', $what, $at, [] === $own ? 'it has no middleware of its own either, so it has no entry point (its groups\' middleware is traced through their route_group entry points).' : 'only its middleware is traced.'), $route->path, $route->line);
             } elseif (null !== $route->action->class) {
                 $controllers[SymbolId::classLike($route->action->class)->key] ??= [$route, $what];
             }

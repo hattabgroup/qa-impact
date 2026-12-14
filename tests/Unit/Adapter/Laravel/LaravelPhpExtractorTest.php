@@ -71,6 +71,10 @@ final class LaravelPhpExtractorTest extends TestCase
                 Route::get('h', 'UserController@older');
             });
             Route::get('i', $action);
+            $show = static fn () => app()->call(UserController::class);
+            Route::get('j', $show);
+            $show = 'not a closure';
+            Route::get('k', $show);
             PHP), LaravelFacts::ROUTE);
 
         $actions = array_map(static fn(ConfigFact $f): array => $f->data['action'], $routes);
@@ -85,7 +89,9 @@ final class LaravelPhpExtractorTest extends TestCase
             ['type' => 'controller', 'class' => $controller, 'method' => 'old', 'relative' => 'true'],
             ['type' => 'unresolved'],
             ['type' => 'unresolved'],
-        ], $actions);
+            ['type' => 'closure', 'symbol' => 'closure:routes/web.php@$show', 'parameters' => []],
+            ['type' => 'unresolved'],
+        ], $actions, 'a closure held in a variable is the action, until the variable is assigned something else');
         self::assertSame('users', $routes[5]->name, 'the name of an action array');
         self::assertSame(['auth'], $routes[5]->data['middleware']);
     }
@@ -1148,6 +1154,41 @@ final class LaravelPhpExtractorTest extends TestCase
         self::assertSame([], self::extract("<?php\nRoute::get('/', fn () => 1\n"));
         self::assertSame([], self::extract("<?php\nfunction add(int \$a, int \$b): int { return \$a + \$b; }\n"));
         self::assertSame([], self::extract("<?php\nnamespace App;\nclass Route { public static function get() {} }\nRoute::get('/x');\n", 'app/Route.php'), 'App\Route is not the facade');
+    }
+
+    public function testReadsAConfigurationDirectoryOtherThanConfig(): void
+    {
+        $override = self::ofType(self::extract(<<<'PHP'
+            <?php
+            namespace App;
+
+            class Application extends \Illuminate\Foundation\Application
+            {
+                public function configPath($path = '')
+                {
+                    return $this->basePath . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Config' . ($path ? DIRECTORY_SEPARATOR . $path : $path);
+                }
+            }
+
+            class Computed extends \Illuminate\Foundation\Application
+            {
+                public function configPath($path = '')
+                {
+                    return $this->basePath . DIRECTORY_SEPARATOR . $this->folder . DIRECTORY_SEPARATOR . 'config';
+                }
+            }
+            PHP, 'app/Application.php'), LaravelFacts::CONFIG_PATH);
+        $used = self::ofType(self::extract(<<<'PHP'
+            <?php
+            $app = new Illuminate\Foundation\Application(dirname(__DIR__));
+            $app->useConfigPath(base_path('settings'));
+            $app->useConfigPath(__DIR__ . '/../conf');
+            $app->useConfigPath($path);
+            PHP, 'bootstrap/app.php'), LaravelFacts::CONFIG_PATH);
+
+        $line = static fn(ConfigFact $f): string => $f->subject . ' ' . $f->name . ' ' . $f->value;
+        self::assertSame(['App\Application configPath app/Config'], array_map($line, $override), 'a computed segment before the last part is not read');
+        self::assertSame([' useConfigPath settings', ' useConfigPath conf'], array_map($line, $used));
     }
 
     /**

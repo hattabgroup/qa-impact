@@ -109,7 +109,7 @@ final class LaravelDescriptor
             componentPattern: '^[a-z0-9*_.-]+\/[a-z0-9*_.-]+$',
             componentExample: 'acme/billing',
             hintIssueCodes: [...HintDerivation::CODES, ViewDerivation::DYNAMIC],
-            phpFeatures: new PhpAnalysisFeatures(namedClosures: true, containerResolution: true),
+            phpFeatures: new PhpAnalysisFeatures(namedClosures: true, containerResolution: true, eloquentScopes: true),
             // view: "posts.show", "posts.*", "blog::post" (the app's override or the package's), "Users/Show" (an Inertia page)
             viewPaths: [
                 'resources/views/{name}.blade.php',

@@ -92,6 +92,9 @@ final class RouteCollector extends NodeVisitorAbstract
     /** @var array<string, Expr\Array_> variables last assigned a literal array, by name */
     private array $arrays = [];
 
+    /** @var array<string, Expr\Closure|Expr\ArrowFunction> variables last assigned a closure, by name: `$show = fn () => …; Route::get('/', $show)` */
+    private array $closures = [];
+
     /** @var list<array{Stmt\Foreach_, ?string, string, list<array{Expr, Expr}>}> the foreach loops being visited over a literal array: key and value variables, entries */
     private array $loops = [];
 
@@ -121,10 +124,11 @@ final class RouteCollector extends NodeVisitorAbstract
         } elseif ($node instanceof Expr\Include_) {
             $this->requireFile($node);
         } elseif ($node instanceof Expr\Assign && $node->var instanceof Expr\Variable && \is_string($node->var->name)) {
+            unset($this->arrays[$node->var->name], $this->closures[$node->var->name]);
             if ($node->expr instanceof Expr\Array_) {
                 $this->arrays[$node->var->name] = $node->expr;
-            } else {
-                unset($this->arrays[$node->var->name]);
+            } elseif ($node->expr instanceof Expr\Closure || $node->expr instanceof Expr\ArrowFunction) {
+                $this->closures[$node->var->name] = $node->expr;
             }
         } elseif ($node instanceof Stmt\Foreach_) {
             $this->enterLoop($node);
@@ -391,6 +395,9 @@ final class RouteCollector extends NodeVisitorAbstract
      */
     private function action(?Node $expr, RouteContext $context): array
     {
+        if ($expr instanceof Expr\Variable && \is_string($expr->name) && isset($this->closures[$expr->name])) {
+            $expr = $this->closures[$expr->name];
+        }
         if ($expr instanceof Expr\Closure || $expr instanceof Expr\ArrowFunction) {
             $symbol = PhpAst::closureName($expr);
 

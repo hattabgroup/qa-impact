@@ -9,10 +9,13 @@ use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Laravel\LaravelAdapter;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Impact\ImpactAnalyzer;
+use QaImpact\Impact\PossibleCallers;
 use QaImpact\Impact\ReachedEntryPoint;
 use QaImpact\Index\IndexedEdge;
+use QaImpact\Index\IndexedUnresolved;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
+use QaImpact\Result\AnalysisResult;
 use QaImpact\Tests\Support\LaravelSkeleton;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
@@ -259,6 +262,21 @@ final class LaravelModelImpactTest extends TestCase
                 {
                     return Order::paid()->get();
                 }
+
+                public function paidByName(): mixed
+                {
+                    return Order::query()->scopes(['paid'])->get();
+                }
+
+                public function paidOrder(Order $order): mixed
+                {
+                    return $order->scopes('paid')->first();
+                }
+
+                public function paidFrom($query): mixed
+                {
+                    return $query->scopes(['paid', 'recent' => [7]])->get();
+                }
             }
 
             PHP,
@@ -274,6 +292,8 @@ final class LaravelModelImpactTest extends TestCase
             Route::post('/orders/{order}/ship', [OrderController::class, 'ship']);
             Route::post('/pay/{user}', [OrderController::class, 'pay']);
             Route::get('/orders/paid', [OrderController::class, 'paid']);
+            Route::get('/orders/paid-by-name', [OrderController::class, 'paidByName']);
+            Route::get('/orders/{order}/paid', [OrderController::class, 'paidOrder']);
 
             PHP,
     ];
@@ -324,7 +344,16 @@ final class LaravelModelImpactTest extends TestCase
 
     public function testAChangeInAScopeListsWhatCallsIt(): void
     {
-        self::assertSame(['ep:route:GET:/orders/paid'], self::reached(['paid' => 'false']));
+        self::assertSame(['ep:route:GET:/orders/paid', 'ep:route:GET:/orders/paid-by-name', 'ep:route:GET:/orders/{order}/paid'], self::reached(['paid' => 'false']), "Order::paid(), Order::query()->scopes(['paid']), and \$order->scopes('paid') on a typed model");
+    }
+
+    public function testAScopeAppliedByNameOnAnUntypedQueryIsAPossibleCaller(): void
+    {
+        $result = self::analysis(['paid' => 'false']);
+        $possible = array_values(array_filter($result->possibleCallers, static fn(PossibleCallers $p): bool => 'paid' === $p->member));
+
+        self::assertCount(1, $possible);
+        self::assertSame(['App\Http\Controllers\OrderController::paidFrom()'], array_map(static fn(IndexedUnresolved $u): string => $u->source->display, $possible[0]->sample), "\$query->scopes(['paid', …]): the query's type is not known");
     }
 
     /**
@@ -353,14 +382,23 @@ final class LaravelModelImpactTest extends TestCase
      */
     private static function reached(array $changes): array
     {
-        $repo = self::project(self::DEFAULTS);
-        $base = $repo->commit('v1');
-        self::project([...self::DEFAULTS, ...$changes], $repo);
-        $head = $repo->commit('v2');
-        $result = (new ImpactAnalyzer(self::service($repo)))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
+        $result = self::analysis($changes);
         $ids = array_values(array_unique(array_map(static fn(ReachedEntryPoint $r): string => $r->entryPoint->id, $result->reached)));
         sort($ids);
 
         return $ids;
+    }
+
+    /**
+     * @param array<string, string> $changes values that differ in the head commit
+     */
+    private static function analysis(array $changes): AnalysisResult
+    {
+        $repo = self::project(self::DEFAULTS);
+        $base = $repo->commit('v1');
+        self::project([...self::DEFAULTS, ...$changes], $repo);
+        $head = $repo->commit('v2');
+
+        return (new ImpactAnalyzer(self::service($repo)))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
     }
 }

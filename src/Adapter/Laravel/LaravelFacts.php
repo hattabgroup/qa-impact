@@ -250,4 +250,11 @@ final class LaravelFacts
      * component: the template's PHP block declares `new class extends Component` (or uses Volt).
      */
     public const string BLADE = 'laravel_blade';
+
+    /**
+     * The app's configuration directory when the code sets one (ConfigPathCollector): subject the
+     * application class that overrides `configPath()` ('' for `useConfigPath()`), name `configPath`
+     * or `useConfigPath`, value the directory relative to the repository root (`app/Config`).
+     */
+    public const string CONFIG_PATH = 'laravel_config_path';
 }

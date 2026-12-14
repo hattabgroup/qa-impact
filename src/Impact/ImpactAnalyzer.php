@@ -74,7 +74,7 @@ final class ImpactAnalyzer
         $builder = new SeedBuilder($kinds, $this->index->settings()->php);
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
         $seeds = [
-            ...$builder->fromSymbols($symbols),
+            ...$builder->fromSymbols($symbols, static fn(string $side, SymbolId $node): bool => [] !== $graphs[$side]->notesFor($node)),
             ...$builder->fromConfiguration($reader, $compareBase, $compareHead),
             ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => $graphs[$side]->isLinked($node)),
         ];

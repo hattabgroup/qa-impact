@@ -21,6 +21,11 @@ use QaImpact\Php\SymbolId;
  * - `gate_ability`: what `Gate::define()` names;
  * - `eloquent_accessor` and `eloquent_relation`: a model's accessors, mutators and relations (its
  *   traits' included), which run when code reads `$post->title` or `$post->comments`;
+ * - `eloquent_property`: what a model declares for Eloquent to read rather than code (`$with`,
+ *   `$casts` or `casts()`, `$appends`, `$fillable`, `$table` …), which applies to every query, save
+ *   or serialisation of the model;
+ * - `config_file`: a file in the app's configuration directory when it is not config/ (an
+ *   `Application::configPath()` override, `useConfigPath()`), which `config('mail.…')` reads;
  * - `service_provider`: a provider's `register()` and `boot()`, which run on every request and command;
  * - `unrouted_controller_method`: a public method of a controller that no route the analysis read
  *   targets and no code calls: dead, or reached through a route it could not read.
@@ -29,7 +34,30 @@ use QaImpact\Php\SymbolId;
  */
 final class HintDerivation
 {
-    public const array CODES = ['policy_ability', 'gate_ability', 'eloquent_accessor', 'eloquent_relation', 'service_provider', 'unrouted_controller_method'];
+    public const array CODES = ['policy_ability', 'gate_ability', 'eloquent_accessor', 'eloquent_relation', 'eloquent_property', 'config_file', 'service_provider', 'unrouted_controller_method'];
+
+    /** The properties of a model Eloquent reads, and when: "every query of Post". */
+    private const array PROPERTIES = [
+        'with' => 'every query of %s eager-loads these relations',
+        'withCount' => 'every query of %s counts these relations',
+        'table' => 'every query of %s',
+        'connection' => 'every query of %s',
+        'primaryKey' => 'every query and route binding of %s',
+        'keyType' => 'every query and route binding of %s',
+        'incrementing' => 'every insert of %s',
+        'timestamps' => 'every save of %s',
+        'touches' => 'every save of %s touches these relations',
+        'casts' => 'reading and writing the attributes of %s',
+        'dates' => 'reading and writing the attributes of %s',
+        'dateFormat' => 'reading and writing the attributes of %s',
+        'attributes' => 'the default attributes of a new %s',
+        'fillable' => 'mass assignment of %s (create(), fill(), update())',
+        'guarded' => 'mass assignment of %s (create(), fill(), update())',
+        'appends' => 'the array and JSON form of %s (toArray(), API responses)',
+        'hidden' => 'the array and JSON form of %s (toArray(), API responses)',
+        'visible' => 'the array and JSON form of %s (toArray(), API responses)',
+        'perPage' => '%s::paginate()',
+    ];
 
     private const string PROVIDER = 'illuminate\support\serviceprovider';
     private const array CONTROLLERS = ['illuminate\routing\controller' => true, 'app\http\controllers\controller' => true];
@@ -42,6 +70,8 @@ final class HintDerivation
             ...self::policies($view, $models),
             ...self::gates($view),
             ...self::members($view, $chain),
+            ...self::properties($view, $models),
+            ...self::configFiles($view),
             ...self::providers($view, $chain),
             ...self::controllers($view, $chain, $routes),
         ]);
@@ -153,6 +183,54 @@ final class HintDerivation
                 'mutator' => new Issue('eloquent_accessor', SymbolId::method($fact->subject, $fact->name)->key, \sprintf('%s->%s = …', $variable, $fact->string('attribute')), $path, $fact->line),
                 default => new Issue('eloquent_accessor', SymbolId::method($fact->subject, $fact->name)->key, \sprintf('%s->%s', $variable, $fact->string('attribute')), $path, $fact->line),
             };
+        }
+
+        return $issues;
+    }
+
+    /**
+     * The properties of models Eloquent reads, and `casts()`, which Laravel 11+ reads as `$casts`.
+     *
+     * @param array<string, string> $models key → display
+     *
+     * @return list<Issue>
+     */
+    private static function properties(SnapshotView $view, array $models): array
+    {
+        $issues = [];
+        foreach ($models as $key => $model) {
+            $base = substr($model, (int) strrpos('\\' . $model, '\\'));
+            foreach ($view->symbolsWithPrefix($key . '::', ['property', 'method']) as $symbol) {
+                $name = substr($symbol['display'], (int) strrpos($symbol['display'], '::') + 2);
+                $name = 'property' === $symbol['kind'] ? ltrim($name, '$') : ('casts()' === $name ? 'casts' : null);
+                if (null !== $name && isset(self::PROPERTIES[$name]) && self::counts($symbol['path'])) {
+                    $issues[] = new Issue('eloquent_property', $symbol['key'], \sprintf(self::PROPERTIES[$name], $base), $symbol['path'], $symbol['line']);
+                }
+            }
+        }
+
+        return $issues;
+    }
+
+    /**
+     * The files of a configuration directory other than config/ (LaravelFacts::CONFIG_PATH).
+     *
+     * @return list<Issue>
+     */
+    private static function configFiles(SnapshotView $view): array
+    {
+        $issues = [];
+        foreach ($view->configFacts([LaravelFacts::CONFIG_PATH]) as ['path' => $path, 'fact' => $fact]) {
+            $directory = trim($fact->value, '/');
+            if ('' === $directory || 'config' === $directory || !self::counts($path)) {
+                continue;
+            }
+            foreach ($view->symbolsWithPrefix(SymbolId::file($directory . '/')->key, ['file']) as $symbol) {
+                $name = substr($symbol['display'], \strlen($directory) + 1, -4);
+                if (str_ends_with($symbol['display'], '.php')) {
+                    $issues[] = new Issue('config_file', $symbol['key'], \sprintf("config('%s.…'): test the features that use it, and the services it sets up", str_replace('/', '.', $name)), $symbol['path'], 1);
+                }
+            }
         }
 
         return $issues;
