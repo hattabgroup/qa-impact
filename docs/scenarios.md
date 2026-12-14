@@ -60,10 +60,11 @@ scenarios:
 
 ## Selectors
 
-Each `entry_points` item has exactly one key. In a value, `*` matches any characters, and matching ignores case.
+Each `entry_points` item has exactly one key. In a value, `*` matches any characters, and matching ignores case. The entry point selectors depend on the framework; a catalog may use those of every adapter that runs on the project.
 
 | Selector | Example | Matches |
 |---|---|---|
+| **Magento** | | |
 | `rest` | `"GET /V1/carts/mine"`, `"/V1/carts/*"` (any method) | A REST route from `webapi.xml` |
 | `soap` | `'Magento\Quote\Api\CartManagementInterface::placeOrder'` | A SOAP service operation |
 | `http` | `"frontend:checkout/cart/add"`, `"checkout/cart/*"` (any area) | A controller: `[area:]frontName/controller/action` |
@@ -71,15 +72,24 @@ Each `entry_points` item has exactly one key. In a value, `*` matches any charac
 | `graphql` | `"Query.products"`, `"Mutation.placeOrder"` | A GraphQL field with a resolver |
 | `cron` | `"sales_clean_quotes"` | A cron job |
 | `consumer` | `"async.operations.all"` | A message-queue consumer |
+| **Laravel** ([laravel.md](laravel.md)) | | |
+| `route` | `"GET /users/{user}"`, `"/users/*"` (any method) | A route: `METHOD /uri`, with its parameters as written (`{user}`, `{post?}`). `PUT` stands for `PUT\|PATCH`, and `ANY` for `Route::any()`. |
+| `route_group` | `"web"`, `"api"`, `"global"` | Every route of a middleware group, reached through the group's middleware (`global`: the global middleware) |
+| `livewire` | `"cart-summary"`, `"pages::settings"` | A Livewire component by its name |
+| `filament` | `'admin:App\Filament\Resources\OrderResource'`, `'admin:App\Filament\Resources\OrderResource*'` (with its pages) | What a Filament panel serves: `panel:class` |
+| `command` | `"invoices:send"` | An Artisan command by its name |
+| `job` | `'App\Jobs\SendInvoice'` | A queued job, or a queued listener, by its class |
+| `schedule` | `"command:invoices:send"`, `'job:App\Jobs\Prune'`, `"call:*"` | A scheduled task: `command:`, `job:` or `call:` and what it runs |
+| **Any framework** | | |
 | `entry_point` | `"ep:rest:POST:/V1/carts/mine/*"` | Any entry point id as it appears in the report |
 | `event` | `"sales_order_place_after"` | An event the change's trace passes through |
 | `symbol` | `'Magento\Quote\Model\QuoteManagement::placeOrder'` or `'Acme\Cart\Model\Adder'` | A PHP method (or a class and all its methods) whose code can run the changed code |
 | `view` | `"posts.show"`, `"posts.*"`, `"blog::post"`, `"Users/Show"`, or a path such as `"resources/views/layouts/app.blade.php"` | A view file the change's trace passes through, the changed file included. Laravel: a Blade dot name (`resources/views/posts/show.blade.php`), a package view by its namespace (the app's override or the package's file), or an Inertia page (`resources/js/Pages/Users/Show.*`). Other frameworks: the file's path. |
-| `module` | `"Magento_Checkout"` | A module with a changed file, or whose entry point the change reaches. A module the trace only passes through does not count. |
+| `module` | `"Magento_Checkout"` | A module with a changed file, or whose entry point the change reaches. A module the trace only passes through does not count. Laravel apps have no components, so it matches nothing there. |
 
-Only the entry-point selectors (`rest` … `entry_point`, including `layout`) **cover** an entry point. A scenario matched through `symbol`, `event`, `view` or `module` is still listed under "Scenarios to run", but it does not remove entry points from "Entry points without a scenario". Prefer entry-point selectors: they say what QA actually calls.
+Only the entry-point selectors (Magento's and Laravel's, and `entry_point`) **cover** an entry point. A scenario matched through `symbol`, `event`, `view` or `module` is still listed under "Scenarios to run", but it does not remove entry points from "Entry points without a scenario". Prefer entry-point selectors: they say what QA actually calls.
 
-The easiest way to write a selector is to copy it from a report. The "Entry points without a scenario" section shows each entry point as, for example, REST `POST /V1/carts/mine`, which you write as `rest: "POST /V1/carts/mine"`.
+The easiest way to write a selector is to copy it from a report. The "Entry points without a scenario" section shows each entry point as, for example, REST `POST /V1/carts/mine`, which you write as `rest: "POST /V1/carts/mine"`, or route `GET /users/{user}`, which you write as `route: "GET /users/{user}"`.
 
 ## Checking a catalog
 
@@ -108,7 +118,7 @@ Editors can also check the file against [resources/schema/qa-scenarios.v1.json](
 
 - **Evidence** is how certain the link is:
   - `proven`: every step is an exact reference;
-  - `inferred`: at least one step relies on a declared type, an interface or a di.xml preference;
+  - `inferred`: at least one step relies on a declared type, an interface, a di.xml preference, a container binding or a convention;
   - `module`: matched by a module selector.
 - **Why** shows the chain from the changed code to what the scenario names, with a file and line for each step. For example: *`DefaultGreeter::greet()` changed ← `GreeterInterface::greet()` (di preference) ← REST `GET /V1/acme/greeting`*.
 - **Linked tests** are tests the scenario declares, and tests that reference the changed code directly. The tool never guesses tests from similar names.

@@ -1,8 +1,8 @@
 # QA Impact
 
-QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI. Optionally, the dashboard asks an AI model to write test cases from a report.
+QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. It understands Magento 2 and Laravel projects. The core works offline, with no AI. Optionally, the dashboard asks an AI model to write test cases from a report.
 
-> **Status:** 0.1, the first stable release. It runs in production GitLab CI. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/ci-github.md](docs/ci-github.md) for GitHub Actions, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
+> **Status:** 0.1 is the stable release, for Magento 2. It runs in production GitLab CI. `main` is 0.2, which adds Laravel ([docs/laravel.md](docs/laravel.md)) and a GitHub Action. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/ci-github.md](docs/ci-github.md) for GitHub Actions, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
 
 ## Requirements
 
@@ -48,6 +48,8 @@ bin/qa-impact index:build --repo=/path/to/your/project --rev=HEAD
 bin/qa-impact index:callers 'Acme\Shop\Model\Cart::save()' --repo=/path/to/your/project
 bin/qa-impact magento:modules --repo=/path/to/your/project
 bin/qa-impact magento:bindings 'Magento\Catalog\Api\ProductRepositoryInterface' --repo=/path/to/your/project
+bin/qa-impact laravel:routes --repo=/path/to/your/laravel-app                                # the routes it reads; --compare=<route:list --json>
+bin/qa-impact laravel:bindings 'App\Contracts\PaymentGateway' --repo=/path/to/your/laravel-app
 bin/qa-impact entry-points --kind=rest --repo=/path/to/your/project
 bin/qa-impact index:issues --repo=/path/to/your/project
 bin/qa-impact analyze --repo=/path/to/your/project --base=v1.2.0 --head=v1.3.0 --out=qa-impact-out
@@ -64,7 +66,7 @@ bin/qa-impact repro:init /tmp/repro                                             
 
 `analyze` writes `qa-impact-out/qa-impact.json` (schema [v1](resources/schema/qa-impact-result.v1.json)) and `qa-impact-out/qa-impact.md`, a checklist for QA:
 - **Scenarios to run.** Scenarios from your team's catalog (`scenarios.catalogs`, see [docs/scenarios.md](docs/scenarios.md)) that the change reaches, by business priority. Each has steps, expected outcomes and a "why" line with the evidence.
-- **Entry points without a scenario.** REST and SOAP services, controllers, cron jobs, queue consumers and GraphQL fields the change reaches that no scenario names. Each has a question for QA. Without a catalog, every reached entry point is listed here.
+- **Entry points without a scenario.** The entry points the change reaches that no scenario names. For Magento these are REST and SOAP services, controllers, pages, cron jobs, queue consumers and GraphQL fields. For Laravel they are routes, Livewire components, Filament pages, Artisan commands, queued jobs and scheduled tasks. Each has a question for QA. Without a catalog, every reached entry point is listed here.
 - **What changed and linked tests.** The changed symbols and configuration, and the tests that reference the changed code.
 - **Evidence.** The shortest path to each entry point, with revision, file and line for every hop.
 - **Caveats.** The places the trace could not follow, possible callers it could not prove, where traces stopped, and the affected modules.
@@ -101,7 +103,7 @@ make check-all        # 8.3, 8.4, 8.5 and 8.6
 
 ## Contributing
 
-Contributions are welcome: bug reports, reports of wrong results, fixes, and support for more Magento features and frameworks. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Report a wrong result with the [inaccurate finding](https://github.com/hattabgroup/qa-impact/issues/new?template=inaccurate-finding.yml) form ([how](docs/reporting-inaccurate-findings.md)), and security problems as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions are welcome: bug reports, reports of wrong results, fixes, and support for more Magento and Laravel features. A new framework is an adapter ([docs/adapter-api.md](docs/adapter-api.md)). Read [CONTRIBUTING.md](CONTRIBUTING.md) to get started. Report a wrong result with the [inaccurate finding](https://github.com/hattabgroup/qa-impact/issues/new?template=inaccurate-finding.yml) form ([how](docs/reporting-inaccurate-findings.md)), and security problems as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

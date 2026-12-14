@@ -1,6 +1,8 @@
 # Installing QA Impact
 
-QA Impact is a command-line tool. Install it **on its own**, next to the projects it analyses, not as a dependency of them: it reads the project you point it at with `--repo`, and never runs the project's code. So the PHP version that runs QA Impact doesn't have to match your project's. A Magento 2.4.7 project on PHP 8.2 can be analysed by QA Impact on PHP 8.4.
+QA Impact is a command-line tool. Install it **on its own**, next to the projects it analyses, not as a dependency of them: it reads the project you point it at with `--repo`, and never runs the project's code. So the PHP version that runs QA Impact doesn't have to match your project's. A Magento 2.4.7 project on PHP 8.2, or a Laravel 10 application on PHP 8.1, can be analysed by QA Impact on PHP 8.4.
+
+It works on Magento 2 and Laravel projects, and finds out which one it is looking at ([support matrix](support-matrix.md); for Laravel, [laravel.md](laravel.md)).
 
 ## Requirements
 
@@ -53,18 +55,21 @@ bin/qa-impact --version
 qa-impact --version
 ```
 
-To see a full report in a minute, build the synthetic example from a clone of this repository, and compare your result with the expected one ([examples/acme-shop](../examples/acme-shop/README.md)):
+To see a full report in a minute, build a synthetic example from a clone of this repository, and compare your result with the expected one: [examples/acme-shop](../examples/acme-shop/README.md) for Magento, [examples/laravel-shop](../examples/laravel-shop/README.md) for Laravel.
 
 ```
 examples/acme-shop/build.sh /tmp/acme
 qa-impact analyze --repo=/tmp/acme --base=v1 --head=v2
+
+examples/laravel-shop/build.sh /tmp/shop
+qa-impact analyze --repo=/tmp/shop --base=v1 --head=v2
 ```
 
 On PHP older than 8.3, `qa-impact` prints `QA Impact requires PHP 8.3 or newer; you are running 8.2.x.` and exits with code 2, and `composer create-project` refuses to install it.
 
 ## The index cache
 
-The first run on a project indexes it, `vendor/` included, which takes a few minutes on a large Magento project. Later runs reuse the index.
+The first run on a project indexes it, `vendor/` included when it is installed. That takes a few minutes on a large Magento project, and about a minute on a large Laravel application with its dependencies installed. Later runs reuse the index and take seconds.
 
 - **Where:** `$XDG_CACHE_HOME/qa-impact/<hash of the repository path>`, or `~/.cache/qa-impact/…` when `XDG_CACHE_HOME` isn't set. Change it with `--cache-dir` or `QA_IMPACT_CACHE_DIR`.
 - **Cleaning up:** `qa-impact index:gc --repo=<project>` deletes old snapshots. Deleting the folder is also safe: the next run builds it again.
