@@ -20,6 +20,8 @@ To see a complete report first, build the synthetic shop in [examples/laravel-sh
 
 In GitHub Actions, use `hattabgroup/qa-impact@v0.2` ([ci-github.md](ci-github.md)). In GitLab CI, see [ci.md](ci.md).
 
+Until 0.2.0 is released, the `:0.2` image and the `@v0.2` action don't exist yet. Use the pre-release instead: the image `ghcr.io/hattabgroup/qa-impact:0.2.0-beta.1`, and `hattabgroup/qa-impact@v0.2.0-beta.1` with `image: ghcr.io/hattabgroup/qa-impact:0.2.0-beta.1`.
+
 ## What the report lists
 
 `qa-impact-out/qa-impact.md` is the checklist, and `qa-impact.json` has the same content for tools. For a Laravel application, the entry points are:

@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. It understands Magento 2 and Laravel projects. The core works offline, with no AI. Optionally, the dashboard asks an AI model to write test cases from a report.
 
-> **Status:** 0.1 is the stable release, for Magento 2. It runs in production GitLab CI. `main` is 0.2, which adds Laravel ([docs/laravel.md](docs/laravel.md)) and a GitHub Action. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/ci-github.md](docs/ci-github.md) for GitHub Actions, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
+> **Status:** 0.1 is the stable release, for Magento 2. It runs in production GitLab CI. 0.2.0-beta.1 is a pre-release of 0.2, which adds Laravel ([docs/laravel.md](docs/laravel.md)) and a GitHub Action. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/ci-github.md](docs/ci-github.md) for GitHub Actions, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
 
 ## Requirements
 
