@@ -4,6 +4,9 @@
 # On a pull request it runs twice in one job: the first run writes the job summary, uploads the artifact
 # and comments on the pull request; the second, with the same result, must leave that one comment as it
 # is. A rerun of the job must too. On a push, mode push.
+#
+# The job summary is not checked here: each step has its own $GITHUB_STEP_SUMMARY file, so a later step
+# can't read what the action wrote. GitHubActionTest checks the summary.
 name: Action self-test
 
 on:
@@ -62,7 +65,6 @@ jobs:
         run: |
           test "$EXIT_CODE" = 0 && test "$STATUS" = complete
           diff <(jq -S 'del(.run, .tool, .input)' "$REPORT_DIR/qa-impact.json") <(jq -S 'del(.run, .tool, .input)' "$SHOP/expected/qa-impact.json")
-          grep -qF '### Scenarios to run (2)' "$GITHUB_STEP_SUMMARY"
 
       - name: QA Impact, again with the same result
         id: second
