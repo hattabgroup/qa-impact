@@ -1,0 +1,612 @@
+# Pull requests for the Laravel validation (v0.2 stage L10.2), labelled before QA Impact runs on them.
+# How to label: LABELLING.md. Chosen by a fixed rule, not by what the tool handles: for each category,
+# the most recent merged pull request before the app's pinned commit (corpus.yml) whose diff matches
+# the category, that changes app code and at most 20 files, two per category from different apps
+# where the history has them. base is the commit before the merge (first parent), head the merge or
+# squash commit. filament-demo has no pull request that changes app code; pingcrm's Inertia pull
+# requests are on Laravel 8, the only ones it has.
+#
+# First labels (labeller: claude): AI agents that read only each app's code at base and head, with
+# LABELLING.md, and had no access to QA Impact's code or output. Their ids were then checked against
+# the apps' route files and classes; one label was dropped (koel #3023, see its note).
+
+prs:
+- app: koel
+  number: 3031
+  url: https://github.com/koel/koel/pull/3031
+  title: 'fix: stop embeds from sharing the login rate limit (#3031)'
+  category: routes
+  merged: '2026-10-27'
+  laravel: ^13.0
+  base: 36e5a2d3bd22d6b31ef0bffebc7dfcd9f32297c7
+  head: aa9023252e4ab0528e6dd090cb7faa2ab08b4bbc
+  files: 2
+  expected:
+  - id: ep:route:GET:/api/embeds/{embed}/{options}
+    why: The route moved out of the throttle:10,1 login group into a new group with embeds.enabled and throttle:60,1,embeds, so its limit and rate-limit bucket change.
+  - id: ep:route:POST:/api/embed-options
+    why: EmbedOptionsController::encrypt moved out of the throttle:10,1 login group into the embeds.enabled plus throttle:60,1,embeds group, so its limit and bucket change.
+  - id: ep:route:GET:/embeds/{embed}/stream/{song}/{options}
+    why: StreamEmbedController's throttle changed from throttle:60,1 to throttle:60,1,embeds. Before, it used the same unprefixed IP key as the login throttle; now it has its own embeds bucket.
+  - id: ep:route:POST:/api/me
+    why: The login route's throttle:10,1 bucket is no longer used up by embed payload, options and stream requests, so its rate limit now behaves differently. Included as the main login route in that group.
+  note: Every other route in the throttle:10,1 group shares the same login bucket and is affected the same way. They were left out because their own code did not change. They are POST /api/me/otp, POST
+    /api/me/two-factor-challenge, GET /api/me/passkey-login-options, POST /api/me/passkey-login, DELETE /api/me, POST /api/forgot-password, POST /api/reset-password, GET /api/invitations, POST /api/invitations/accept
+    and POST /api/email-change/confirm/{user}. GET /demo/new-session also uses throttle:10,1 with the same key.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: bookstack
+  number: 5860
+  url: https://github.com/BookStackApp/BookStack/pull/5860
+  title: BookStackApp/api_image_data_endpoint
+  category: routes
+  merged: '2025-10-31'
+  laravel: ^v12.26.4
+  base: 652124abaf8888339190bf2cbfd74c225ae28421
+  head: 7881bddce00548298995138754eeb01b6a65608e
+  files: 7
+  expected:
+  - id: ep:route:GET:/api/image-gallery/url/data
+    why: New route to ImageGalleryApiController::readDataForUrl, which validates the url, removes the /uploads/images/ base, checks the new ImageService::pathAccessible (secure-restricted permission check,
+      file exists, image mime) and streams the image data.
+  - id: ep:route:GET:/api/image-gallery/{id}/data
+    why: New route to ImageGalleryApiController::readData, which finds the image through the changed Image::scopeVisible and streams it with streamImageFromStorageResponse.
+  - id: ep:route:GET:/api/image-gallery/{id}
+    why: read() uses Image::scopeVisible, which now also limits results to gallery and drawio types, so user, cover and system images now return 404; its docblock (shown in the API docs) also changed.
+  - id: ep:route:GET:/api/image-gallery
+    why: list() goes through the changed Image::scopeVisible (the new type whereIn sits next to the existing one); check that the listing and its counts are the same.
+  - id: ep:route:GET:/api/docs
+    why: ApiDocsGenerator builds this page by reflecting over the api routes and controller docblocks, and reads the dev/api example request files, so the two new endpoints, the new example request file
+      and the edited read() description show up here.
+  - id: ep:route:GET:/api/docs.json
+    why: The same ApiDocsGenerator output as JSON, which now includes readData and readDataForUrl.
+  note: The filesystems.php change is only a comment. ImageService::pathAccessible is called only by the new endpoint. Image::scopeVisible is used only in ImageGalleryApiController; ImageRepo's scopes('visible')
+    applies to pages, not images, so the web image manager routes are not affected. Routes load through RouteServiceProvider with the api/ prefix.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: koel
+  number: 3011
+  url: https://github.com/koel/koel/pull/3011
+  title: 'fix: limit where tokens work and revoke sessions on password changes (#3011)'
+  category: middleware
+  merged: '2026-10-21'
+  laravel: ^13.0
+  base: 24046efac2118ba482855cbc3dc8f07f9b3a0e0f
+  head: fac6f8d4a8ffff01597efc4613c1de315cd1564a
+  files: 17
+  expected:
+  - id: ep:route:PUT:/api/me/password
+    why: ChangePasswordController now calls TokenManager::destroyOtherSessions after refreshApiToken. refreshApiToken now also carries the composite audio token in the cache over to the new token.
+  - id: ep:route:POST:/api/reset-password
+    why: AuthenticationService::tryResetPasswordUsingBroker now calls TokenManager::destroyTokens after saving the new password.
+  - id: ep:route:PUT:/api/users/{user}
+    why: UserController::update calls UserService::updateUser, which now destroys all of the user's tokens when the password changed.
+  - id: ep:route:PUT:/api/user/{user}
+    why: This is the singular apiResource alias of UserController::update, so it reaches the same new destroyTokens step in UserService::updateUser.
+  - id: ep:command:koel:admin:change-password
+    why: ChangePasswordCommand now calls TokenManager::destroyTokens after changing the password.
+  - id: ep:route:GET:/play/{songId}/{transcode?}/{bitRate?}
+    why: Its audio.auth middleware (AuthenticateAudioRequests) now uses Auth::setUser instead of guard('web'). song.play is also one of the four routes where AuthServiceProvider still reads api_token or
+      t from the query string.
+  - id: ep:route:GET:/radio/stream/{radioStation}
+    why: It uses the changed audio.auth middleware, and radio.stream is on the new list of routes that accept a token in the query string.
+  - id: ep:route:GET:/download/songs
+    why: It uses the changed audio.auth middleware, and songs.download is on the new list of routes that accept a token in the query string. The route exists only when koel.download.allow is on.
+  - id: ep:route:GET:/itunes/song/{album}
+    why: The web auth group now uses App Authenticate, which requires tokenCan('*'). iTunes.viewSong is on the new query-token list. The route exists only when ITunes::used().
+  - id: ep:route:GET:/api/data
+    why: The auth alias is now App\Http\Middleware\Authenticate, which rejects tokens without the '*' ability such as audio-only tokens. sanctum.guard is now empty and query tokens no longer work here.
+      This is the main SPA bootstrap call.
+  - id: ep:route:GET:/api/me
+    why: It is behind the new auth middleware, which needs a full-ability token, and Sanctum no longer falls back to the web query-token guard.
+  - id: ep:route:POST:/api/broadcasting/auth
+    why: It is behind the new auth middleware and the change to how Sanctum finds the token, so authentication for realtime channels changes.
+  - id: ep:route:GET:/api/one-time-token
+    why: It is behind the new auth middleware, which needs a full-ability token.
+  - id: ep:route:DELETE:/api/me/sessions/others
+    why: It is behind the new auth middleware and calls TokenManager::destroyOtherSessions, which this PR now also uses on password change. Worth checking alongside it.
+  - id: ep:route:GET:/api/overview
+    why: It is behind the new auth middleware, which needs a full-ability token, and Sanctum no longer reads tokens from the query here.
+  - id: ep:route:GET:/api/songs
+    why: It is behind the new auth middleware, which needs a full-ability token.
+  - id: ep:route:PUT:/api/me
+    why: It is behind the new auth middleware. ProfileController::update can change the password through updateOwnProfile, which did not get the new token revocation, so check that the profile path still
+      works.
+  - id: ep:route:GET:/api/songs/{song}/play-url
+    why: It is behind the new auth middleware. It returns the play URL that is then authenticated through the changed audio and query-token paths.
+  - id: ep:route:POST:/api/upload
+    why: It is behind the new auth middleware, which needs a full-ability token.
+  - id: ep:route:GET:/api/search
+    why: It is behind the new auth middleware, which needs a full-ability token.
+  note: About 180 more routes in the api/ auth group and the web auth group are reached by the new 'auth' alias (Authenticate, which requires the '*' ability) and by sanctum.guard=[]. Representative ones
+    are listed. Before this PR, ?api_token= or ?t= worked on any API route through Sanctum's web-guard fallback. Now it works only on song.play, radio.stream, songs.download and iTunes.viewSong.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: bookstack
+  number: 5405
+  url: https://github.com/BookStackApp/BookStack/pull/5405
+  title: BookStackApp/public_theme_files
+  category: middleware
+  merged: '2025-01-14'
+  laravel: ^v11.37
+  base: b9751807e7bad4b7d477b6977f630881f730abad
+  head: 786a434c03faa996e630f4a0a523567d3b093f43
+  files: 17
+  expected:
+  - id: ep:route:GET:/theme/{theme}/{path}
+    why: New public route (outside the auth group, with path matching .*) to ThemeController::publicFile. It normalises the path with FilePathNormalizer, compares the theme with ThemeService::getTheme,
+      serves the file through the new DownloadResponseFactory::streamedFileInline with a mime type guessed from the extension, and sets max-age; the global PreventResponseCaching middleware now skips the
+      no-cache headers for theme/ paths.
+  - id: ep:route:GET:/attachments/{id}
+    why: With ?open=true, AttachmentController::get calls streamedInline, which now passes the file extension to RangeSupportedStream::sniffMime and WebSafeMimeSniffer::sniff, so text/plain attachments
+      ending in .css, .js, .json or .csv now get those content types.
+  - id: ep:route:GET:/books/{bookSlug}/export/zip
+    why: BookExportController::zip now calls streamedFileDirectly without the size; the factory now runs filesize() itself.
+  - id: ep:route:GET:/books/{bookSlug}/chapter/{chapterSlug}/export/zip
+    why: ChapterExportController::zip uses the changed streamedFileDirectly signature, which now works out the file size itself.
+  - id: ep:route:GET:/books/{bookSlug}/page/{pageSlug}/export/zip
+    why: PageExportController::zip uses the changed streamedFileDirectly signature, which now works out the file size itself.
+  note: Left out because they are refactors with the same behaviour. theme_path() now reads Theme::getTheme(), which is config('view.theme') ?? '', and it is used by theme views, lang, icons and functions.php.
+    FileStorage and ImageStorageDisk now call FilePathNormalizer, which wraps the same WhitespacePathNormalizer; these sit behind attachment and image upload and serving routes such as GET /uploads/images/{path}.
+    PreventResponseCaching is global middleware but only changes for paths starting with theme/. WebSafeMimeSniffer callers in PageContent and ZipExportReader pass no extension, so they behave as before.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: koel
+  number: 3009
+  url: https://github.com/koel/koel/pull/3009
+  title: 'refactor: remove the unused download facade and local path lookup (#3009)'
+  category: container
+  merged: '2026-10-20'
+  laravel: ^13.0
+  base: 97979720625a0458ed6e69eaec1482a3255b1f63
+  head: 8065809863061290538e32a40a5bbbe82600e9db
+  files: 5
+  expected:
+  - id: ep:route:GET:/download/songs
+    why: DownloadSongController uses DownloadService, which lost its unused getLocalPath method and File import. Included as a low-risk smoke check because getDownloadable did not change. The route exists
+      only when koel.download.allow is on.
+  - id: ep:route:GET:/rest/download{format?}
+    why: Subsonic DownloadController injects DownloadService, which was edited in this PR. Included as a low-risk smoke check because getDownloadable did not change.
+  note: The PR deletes the Download facade, DownloadServiceProvider, the 'Download' container binding, the 'Download' alias in config/app.php and DownloadService::getLocalPath. Nothing in app, routes, config
+    or resources used any of them at base, so no behaviour should change. The two download routes are listed only because they touch the edited DownloadService class.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: koel
+  number: 2935
+  url: https://github.com/koel/koel/pull/2935
+  title: 'perf: skip repeated license checks, unused song relations, and token writes per request (#2935)'
+  category: container
+  merged: '2026-10-14'
+  laravel: ^13.0
+  base: 9d355ff43d2740090657eafd3ec9bd478c125b0f
+  head: 42b6b7e8a7f4268f90ba5e9d842569c159078b5b
+  files: 14
+  expected:
+  - id: ep:route:POST:/api/licenses/activate
+    why: LicenseService::activate now stores the activated status in the new in-memory resolvedStatus, and the License facade binding changed from singleton to scoped.
+  - id: ep:command:koel:license:activate
+    why: It calls LicenseService::activate, which now stores the activated status in resolvedStatus.
+  - id: ep:command:koel:license:deactivate
+    why: It calls getStatus, which is now memoized, and then deactivate. deleteLicense is now an instance method that also clears resolvedStatus.
+  - id: ep:command:koel:license:status
+    why: It calls getStatus(checkCache false), which now goes through the new memoization wrapper around resolveStatus.
+  - id: ep:command:koel:doctor
+    why: DoctorCommand::checkPlusLicense calls License::getStatus(checkCache false) through the now-scoped License facade and the memoized getStatus.
+  - id: ep:route:GET:/api/data
+    why: FetchInitialDataController calls getStatus and License::isPlus for koel_plus, theme and uses_ai, and these are now memoized. Sanctum now uses the new PersonalAccessToken model, which skips last_used_at
+      writes for tokens used within the last minute.
+  - id: ep:route:GET:/api/songs
+    why: Song no longer eager-loads analysis by default. SongBuilder::withUserContext now eager-loads analysis only on Plus, and SongResource reads loudness and true_peak lazily. The owner relation also
+      drops the roles and permissions eager loads.
+  - id: ep:route:GET:/api/songs/{song}
+    why: SongResource's loudness and true_peak are now lazy closures, and Song no longer includes analysis in its default $with.
+  - id: ep:route:GET:/api/albums/{album}/songs
+    why: The song list is built through SongRepository and withUserContext, which now adds the analysis eager load only for Plus, and SongResource reads loudness and true_peak lazily.
+  - id: ep:route:GET:/api/artists/{artist}/songs
+    why: The song list goes through withUserContext, which has the new Plus-only analysis eager load, and through SongResource with lazy loudness and true_peak.
+  - id: ep:route:GET:/api/playlists/{playlist}/songs
+    why: Playlist songs go through withUserContext, which has the new Plus-only analysis eager load, and through SongResource.
+  - id: ep:route:GET:/api/queue/fetch
+    why: Queue songs go through withUserContext, which has the new Plus-only analysis eager load, and through SongResource with lazy loudness and true_peak.
+  - id: ep:route:GET:/api/songs/favorites
+    why: Favourite songs go through withUserContext(favoritesOnly) and SongResource, both changed for analysis loading.
+  - id: ep:route:GET:/api/songs/recently-played
+    why: Recently played songs go through withUserContext and SongResource, both changed for analysis loading.
+  - id: ep:route:GET:/api/overview
+    why: The overview song lists go through withUserContext and SongResource, so analysis loading changes there. License::isPlus calls are now memoized per request.
+  - id: ep:route:GET:/api/search/songs
+    why: Song search results go through withUserContext and SongResource, both changed for analysis loading.
+  - id: ep:route:POST:/api/songs/by-ids
+    why: Songs fetched by ids go through withUserContext and SongResource, both changed for analysis loading.
+  - id: ep:route:GET:/api/songs/{song}/waveform
+    why: The song bound to the route no longer comes with the partial analysis relation by default. FetchSongWaveformController loads the analysis itself, so check that the waveform is still returned.
+  - id: ep:route:GET:/play/{songId}/{transcode?}/{bitRate?}
+    why: The audio token is checked through Sanctum, which now uses the new PersonalAccessToken model that skips last_used_at saves within a minute. Streaming requests are frequent, so this is where the
+      skipped token writes matter most.
+  - id: ep:route:POST:/api/upload
+    why: The returned SongResource is for a song not loaded through withUserContext. Without analysis in Song's default $with, loudness and true_peak are now lazy-loaded on Plus.
+  note: RestrictPlusFeatures, which calls License::isCommunity, runs in both the web and api middleware groups, so the memoized getStatus and scoped License binding reach every web and api route. Every
+    Sanctum-authenticated route uses the new PersonalAccessToken::save behaviour. Many more song-returning routes use SongRepository and withUserContext, for example genres/{genre?}/songs, genres/{genre?}/songs/queue,
+    songs/in-folder, browse/songs, podcasts episodes and the embed payload. Queued RunCommandJob schedules such as koel:scan are affected by the scoped License binding in long-running workers. These were
+    left out because of the cap.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: koel
+  number: 3079
+  url: https://github.com/koel/koel/pull/3079
+  title: 'feat: tell open tabs right away when a new version is deployed (#3079)'
+  category: events
+  merged: '2026-11-02'
+  laravel: ^13.0
+  base: 34bcebdd138b5b30209fd426dfe0c0c648992c44
+  head: 946aca2bcf693ffefc0874bb89ff86c9115ad251
+  files: 9
+  expected:
+  - id: ep:command:koel:announce-update
+    why: New AnnounceUpdateCommand reads the build id from BuildIdentifier and broadcasts the new NewVersionDeployed event (ShouldBroadcastNow, public channel 'koel', 'app.updated'), or warns when there
+      is no front-end build.
+  - id: ep:command:koel:init
+    why: InitCommand::handle now ends with announceUpdate(), which runs koel:announce-update through Artisan::call inside rescue() and reports the result as a task line.
+  - id: ep:route:GET:/
+    why: Renders index.blade.php, which loads the SPA. The SPA's broadcastSubscriber now subscribes to the public 'koel' channel and calls announceIfBuildChanged on 'app.updated', and http.ts now uses the
+      shared announceIfBuildChanged helper (utils/deployment.ts) to compare the x-koel-build header. Included even though the change is front-end JS only.
+  - id: ep:route:GET:/{fallbackPlaceholder}
+    why: The Route::fallback closure (when clean URLs are on) renders the same SPA as GET /, so it gets the same new-version announcement from the broadcast and from the refactored http.ts response hook.
+  - id: ep:route:GET:/remote
+    why: Renders remote.blade.php (remote/app.ts). The remote app uses http.ts through authService and shows UpdateNotification, so it reaches the refactored build-header check. Included as a lower-confidence
+      pick.
+  note: No server listener handles NewVersionDeployed; it is broadcast straight to the browser (ShouldBroadcastNow, not queued), so there is no job to label. The 'koel' channel is public and needs no call
+    to broadcasting/auth, so that route was left out.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: bookstack
+  number: 5400
+  url: https://github.com/BookStackApp/BookStack/pull/5400
+  title: BookStackApp/laravel11
+  category: events
+  merged: '2025-01-13'
+  laravel: ^v11.37
+  base: ee88832f1a468af9f930807071da3a206eeb91c8
+  head: b9751807e7bad4b7d477b6977f630881f730abad
+  files: 20
+  expected:
+  - id: ep:route:POST:/register
+    why: The new EventServiceProvider::configureEmailVerification override stops Laravel 11 from adding the SendEmailVerificationNotification listener for Registered. BookStack never dispatches Registered,
+      so this is likely a no-op (included because unsure); this route also sends the confirmation email through the smtp mailer, whose local_domain is now null instead of MAIL_EHLO_DOMAIN.
+  - id: ep:route:GET:/login/service/{socialDriver}/callback
+    why: Social login and registration rely on EventServiceProvider's $listen for SocialiteWasCalled (Azure, Okta, GitLab, Twitch, Discord); the provider was changed and now runs on Laravel 11's event provider,
+      so check that these drivers still resolve.
+  - id: ep:route:GET:/login/service/{socialDriver}
+    why: Building the socialite driver for the redirect fires SocialiteWasCalled, whose listeners are registered in the changed EventServiceProvider.
+  - id: ep:route:POST:/login
+    why: In LDAP auth mode the guard uses ExternalBaseUserProvider, which was rewritten for the Laravel 11 UserProvider contract (typed signatures, retrieveByToken returns null, new rehashPasswordIfRequired
+      no-op); standard login is now subject to Laravel 11's password rehash on login.
+  - id: ep:route:GET:/saml2/acs
+    why: processAcs logs the user in through the async-external-session guard, which uses the rewritten ExternalBaseUserProvider.
+  - id: ep:route:POST:/saml2/acs
+    why: The SAML ACS entry point that leads into the external guard and ExternalBaseUserProvider.
+  - id: ep:route:GET:/oidc/callback
+    why: OIDC login goes through the async-external-session guard and the rewritten ExternalBaseUserProvider.
+  - id: ep:route:POST:/comment/{pageId}
+    why: The Comment model lost its appended created and updated attributes, so the related_item in the comment_create webhook payload (WebhookFormatter, then toArray) no longer has them; this route also
+      sends the comment notification email with the changed mail config.
+  - id: ep:route:PUT:/comment/{id}
+    why: The comment_update webhook payload is built from Comment->toArray(), which no longer includes created and updated.
+  - id: ep:route:DELETE:/comment/{id}
+    why: The comment_delete webhook payload is built from Comment->toArray(), which no longer includes created and updated.
+  - id: ep:job:BookStack\Activity\DispatchWebhookJob
+    why: This queued job formats the webhook body with WebhookFormatter; for comment events the related_item no longer includes the created and updated relative dates.
+  - id: ep:route:POST:/settings/maintenance/send-test-email
+    why: Sends TestEmailNotification synchronously; the smtp mailer's local_domain changed from env MAIL_EHLO_DOMAIN to null, and the markdown mail config was removed.
+  - id: ep:route:POST:/password/email
+    why: Sends ResetPasswordNotification, a queued MailNotification, through the changed smtp mailer config (EHLO domain).
+  - id: ep:route:POST:/register/confirm/resend
+    why: Sends ConfirmEmailNotification through the changed smtp mailer config.
+  - id: ep:route:POST:/settings/users/create
+    why: With send_invite, UserInviteService sends UserInviteNotification through the changed smtp mailer config.
+  - id: ep:route:POST:/api/users
+    why: With send_invite, the API path sends UserInviteNotification through the changed smtp mailer config.
+  - id: ep:route:PUT:/books/{bookSlug}/page/{pageSlug}
+    why: The PAGE_UPDATE notification handler sends queued emails to watchers through the changed smtp mailer config.
+  - id: ep:route:POST:/books/{bookSlug}/draft/{pageId}
+    why: Saving a draft as a new page fires PAGE_CREATE, whose notification handler sends emails through the changed smtp mailer config.
+  note: 'The upgrade is broad. It moves Laravel 10 to 11 (and with it Carbon, Symfony 7, PHPUnit 11), drops doctrine/dbal and patches symfony-mailer to 7.2, so every route is in principle affected. Only
+    the entry points reached by changed app code are listed. Also affected but not listed are every authenticated request under the LDAP, SAML or OIDC auth methods (the guard''s user() calls ExternalBaseUserProvider::retrieveById)
+    and the queued mail jobs (Illuminate\Notifications\SendQueuedNotifications). Left out as having no behaviour change: the config edits for the cache apc store, cache lock_table, queue connection null,
+    the filesystems ''serve'' => false entries and the removed broadcasting.php; the public/index.php comment cleanup; FileStorage''s unused import; and the migrations that no longer use doctrine (migrations
+    are excluded). MAIL_EHLO_DOMAIN no longer takes effect, a likely regression worth checking with an SMTP setup.'
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: koel
+  number: 3076
+  url: https://github.com/koel/koel/pull/3076
+  title: 'fix: clean up failed cloud uploads and hide internal upload errors (#3076)'
+  category: jobs
+  merged: '2026-11-02'
+  laravel: ^13.0
+  base: a397223d93fec1772f3f36e5619afdd0f9293152
+  head: 3b337227df3567ec17709eb1aef072b997a30b23
+  files: 9
+  expected:
+  - id: ep:route:POST:/api/upload/complete
+    why: CompletePresignedUploadController dispatches HandlePresignedSongUploadJob through Dispatcher. When that runs inline (sync), Dispatcher now calls the job's failed() on an exception, which deletes
+      the stored file via UploadService::discardFailedStoredUpload. SongUploadFailedException (also thrown by S3CompatibleStorage::moveUploadOutOfPending) now renders a generic message when it wraps another
+      exception.
+  - id: ep:job:App\Jobs\HandlePresignedSongUploadJob
+    why: failed() now discards the failed stored upload unless a song or duplicate upload is kept at that location. It only broadcasts SongUploadFailedResponse when the job was queued, and that broadcast
+      now carries the user-facing message instead of the raw exception message.
+  - id: ep:route:POST:/api/upload
+    why: UploadSongController dispatches HandleSongUploadJob, which calls UploadService::handleUpload. A failure there goes through SongUploadFailedException::make, which now report()s the original error,
+      and render() now returns 'The file could not be processed.' instead of the internal message.
+  - id: ep:job:App\Jobs\HandleSongUploadJob
+    why: When queued, its handle() calls UploadService::handleUpload, whose SongUploadFailedException::make now reports the wrapped exception and hides its message.
+  - id: ep:route:POST:/api/duplicate-uploads/{duplicateUpload}
+    why: KeepDuplicateUploadController uses DuplicateUploadService::keepOne, which wraps scan errors in SongUploadFailedException::make. That now reports the cause and renders the generic user-facing message.
+  - id: ep:route:POST:/api/duplicate-uploads
+    why: KeepAllDuplicateUploadsController reaches the same DuplicateUploadService::keepOne path, so it gets the same report-and-hide-message change.
+  note: The Dispatcher change, which calls failed() on an inline job failure, affects every inline dispatch. Examples are ScrobbleJob from POST /api/scrobble/... and the Subsonic scrobble, album thumbnail
+    jobs, DeleteSongFilesJob and DeleteUserJob. But only HandlePresignedSongUploadJob defines failed(), so those callers behave as before and were left out.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: laravelio
+  number: 1551
+  url: https://github.com/laravelio/laravel.io/pull/1551
+  title: Let users upload a profile picture (#1551)
+  category: jobs
+  merged: '2026-10-09'
+  laravel: ^11.5
+  base: 853415e2a598ffa4fd5064316ff7dcc4831f46b4
+  head: e77dd83e2b84f3a844f50bcddca409399179ca87
+  files: 14
+  expected:
+  - id: ep:route:GET:/settings
+    why: users/settings/profile.blade.php (in users.settings.settings) adds the profile picture upload field, the remove checkbox, and hides the GitHub refresh hint when the user has a profile picture.
+      Its x-avatar now renders User::avatarUrl() and hides refresh-avatar when a picture is set.
+  - id: ep:route:PUT:/settings
+    why: UpdateProfileRequest now validates profile_picture (image, max 2048 KB) and delete_profile_picture. Settings ProfileController::update passes them to UpdateProfile::fromRequest, which stores or
+      deletes the file.
+  - id: ep:job:App\Jobs\UpdateProfile
+    why: handle() now stores an uploaded profile picture in public/profile-pictures, clears profile_picture_path on delete, and removes the old file from the public disk.
+  - id: ep:route:DELETE:/settings
+    why: Settings ProfileController::destroy dispatches DeleteUser, which now deletes the user's hero image and profile picture files from the public disk.
+  - id: ep:job:App\Jobs\DeleteUser
+    why: handle() now collects heroImagePath() and profilePicturePath() before deleting the user, then deletes those files from the public disk.
+  - id: ep:filament:admin:App\Filament\Resources\Users\UserResource
+    why: UsersTable's avatar column now uses User::avatarUrl(). Its DeleteAction now runs dispatch_sync(new DeleteUser($user)), which also deletes the user's image files.
+  - id: ep:filament:admin:App\Filament\Resources\Articles\ArticleResource
+    why: ArticlesTable's author ImageColumn changed from github_id with defaultImageUrl to a state from authorRelation->avatarUrl().
+  - id: ep:filament:admin:App\Filament\Resources\Replies\ReplyResource
+    why: RepliesTable's author ImageColumn now gets its state from authorRelation->avatarUrl().
+  - id: ep:filament:admin:App\Filament\Resources\Threads\ThreadResource
+    why: ThreadsTable's author ImageColumn now gets its state from authorRelation->avatarUrl().
+  - id: ep:route:GET:/
+    why: HomeController::show uses User::withAvatar(), whose scope now also includes users with a profile_picture_path. The home view renders x-community-member and x-threads.summary avatars through the
+      changed avatar component.
+  - id: ep:route:GET:/user/{username?}
+    why: users/profile.blade.php renders x-avatar (now avatarUrl()) for the profile user, and article, thread and reply summaries that carry author avatars.
+  - id: ep:route:GET:/forum
+    why: forum/overview.blade.php renders x-avatar for top members, moderators and each thread's author (x-threads.overview-summary). The avatar now comes from User::avatarUrl().
+  - id: ep:route:GET:/forum/{thread}
+    why: forum/threads/show renders x-threads.thread, x-threads.reply, x-users.profile-block and x-moderators. All of them use the changed avatar component.
+  - id: ep:route:GET:/forum/tags/{tag}
+    why: TagsController renders forum.overview, which has the same avatars as /forum.
+  - id: ep:route:GET:/articles
+    why: articles/overview.blade.php renders author avatars (x-articles.overview-summary and the top authors list) through the changed avatar component.
+  - id: ep:route:GET:/articles/{article}
+    why: articles/show.blade.php renders the author's x-avatar twice, now from avatarUrl().
+  - id: ep:route:GET:/articles/authored
+    why: AuthoredArticles renders users.articles with x-articles.overview-summary, which renders the author avatar.
+  - id: ep:route:GET:/auth/github
+    why: On GitHub login GitHubController::userFound dispatches UpdateProfile, whose changed handle() now also reads profilePicturePath(). Included as a regression check (unsure).
+  - id: ep:livewire:refresh-avatar
+    why: The avatar component now embeds refresh-avatar only when the user has no profile picture (showRefresh && GitHub connected && !hasProfilePicture). The component itself is unchanged (unsure).
+  note: The nav (layouts/_nav.blade.php) renders x-avatar for the logged-in user, so every page an authenticated user visits is reached through the changed avatar component. The main pages are listed; the
+    rest (e.g. /notifications, /forum/create-thread, /articles/create, the edit pages) are left out. The Filament ids name the resources; their tables are shown on the ListUsers, ListArticles, ListReplies
+    and ListThreads pages.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: koel
+  number: 3023
+  url: https://github.com/koel/koel/pull/3023
+  title: 'feat: support a self-hosted Reverb server for live updates and the remote controller (#3023)'
+  category: views
+  merged: '2026-10-25'
+  laravel: ^13.0
+  base: 855448708394f6f5875f7f19e4b5d19b1a2a974a
+  head: ff9002d9a72db617f3c58bec7e9bfb86be9a93a1
+  files: 15
+  expected:
+  - id: ep:route:GET:/
+    why: Renders index.blade.php, which extends base.blade.php. base.blade.php now puts a 'reverb' block (key, host, port, tls) into window.KOEL when broadcasting.default is 'reverb'. The SPA's broadcastSubscriber
+      and socketService then connect to Reverb instead of Pusher.
+  - id: ep:route:GET:/{fallbackPlaceholder}
+    why: The clean-URL fallback renders the same index/base views and SPA as GET /, so it gets the same Reverb globals and connection logic.
+  - id: ep:route:GET:/remote
+    why: Renders remote.blade.php, which extends base.blade.php (new reverb globals). The remote controller app calls socketService.init(), which now builds Pusher client options for a self-hosted Reverb
+      server.
+  - id: ep:route:POST:/api/broadcasting/auth
+    why: The new Reverb Echo instance (authEndpoint) and socketService (channelAuthorization) both authenticate private channels against api/broadcasting/auth. The route is unchanged, but Broadcast::auth
+      now runs through the reverb driver when BROADCAST_CONNECTION=reverb.
+  note: Left out the GET|POST /broadcasting/auth route that Broadcast::routes() registers under web middleware, because the new client code uses the api/ one. Also left out server-side broadcast events,
+    which now go through Reverb when it is configured, because only config selects that, not changed code. reverb:restart and reverb:install also come with the package and were not listed. Reviewed — reverb:start
+    removed; it comes from the new laravel/reverb dependency, and LABELLING.md leaves out what only dependency files change.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: laravelio
+  number: 1549
+  url: https://github.com/laravelio/laravel.io/pull/1549
+  title: Feature/custom profile hero image (#1549)
+  category: views
+  merged: '2026-10-09'
+  laravel: ^11.5
+  base: d056c6493dd7bf905e471f2ad6fe716c35642ae4
+  head: 853415e2a598ffa4fd5064316ff7dcc4831f46b4
+  files: 9
+  expected:
+  - id: ep:route:GET:/settings
+    why: users/settings/profile.blade.php (in users.settings.settings) adds a multipart enctype, a hero image preview using heroImageUrl(), a hero_image file input, its errors and a remove-hero-image checkbox.
+  - id: ep:route:PUT:/settings
+    why: UpdateProfileRequest adds hero_image (image, max 4096 KB) and delete_hero_image rules. ProfileController::update passes heroImage() and shouldDeleteHeroImage() to UpdateProfile::fromRequest.
+  - id: ep:job:App\Jobs\UpdateProfile
+    why: handle() now stores an uploaded hero image in public/profile-hero-images, nulls hero_image_path on delete, and deletes the old file from the public disk.
+  - id: ep:route:GET:/user/{username?}
+    why: users/profile.blade.php's hero banner now uses $user->heroImageUrl() (with bg-cover) instead of the fixed default-background.svg.
+  - id: ep:route:GET:/forum/{thread}
+    why: forum/threads/show renders x-users.profile-block for the thread author, whose banner now uses $user->heroImageUrl().
+  - id: ep:route:GET:/auth/github
+    why: GitHubController::userFound dispatches UpdateProfile on GitHub login, and its handle() changed (reads heroImagePath(), new attribute whitelist). Included as a regression check (unsure).
+  note: ANY:/dashboard only redirects to /user and is left out. Only the migration and tests change otherwise.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: laravelio
+  number: 1386
+  url: https://github.com/laravelio/laravel.io/pull/1386
+  title: Add avatar refresh button for GitHub-connected users (#1386)
+  category: livewire
+  merged: '2025-11-01'
+  laravel: ^11.5
+  base: 7dbcc7a62c9bd94cb311f9a9195bf704a4c9663a
+  head: dfd62b42d857ee8a9aee9ffe39e81b3123d9d050
+  files: 5
+  expected:
+  - id: ep:livewire:refresh-avatar
+    why: New App\Livewire\RefreshAvatar component and template. refresh() checks the GitHub connection, rate-limits to 1 per minute, dispatches UpdateUserIdenticonStatus synchronously, alerts and redirects
+      to settings.profile.
+  - id: ep:route:GET:/settings
+    why: users/settings/profile.blade.php has a new grid layout and passes show-refresh to x-avatar, which embeds <livewire:refresh-avatar> for users with a connected GitHub account.
+  - id: ep:job:App\Jobs\UpdateUserIdenticonStatus
+    why: The job is unchanged but is now dispatched synchronously by the new refresh-avatar button, which a tester can trigger on /settings (unsure).
+  - id: ep:route:GET:/
+    why: The home view renders x-community-member and x-threads.summary avatars. The avatar component now wraps its markup in a relative inline-block div and calls the renamed hasGitHubIdenticon().
+  - id: ep:route:GET:/user/{username?}
+    why: users/profile.blade.php renders x-avatar for the profile user and author avatars in its article, thread and reply lists through the changed component.
+  - id: ep:route:GET:/forum
+    why: forum/overview.blade.php renders x-avatar for members, moderators and thread authors through the changed component.
+  - id: ep:route:GET:/forum/{thread}
+    why: forum/threads/show renders x-threads.thread, x-threads.reply, x-users.profile-block and x-moderators, which all use the changed avatar component.
+  - id: ep:route:GET:/forum/tags/{tag}
+    why: TagsController renders forum.overview, which has the same avatars as /forum.
+  - id: ep:route:GET:/articles
+    why: articles/overview.blade.php renders author avatars through the changed avatar component.
+  - id: ep:route:GET:/articles/{article}
+    why: articles/show.blade.php renders the author's x-avatar twice.
+  - id: ep:route:GET:/articles/authored
+    why: users.articles renders x-articles.overview-summary with the author avatar.
+  - id: ep:route:GET:/notifications
+    why: Reached only through the nav's x-avatar for the logged-in user (layouts/_nav.blade.php). Listed as an example of a nav-only page.
+  note: User::hasIdenticon() was renamed to hasGitHubIdenticon(). At base its only caller was the avatar component, which was updated. The nav renders x-avatar on every page for authenticated users; the
+    other nav-only pages (/forum/create-thread, /articles/create, the edit pages, etc.) are left out.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: laravelio
+  number: 1345
+  url: https://github.com/laravelio/laravel.io/pull/1345
+  title: Fix n plus query issue with likes (#1345)
+  category: livewire
+  merged: '2025-09-03'
+  laravel: ^11.5
+  base: fe814a81a1ca2e0cac5a8a3678e09fff34a0f917
+  head: 2d2df61a2828fc5863c14f6500ba1b5e6052099a
+  files: 4
+  expected:
+  - id: ep:livewire:likes
+    why: Likes::getLikers() now uses $this->subject->likes()->slice($this->limit + 1)->pluck('username') instead of a limited likersRelation query. This changes which likers' names appear.
+  - id: ep:livewire:like-thread
+    why: Its template embeds <livewire:likes :subject="$this->thread">, so the changed liker list shows after liking or unliking a thread.
+  - id: ep:livewire:like-reply
+    why: Its template embeds <livewire:likes :subject="$this->reply">, which uses the changed getLikers().
+  - id: ep:livewire:like-article
+    why: Its template embeds <livewire:likes :subject="$this->article">, which uses the changed getLikers().
+  - id: ep:route:GET:/forum
+    why: ThreadsController::overview uses Thread::feedPaginated() and feedQuery(), which dropped withOnly(['tagsRelation','authorRelation']), so all of Thread's default $with relations load now. Each x-threads.overview-summary
+      embeds livewire:likes.
+  - id: ep:route:GET:/forum/tags/{tag}
+    why: TagsController uses Thread::feedByTagPaginated() and feedByTagQuery(), both built on the changed feedQuery(), and renders overview summaries with livewire:likes.
+  - id: ep:route:GET:/forum/feed
+    why: The spatie feed route (config/feed.php) calls Thread::getFeedItems(), which uses the changed feedQuery() eager loading.
+  - id: ep:route:GET:/forum/{thread}
+    why: forum/threads/show embeds like-thread and like-reply (via x-threads.thread and x-threads.reply), which render the changed likes component.
+  - id: ep:route:GET:/articles
+    why: x-articles.overview-summary embeds <livewire:likes :subject="$article">.
+  - id: ep:route:GET:/articles/{article}
+    why: articles/show embeds like-article (directly and via x-articles.engage), which renders the changed likes component.
+  - id: ep:route:GET:/articles/authored
+    why: users.articles renders x-articles.overview-summary, which embeds livewire:likes.
+  - id: ep:route:GET:/user/{username?}
+    why: The profile renders x-articles.user-summary, users._latest_threads (x-threads.overview-summary) and users._latest_replies (x-users.reply), and all of them embed livewire:likes.
+  note: The composer.json and composer.lock change (barryvdh/laravel-debugbar added as a dev dependency) is left out.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: pingcrm
+  number: 162
+  url: https://github.com/inertiajs/pingcrm/pull/162
+  title: hiltongoncalves/master
+  category: inertia
+  merged: '2021-12-06'
+  laravel: ^8.40
+  base: 99b88e89433787290388b954f475e9cb795679e0
+  head: e4f0b2ccf07fd8bdd22d78c9bdce4af1ddf03762
+  files: 2
+  expected:
+  - id: ep:route:GET:/users/create
+    why: UsersController@create renders Users/Create.vue, and this PR changed that page's store() submit to post to route('users.store').url() instead of the raw route() object.
+  - id: ep:route:POST:/users
+    why: This is the users.store route that the changed Users/Create.vue form submits to, so creating a user from the page should be checked end to end.
+  - id: ep:route:GET:/users/{user}/edit
+    why: UsersController@edit renders Users/Edit.vue, and this PR changed that page's update() submit to post to route('users.update', id).url().
+  - id: ep:route:PUT:/users/{user}
+    why: This is the users.update route that the changed Users/Edit.vue form reaches (a POST with _method put, with a photo upload and a password/photo reset on success), so updating a user from the page
+      should be checked.
+  note: Ziggy is ^0.8 here, so route() returns a router object and .url() turns it into a string. The change is front-end only, and the backend controllers did not change. The POST /users and PUT /users/{user}
+    entries are there because they are where the changed forms submit.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
+- app: pingcrm
+  number: 138
+  url: https://github.com/inertiajs/pingcrm/pull/138
+  title: inertiajs/simplify-auth
+  category: inertia
+  merged: '2021-05-11'
+  laravel: ^8.40
+  base: 463f622d0a07836950014d6c5eb3da5dc93d9836
+  head: 4bd372d7a6beef1af28e05903298fe812cd2b79e
+  files: 8
+  expected:
+  - id: ep:route:GET:/login
+    why: Now served by the new AuthenticatedSessionController@create (LoginController@showLoginForm was deleted), and it renders the changed Auth/Login.vue (the Forgot password link is removed and the form
+      posts to login.store without the remember transform).
+  - id: ep:route:POST:/login
+    why: Now handled by AuthenticatedSessionController@store with the new LoginRequest (validation, Auth::attempt with a boolean remember, rate limiting of 5 attempts per email|ip, session regenerate, redirect
+      to intended HOME). The route name changed from login.attempt to login.store.
+  - id: ep:route:POST:/logout
+    why: Removed route that exists only at base (LoginController@logout through the laravel/ui AuthenticatesUsers trait); check it no longer responds and that nothing still calls it.
+  - id: ep:route:DELETE:/logout
+    why: New logout route that runs AuthenticatedSessionController@destroy (web guard logout, session invalidate, token regenerate, redirect to /), triggered from the changed Logout link in Shared/Layout.vue,
+      which now uses method="delete".
+  - id: ep:route:GET:/
+    why: DashboardController renders Dashboard/Index.vue, which uses Shared/Layout.vue, where the Logout dropdown link changed from POST to DELETE.
+  - id: ep:route:GET:/users
+    why: Users/Index.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/users/create
+    why: Users/Create.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/users/{user}/edit
+    why: Users/Edit.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/organizations
+    why: Organizations/Index.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/organizations/create
+    why: Organizations/Create.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/organizations/{organization}/edit
+    why: Organizations/Edit.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/contacts
+    why: Contacts/Index.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/contacts/create
+    why: Contacts/Create.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/contacts/{contact}/edit
+    why: Contacts/Edit.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  - id: ep:route:GET:/reports
+    why: Reports/Index.vue uses Shared/Layout.vue, whose Logout link now sends DELETE.
+  note: Every page that imports Shared/Layout.vue is listed (11), which is under the cap. The store, update, destroy and restore routes only redirect and render no page, so they are left out. Removing laravel/ui
+    from composer.json is a dependency change; its effect shows up through the deleted LoginController, which is covered by the login and logout routes. RouteServiceProvider (web middleware, no prefix,
+    HOME '/') is the same at base and head.
+  labeller: claude
+  labelled_at: '2026-12-14T09:48:36Z'
