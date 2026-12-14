@@ -55,7 +55,7 @@ qa-impact dashboard --store=/srv/qa-impact --listen=0.0.0.0:5555   # the whole n
 ```
 docker run -d --init --restart=unless-stopped --name qa-impact-dashboard \
   -u "$(id -u):$(id -g)" -p 5555:5555 -v /srv/qa-impact:/srv/qa-impact \
-  ghcr.io/hattabgroup/qa-impact:0.1 qa-impact dashboard --store=/srv/qa-impact --listen=0.0.0.0:5555
+  ghcr.io/hattabgroup/qa-impact:0.2 qa-impact dashboard --store=/srv/qa-impact --listen=0.0.0.0:5555
 ```
 
 `--init` lets `docker stop` stop it at once. It also cleans up after the background process that writes test cases.

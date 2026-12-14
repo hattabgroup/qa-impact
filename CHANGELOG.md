@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+Laravel support, and a GitHub Action. It includes everything in [0.2.0-beta.1](https://github.com/hattabgroup/qa-impact/releases/tag/v0.2.0-beta.1), listed below, and has run on an outside Laravel project since then. Magento projects get the same reports as with 0.1.4, apart from the tool's version, and keep their index.
+
+From this release on, the command-line options, the exit codes, the JSON result (schema 1.2), the scenario selectors, the GitHub Action's inputs and outputs, and the adapter contract change only in a new minor version (0.3.0), and such changes are listed here. Use `ghcr.io/hattabgroup/qa-impact:0.2.0`, or `:0.2`, which follows the 0.2 releases. In GitHub Actions, use `uses: hattabgroup/qa-impact@v0.2`. See [docs/laravel.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0/docs/laravel.md) and [docs/ci-github.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0/docs/ci-github.md).
+
+### Changed
+
+- Adapter API v1 is stable: the contract in [docs/adapter-api.md](https://github.com/hattabgroup/qa-impact/blob/v0.2.0/docs/adapter-api.md) changes only through an ADR and a new minor version.
+- The GitLab CI template's default image is `ghcr.io/hattabgroup/qa-impact:0.2` instead of `:0.1`. Set `QA_IMPACT_IMAGE` to `ghcr.io/hattabgroup/qa-impact:0.1` to stay on 0.1.
+- `make release-image` builds `qa-impact:0.2`.
+
 ## [0.2.0-beta.1] - 2026-12-14
 
 A pre-release of 0.2: Laravel support, and a GitHub Action. QA Impact now finds the framework of the project it analyses (`adapters: auto`, the new default) and turns a change in a Laravel application into the routes, commands, jobs, schedules, Livewire components and Filament pages to test, with the same evidence as for Magento. A GitHub Action runs it on pull requests, pushes and deployments.
@@ -145,7 +157,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0-beta.1...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0-beta.1...v0.2.0
 [0.2.0-beta.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.4...v0.2.0-beta.1
 [0.1.4]: https://github.com/hattabgroup/qa-impact/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hattabgroup/qa-impact/compare/v0.1.2...v0.1.3

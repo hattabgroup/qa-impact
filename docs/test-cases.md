@@ -60,7 +60,7 @@ docker run -d --init --restart=unless-stopped --name qa-impact-dashboard \
   -u "$(id -u):$(id -g)" -p 5555:5555 -v /srv/qa-impact:/srv/qa-impact \
   -e QA_IMPACT_GENERATE_PASSWORD='choose-a-password' \
   -e ANTHROPIC_API_KEY='sk-ant-…' \
-  ghcr.io/hattabgroup/qa-impact:0.1 qa-impact dashboard --store=/srv/qa-impact --listen=0.0.0.0:5555
+  ghcr.io/hattabgroup/qa-impact:0.2 qa-impact dashboard --store=/srv/qa-impact --listen=0.0.0.0:5555
 ```
 
 It uses the Anthropic API through Anthropic's PHP SDK, with structured outputs so the answer matches the schema. If Claude declines a request for policy reasons, the API retries it on Anthropic's default fallback model (server-side fallbacks); the saved test cases name the model that answered. Another Claude model needs adaptive thinking, so Claude 4.6 or later.
