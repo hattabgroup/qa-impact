@@ -2,7 +2,7 @@
 
 QA Impact is an open-source PHP CLI that turns changes in a Git repository into evidence-backed regression checklists. Magento 2 is the first framework adapter. The core works offline, with no AI. Optionally, the dashboard asks an AI model to write test cases from a report.
 
-> **Status:** 0.1, the first stable release. It runs in production GitLab CI. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
+> **Status:** 0.1, the first stable release. It runs in production GitLab CI. See [docs/support-matrix.md](docs/support-matrix.md) for what is supported, [docs/install.md](docs/install.md) to install it, [docs/scenarios.md](docs/scenarios.md) for writing a scenario catalog, [docs/ci.md](docs/ci.md) for running it in GitLab CI, [docs/ci-github.md](docs/ci-github.md) for GitHub Actions, [docs/dashboard.md](docs/dashboard.md) for keeping and searching every report, and [docs/stages/](docs/stages/README.md) for how it was built.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ composer install
 bin/qa-impact --version      # QA Impact and its version
 ```
 
-[docs/install.md](docs/install.md) has the details: the index cache, upgrading and troubleshooting. To run it in GitLab CI, see [docs/ci.md](docs/ci.md).
+[docs/install.md](docs/install.md) has the details: the index cache, upgrading and troubleshooting. To run it in GitLab CI, see [docs/ci.md](docs/ci.md); in GitHub Actions, [docs/ci-github.md](docs/ci-github.md).
 
 Install QA Impact **standalone**, not as a `require-dev` dependency of the project you analyse. The tool reads the target repository from `--repo`:
 

@@ -4,10 +4,12 @@
 # Modes (QA_IMPACT_ACTION_MODE; empty: pr on pull_request events, push otherwise):
 #   pr        what the pull request changes: --mr --target=origin/<base branch> --head=<the PR's head commit>.
 #             A checkout without the base branch fetches it; fetch-depth: 0 saves the extra fetches.
+#             QA_IMPACT_ACTION_BASE (input base) replaces the target.
 #   push      the pushed range: --base=<the commit before the push> --head=<the pushed commit>.
 #   deployed  the last deployed commit (QA_IMPACT_STATE_FILE, which action.yml keeps with actions/cache;
 #             on the first run, the commit before the push) against the deployed one, split by pull request.
 #
+# QA_IMPACT_ACTION_HEAD (input head) replaces the analysed commit in every mode.
 # The tool runs as `qa-impact` when it is on the PATH, otherwise as `docker run $QA_IMPACT_ACTION_IMAGE`.
 # Every QA_IMPACT_* variable reaches it, so any configuration key can be set in the workflow's env.
 # Exit codes: 3 (partial: the report is written) is a warning and the step passes; 4 (Git history
@@ -23,6 +25,7 @@ set -uo pipefail
 
 fail() { # fail <message>: bad input, exit code 2
   echo "::error title=QA Impact::$1"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '## QA Impact failed\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; fi
   echo "exit-code=2" >> "${GITHUB_OUTPUT:-/dev/null}"
   echo "status=failed" >> "${GITHUB_OUTPUT:-/dev/null}"
   exit 2
@@ -46,13 +49,17 @@ if [ -n "${QA_IMPACT_ACTION_CATALOGS:-}" ]; then
 fi
 mkdir -p "$QA_IMPACT_CACHE_DIR" "$out"
 
-head=${GITHUB_SHA:-HEAD}
+head=${QA_IMPACT_ACTION_HEAD:-${GITHUB_SHA:-HEAD}}
 case "$mode" in
   pr)
-    [ -n "${GITHUB_BASE_REF:-}" ] || fail "mode pr runs on pull_request events: GITHUB_BASE_REF is not set. Use mode push or deployed for other events."
-    head=${QA_IMPACT_ACTION_PR_HEAD:-$head}
-    target="origin/$GITHUB_BASE_REF"
-    if ! git rev-parse --verify --quiet "$target^{commit}" >/dev/null; then
+    head=${QA_IMPACT_ACTION_HEAD:-${QA_IMPACT_ACTION_PR_HEAD:-$head}}
+    if [ -n "${QA_IMPACT_ACTION_BASE:-}" ]; then
+      target=$QA_IMPACT_ACTION_BASE
+    else
+      [ -n "${GITHUB_BASE_REF:-}" ] || fail "mode pr runs on pull_request events: GITHUB_BASE_REF is not set. Set the base input, or use mode push or deployed for other events."
+      target="origin/$GITHUB_BASE_REF"
+    fi
+    if [ -z "${QA_IMPACT_ACTION_BASE:-}" ] && ! git rev-parse --verify --quiet "$target^{commit}" >/dev/null; then
       echo "Fetching $target, which the checkout doesn't have (actions/checkout with fetch-depth: 0 includes it)."
       git fetch --quiet --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/$target" \
         || fail "Could not fetch $target. Check out with actions/checkout and fetch-depth: 0."

@@ -1,6 +1,6 @@
 # QA Impact as a GitHub Action (see docs/ci-github.md):
 #
-#   - uses: actions/checkout@v4
+#   - uses: actions/checkout@v7
 #     with:
 #       fetch-depth: 0     # optional: without it, the action fetches what it needs
 #   - uses: hattabgroup/qa-impact@v0.2
@@ -35,7 +35,11 @@ inputs:
     required: false
     default: ""
   base:
-    description: "push and deployed: the commit to compare with (default: the commit before the push; deployed: the last deployed commit when one is recorded)"
+    description: "What to compare with. pr: the branch or commit (default: origin/<the pull request's base branch>). push: the commit (default: the commit before the push). deployed: the commit for the first run (later: the last deployed commit)."
+    required: false
+    default: ""
+  head:
+    description: "The commit to analyse (default: the pull request's head commit in mode pr, the event's commit otherwise)"
     required: false
     default: ""
   environment:
@@ -105,6 +109,7 @@ runs:
         QA_IMPACT_ACTION_OUT: ${{ inputs.out }}
         QA_IMPACT_ACTION_CATALOGS: ${{ inputs.catalogs }}
         QA_IMPACT_ACTION_BASE: ${{ inputs.base }}
+        QA_IMPACT_ACTION_HEAD: ${{ inputs.head }}
         QA_IMPACT_ACTION_ENVIRONMENT: ${{ inputs.environment }}
         QA_IMPACT_ACTION_STATE_FILE: ${{ runner.temp }}/qa-impact-state/${{ inputs.environment }}
         QA_IMPACT_ACTION_PR_HEAD: ${{ github.event.pull_request.head.sha }}

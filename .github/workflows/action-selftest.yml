@@ -1,0 +1,88 @@
+# Runs the GitHub Action (action.yml) from this commit, with an image built from this commit, on the
+# laravel-shop example (examples/laravel-shop, v1..v2). See docs/ci-github.md.
+#
+# On a pull request it runs twice in one job: the first run writes the job summary, uploads the artifact
+# and comments on the pull request; the second, with the same result, must leave that one comment as it
+# is. A rerun of the job must too. On a push, mode push.
+name: Action self-test
+
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - ci/github/**
+      - docker/**
+      - examples/laravel-shop/**
+      - .github/workflows/action-selftest.yml
+  push:
+    branches: [main]
+    paths:
+      - action.yml
+      - ci/github/**
+      - docker/**
+      - examples/laravel-shop/**
+      - .github/workflows/action-selftest.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: action-selftest-${{ github.event.pull_request.number || github.ref }}
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    env:
+      SHOP: selftest/shop
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -f docker/Dockerfile -t qa-impact:selftest .
+      - name: Build the laravel-shop example
+        run: examples/laravel-shop/build.sh "$SHOP"
+
+      - name: QA Impact
+        id: first
+        uses: ./
+        with:
+          image: qa-impact:selftest
+          working-directory: selftest/shop
+          mode: ${{ github.event_name == 'pull_request' && 'pr' || 'push' }}
+          base: v1
+          head: v2
+          comment: ${{ github.event_name == 'pull_request' }}
+
+      - name: The report is the example's
+        env:
+          EXIT_CODE: ${{ steps.first.outputs.exit-code }}
+          STATUS: ${{ steps.first.outputs.status }}
+          REPORT_DIR: ${{ steps.first.outputs.report-dir }}
+        run: |
+          test "$EXIT_CODE" = 0 && test "$STATUS" = complete
+          diff <(jq -S 'del(.run, .tool, .input)' "$REPORT_DIR/qa-impact.json") <(jq -S 'del(.run, .tool, .input)' "$SHOP/expected/qa-impact.json")
+          grep -qF '### Scenarios to run (2)' "$GITHUB_STEP_SUMMARY"
+
+      - name: QA Impact, again with the same result
+        id: second
+        if: github.event_name == 'pull_request'
+        uses: ./
+        with:
+          image: qa-impact:selftest
+          working-directory: selftest/shop
+          mode: pr
+          base: v1
+          head: v2
+          comment: true
+          artifact-name: ""
+
+      - name: The pull request has one QA Impact comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[] | select(.body | startswith("<!-- qa-impact:selftest/shop result:")) | .id' | wc -l)
+          echo "QA Impact comments: $count"
+          test "$count" -eq 1

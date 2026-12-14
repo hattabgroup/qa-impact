@@ -1,0 +1,20 @@
+# QA Impact on every push to the default branch: a report of what each push changed, and the index
+# saved in the Actions cache, so pull request runs start from it instead of building their own.
+# Copy to .github/workflows/ in your repository. See docs/ci-github.md.
+name: QA Impact (default branch)
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  qa-impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: hattabgroup/qa-impact@v0.2

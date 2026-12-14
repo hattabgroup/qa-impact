@@ -67,7 +67,7 @@ A maintainer reviews every pull request. At least one approval and green CI are 
    git tag v0.2.0
    git push origin v0.2.0
    ```
-4. The [release workflow](.github/workflows/release.yml) checks that the tag matches `VERSION`. It then publishes `ghcr.io/hattabgroup/qa-impact:0.2.0` (and `:0.2`) and creates the GitHub release. A tag with a suffix, such as `v0.2.0-beta.1`, becomes a pre-release. Packagist picks up the tag by itself.
+4. The [release workflow](.github/workflows/release.yml) checks that the tag matches `VERSION`. It then publishes `ghcr.io/hattabgroup/qa-impact:0.2.0` (and `:0.2`), creates the GitHub release, and moves the tag `v0.2` to the release, which is what GitHub Action users pin (`uses: hattabgroup/qa-impact@v0.2`). A tag with a suffix, such as `v0.2.0-beta.1`, becomes a pre-release and moves nothing. Packagist picks up the tag by itself.
 5. After the release, set `VERSION` back to a `-dev` version, for example `0.3.0-dev`.
 
 ## License

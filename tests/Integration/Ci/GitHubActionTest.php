@@ -96,6 +96,54 @@ final class GitHubActionTest extends TestCase
         self::assertSame(gmdate('Y-m-d\TH:i:s\Z', (int) trim(self::git(self::$origin, 'log', '-1', '--format=%ct', 'v2'))), $json['run']['generated_at'], 'dated by the PR head commit');
     }
 
+    public function testTheBaseAndHeadInputsReplaceTheEventsCommits(): void
+    {
+        // As action-selftest.yml runs it: mode pr outside a pull request, on another repository's tags.
+        $clone = self::clone();
+        $run = self::action($clone, ['GITHUB_EVENT_NAME' => 'push', 'GITHUB_SHA' => self::ZERO, 'QA_IMPACT_ACTION_MODE' => 'pr', 'QA_IMPACT_ACTION_BASE' => 'v1', 'QA_IMPACT_ACTION_HEAD' => 'v2']);
+
+        self::assertSame(0, $run['exit'], $run['output']);
+        self::assertStringContainsString('--mr --target=v1 --head=v2', $run['output']);
+        self::assertSame(['v1', 10], [self::report($clone)['input']['target']['ref'] ?? null, \count(self::report($clone)['entry_points'])]);
+
+        $push = self::action($clone, ['GITHUB_EVENT_NAME' => 'push', 'GITHUB_SHA' => self::ZERO, 'QA_IMPACT_ACTION_BASE' => 'v1', 'QA_IMPACT_ACTION_HEAD' => 'v2']);
+        self::assertSame(0, $push['exit'], $push['output']);
+        self::assertSame(self::sha('v2'), self::report($clone)['input']['head']['commit']);
+    }
+
+    /**
+     * The example workflows (ci/github/examples), the self-test and the release: the action's inputs
+     * only, and the permission a comment needs.
+     */
+    public function testTheWorkflowsUseTheActionsInputs(): void
+    {
+        $inputs = array_keys(Yaml::parseFile(self::ACTION)['inputs']);
+        $root = __DIR__ . '/../../..';
+        $workflows = [...(glob($root . '/ci/github/examples/*.yml') ?: []), $root . '/.github/workflows/action-selftest.yml'];
+        self::assertCount(4, $workflows);
+        foreach ($workflows as $path) {
+            $workflow = Yaml::parseFile($path);
+            $uses = 0;
+            foreach ($workflow['jobs'] as $job) {
+                foreach ($job['steps'] as $step) {
+                    if (\in_array($step['uses'] ?? null, ['hattabgroup/qa-impact@v0.2', './'], true)) {
+                        ++$uses;
+                        self::assertSame([], array_diff(array_keys($step['with'] ?? []), $inputs), basename($path) . ': unknown inputs');
+                        if ('false' !== (string) ($step['with']['comment'] ?? 'false')) {
+                            self::assertSame('write', $workflow['permissions']['pull-requests'] ?? null, basename($path) . ': a comment needs pull-requests: write');
+                        }
+                    }
+                }
+            }
+            self::assertGreaterThan(0, $uses, basename($path));
+        }
+
+        // A stable release moves v<major>.<minor>; a pre-release does not.
+        $release = Yaml::parseFile($root . '/.github/workflows/release.yml')['jobs']['action-tag'];
+        self::assertSame(["needs.verify.outputs.prerelease == 'false'", 'write'], [$release['if'], $release['permissions']['contents']]);
+        self::assertStringContainsString('git push -f origin "refs/tags/$minor"', $release['steps'][1]['run']);
+    }
+
     public function testAShallowPullRequestCheckoutFetchesTheBaseBranchAndTheHistory(): void
     {
         $clone = TempDirectory::create() . '/shallow';
