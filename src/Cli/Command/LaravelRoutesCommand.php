@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace QaImpact\Cli\Command;
 
+use QaImpact\Adapter\Laravel\Derivation\ClassChain;
+use QaImpact\Adapter\Laravel\Derivation\FilamentPanels;
 use QaImpact\Adapter\Laravel\Derivation\Route;
 use QaImpact\Adapter\Laravel\Derivation\RouteDerivation;
 use QaImpact\Adapter\Laravel\Derivation\RouteIssues;
@@ -33,8 +35,10 @@ final class LaravelRoutesCommand extends SnapshotCommand
 
             --compare takes the output of `php artisan route:list --json` for the same revision and
             reports recall (the share of its routes found), the routes missed (marked "outside the
-            project" when a package registers them), the routes found that it doesn't list, and
-            differences in action, name or middleware.
+            project" when a package registers them, or with the Filament panel that serves the page),
+            the routes found that it doesn't list, and differences in action, name or middleware.
+            Project recall leaves out the packages' routes and counts the pages of Filament panels,
+            which are entry points of their own.
             HELP);
     }
 
@@ -58,7 +62,7 @@ final class LaravelRoutesCommand extends SnapshotCommand
             $declared = $view->declared(array_values($keys));
 
             return array_map(static fn(): bool => true, array_filter($keys, static fn(string $key): bool => isset($declared[$key])));
-        });
+        }, self::filamentClasses($view));
 
         if ('json' === $this->format($input)) {
             $this->writeJson($output, null === $comparison
@@ -83,14 +87,21 @@ final class LaravelRoutesCommand extends SnapshotCommand
 
     private function writeComparison(OutputInterface $output, RouteListComparison $comparison, string $path, int $derived): void
     {
-        $outside = \count(array_filter($comparison->missed, static fn(array $m): bool => $m['outside']));
+        $matched = \count($comparison->matched);
+        $filament = $comparison->filamentCount();
         $this->line($output, \sprintf('Compared with %s: %d route(s) in the baseline, %d read statically', $path, $comparison->baselineCount, $derived));
-        $this->line($output, \sprintf('  recall %.3f (%d of %d found); %d missed (%d outside the project); %d not in the baseline; %d with an unreadable URI', $comparison->recall(), \count($comparison->matched), $comparison->baselineCount, \count($comparison->missed), $outside, \count($comparison->extra), \count($comparison->unreadable)));
+        $this->line($output, \sprintf('  recall %.3f (%d of %d found); %d missed (%d outside the project, %d Filament pages); %d not in the baseline; %d with an unreadable URI', $comparison->recall(), $matched, $comparison->baselineCount, \count($comparison->missed), $comparison->outsideCount(), $filament, \count($comparison->extra), \count($comparison->unreadable)));
+        $this->line($output, \sprintf('  project recall %.3f (%d of the %d routes the project registers: %d found as routes, %d as Filament entry points)', $comparison->projectRecall(), $matched + $filament, $comparison->projectCount(), $matched, $filament));
 
         if ([] !== $comparison->missed) {
             $this->line($output, 'Missed (in the baseline only):');
-            foreach ($comparison->missed as ['baseline' => $entry, 'outside' => $isOutside]) {
-                $this->line($output, \sprintf('  %-9s %s  %s%s', $entry->methodList(), self::uri($entry->uri, $entry->domain), $entry->action, $isOutside ? '  (outside the project)' : ''));
+            foreach ($comparison->missed as ['baseline' => $entry, 'outside' => $isOutside, 'filament' => $panel]) {
+                $note = match (true) {
+                    $isOutside => '  (outside the project)',
+                    null !== $panel => \sprintf('  (a page of the %s Filament panel)', $panel),
+                    default => '',
+                };
+                $this->line($output, \sprintf('  %-9s %s  %s%s', $entry->methodList(), self::uri($entry->uri, $entry->domain), $entry->action, $note));
             }
         }
         if ([] !== $comparison->extra) {
@@ -111,6 +122,29 @@ final class LaravelRoutesCommand extends SnapshotCommand
                 $this->line($output, \sprintf('  %-9s %s  %s: baseline %s, read %s', $d['route']->methodList(), self::uri($d['route']->uri, $d['route']->domain), $d['field'], self::value($d['baseline']), self::value($d['derived'])));
             }
         }
+    }
+
+    /**
+     * The classes Filament panels serve with an entry point (L7.2): the members the project declares
+     * and their resources' parts, lower-cased, with the first panel's id.
+     *
+     * @return array<string, string>
+     */
+    private static function filamentClasses(SnapshotView $view): array
+    {
+        $classes = [];
+        foreach (FilamentPanels::read($view, ClassChain::read($view))->panels as $panel) {
+            foreach ($panel['members'] as $member) {
+                if (null !== $member['location']) {
+                    $classes[strtolower($member['class'])] ??= $panel['id'];
+                }
+                foreach ($member['parts'] as $part) {
+                    $classes[strtolower($part['class'])] ??= $panel['id'];
+                }
+            }
+        }
+
+        return $classes;
     }
 
     /**

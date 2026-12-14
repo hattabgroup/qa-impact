@@ -9,8 +9,12 @@ use QaImpact\Exception\InvalidInputException;
 /**
  * The statically read routes against `php artisan route:list --json` of the same code (D19):
  * which baseline routes were found (recall), which were missed and whether their code is outside
- * the project (a package's), which were derived but are not in the baseline, and how the matched
- * ones differ in action, name or middleware.
+ * the project (a package's) or is a page a Filament panel serves, which were derived but are not in
+ * the baseline, and how the matched ones differ in action, name or middleware.
+ *
+ * Project recall (v0.2 stage L10.1) leaves out the routes packages register, which are not read
+ * (`package_routes_not_read`), and counts a Filament page as found: Filament registers its routes,
+ * and the tool has an entry point for the page instead (`ep:filament:<panel>:<class>`, stage L7.2).
  *
  * Routes match on domain, URI and methods (as a set). Middleware matches when the baseline lists
  * the route's middleware as written (`auth`, the classic Kernel) or with aliases resolved to classes
@@ -21,7 +25,7 @@ final readonly class RouteListComparison implements \JsonSerializable
 {
     /**
      * @param list<array{route: Route, baseline: BaselineRoute}>                                              $matched
-     * @param list<array{baseline: BaselineRoute, outside: bool}>                                              $missed
+     * @param list<array{baseline: BaselineRoute, outside: bool, filament: ?string}>                            $missed   filament: the panel serving the action's class
      * @param list<Route>                                                                                       $extra
      * @param list<Route>                                                                                       $unreadable routes whose URI can't be read, not compared
      * @param list<array{route: Route, field: string, baseline: string|list<string>|null, derived: string|list<string>|null}> $differences
@@ -39,8 +43,9 @@ final readonly class RouteListComparison implements \JsonSerializable
      * @param list<Route>                    $routes
      * @param list<BaselineRoute>            $baseline
      * @param \Closure(list<string>): array<string, true> $declared which of these classes the project declares
+     * @param array<string, string>          $filament the classes Filament panels serve, lower-cased, with the panel's id
      */
-    public static function compare(array $routes, array $baseline, \Closure $declared): self
+    public static function compare(array $routes, array $baseline, \Closure $declared, array $filament = []): self
     {
         $byKey = [];
         $unreadable = [];
@@ -67,7 +72,11 @@ final readonly class RouteListComparison implements \JsonSerializable
 
         $classes = array_values(array_unique(array_filter(array_map(static fn(BaselineRoute $e): ?string => $e->actionClass(), $missedRoutes))));
         $known = [] === $classes ? [] : $declared($classes);
-        $missed = array_map(static fn(BaselineRoute $e): array => ['baseline' => $e, 'outside' => self::outside($e, $known)], $missedRoutes);
+        $missed = array_map(static function (BaselineRoute $e) use ($known, $filament): array {
+            $outside = self::outside($e, $known);
+
+            return ['baseline' => $e, 'outside' => $outside, 'filament' => $outside ? null : ($filament[strtolower($e->actionClass() ?? '')] ?? null)];
+        }, $missedRoutes);
 
         $differences = [];
         foreach ($matched as ['route' => $route, 'baseline' => $entry]) {
@@ -123,6 +132,35 @@ final readonly class RouteListComparison implements \JsonSerializable
         return 0 === $this->baselineCount ? 1.0 : \count($this->matched) / $this->baselineCount;
     }
 
+    /** Missed routes whose class is a page a Filament panel serves: found as Filament entry points. */
+    public function filamentCount(): int
+    {
+        return \count(array_filter($this->missed, static fn(array $m): bool => null !== $m['filament']));
+    }
+
+    /** Missed routes a package registers. */
+    public function outsideCount(): int
+    {
+        return \count(array_filter($this->missed, static fn(array $m): bool => $m['outside']));
+    }
+
+    /** Routes the project registers: the baseline without the packages' routes. */
+    public function projectCount(): int
+    {
+        return $this->baselineCount - $this->outsideCount();
+    }
+
+    /**
+     * Of the routes the project registers, the share found as routes or as Filament entry points
+     * (1.0 when there are none).
+     */
+    public function projectRecall(): float
+    {
+        $count = $this->projectCount();
+
+        return 0 === $count ? 1.0 : (\count($this->matched) + $this->filamentCount()) / $count;
+    }
+
     /**
      * Middleware as `route:list` shows it: a group by name, otherwise as written or resolved to its class.
      *
@@ -145,9 +183,12 @@ final readonly class RouteListComparison implements \JsonSerializable
 
         return [
             'recall' => round($this->recall(), 4),
+            'project_recall' => round($this->projectRecall(), 4),
             'baseline_routes' => $this->baselineCount,
+            'project_routes' => $this->projectCount(),
             'matched' => \count($this->matched),
-            'missed' => array_map(static fn(array $m): array => [...$m['baseline']->jsonSerialize(), 'outside_project' => $m['outside']], $this->missed),
+            'filament_entry_points' => $this->filamentCount(),
+            'missed' => array_map(static fn(array $m): array => [...$m['baseline']->jsonSerialize(), 'outside_project' => $m['outside'], 'filament_panel' => $m['filament']], $this->missed),
             'extra' => array_map($summary, $this->extra),
             'unreadable' => array_map($summary, $this->unreadable),
             'differences' => array_map(static fn(array $d): array => ['route' => $summary($d['route']), 'field' => $d['field'], 'baseline' => $d['baseline'], 'derived' => $d['derived']], $this->differences),

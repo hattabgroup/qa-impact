@@ -21,7 +21,7 @@ The APP_KEY is a fixed, public all-zero dummy rather than `key:generate`, becaus
 
 To refresh: update `commit`, `commit_date` and `laravel` (from `composer.lock`) in `corpus.yml`, rerun the steps above, and review the diff of the baseline.
 
-To check recall, clone an app at its pinned commit outside this repository, then compare. `laravel:routes --compare` reports recall, the routes missed (marked "outside the project" when a package registers them), the extra routes, and middleware differences, followed by the route issues:
+To check recall, clone an app at its pinned commit outside this repository, then compare. `laravel:routes --compare` reports recall, the routes missed (marked "outside the project" when a package registers them, or with the panel when a Filament panel serves the page), the extra routes, and middleware differences, followed by the route issues. Project recall, the measure the 0.2.0 gate uses, leaves out the packages' routes and counts Filament pages as found, since each is an entry point of its own:
 
 ```sh
 git init app && git -C app fetch --depth 1 <repository> <commit> && git -C app checkout FETCH_HEAD

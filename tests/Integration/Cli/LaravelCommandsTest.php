@@ -175,8 +175,10 @@ final class LaravelCommandsTest extends TestCase
         file_put_contents(self::$baseline, json_encode([
             $route('GET|HEAD', '/', 'home', 'Closure', ['web'], 'routes/web.php:6'),
             $route('GET|HEAD', '_debugbar/open', 'debugbar.openhandler', 'Fruitcake\LaravelDebugbar\Controllers\OpenHandlerController@handle', ['Fruitcake\LaravelDebugbar\Middleware\DebugbarEnabled']),
+            $route('GET|HEAD', 'admin/settings', 'filament.admin.pages.settings', 'App\Filament\Pages\Settings', ['panel:admin']),
             $route('GET|HEAD', 'livewire/livewire.js', null, 'Closure', [], 'vendor/livewire/livewire/src/Mechanisms/FrontendAssets/FrontendAssets.php:40'),
             $route('GET|HEAD', 'secret', null, 'App\Http\Controllers\UserController@secret', ['web']),
+            $route('GET|HEAD', 'shop/orders', 'filament.shop.resources.orders.index', 'App\Filament\Resources\Orders\Pages\ListOrders', ['panel:shop']),
             $route('GET|HEAD', 'up', null, 'Closure', []),
             $route('GET|HEAD', 'users/{user}', 'users.show', 'App\Http\Controllers\UserController@show', ['web', 'Illuminate\Auth\Middleware\Authenticate']),
         ], \JSON_THROW_ON_ERROR));
@@ -205,23 +207,27 @@ final class LaravelCommandsTest extends TestCase
         $output = $this->cli(['laravel:routes', '--compare=' . self::$baseline, ...self::$common])->getOutput();
 
         self::assertStringContainsString(<<<'TEXT'
-              recall 0.500 (3 of 6 found); 3 missed (2 outside the project); 1 not in the baseline; 1 with an unreadable URI
+              recall 0.375 (3 of 8 found); 5 missed (2 outside the project, 2 Filament pages); 1 not in the baseline; 1 with an unreadable URI
+              project recall 0.833 (5 of the 6 routes the project registers: 3 found as routes, 2 as Filament entry points)
             Missed (in the baseline only):
               GET|HEAD  _debugbar/open  Fruitcake\LaravelDebugbar\Controllers\OpenHandlerController@handle  (outside the project)
+              GET|HEAD  admin/settings  App\Filament\Pages\Settings  (a page of the admin Filament panel)
               GET|HEAD  livewire/livewire.js  Closure  (outside the project)
               GET|HEAD  secret  App\Http\Controllers\UserController@secret
+              GET|HEAD  shop/orders  App\Filament\Resources\Orders\Pages\ListOrders  (a page of the admin Filament panel)
             Not in the baseline (read statically only):
               GET|HEAD  about  Closure  [web]  routes/web.php:8
             Not compared (URI not readable):
               GET|HEAD  ?  Closure  [web]  routes/web.php:9  {uri_dynamic}
             Differences in found routes:
               GET|HEAD  /  name: baseline "home", read (none)
-            TEXT, $output, 'the auth alias matches its class in the baseline; the health check has no middleware');
+            TEXT, $output, 'the auth alias matches its class in the baseline; the health check has no middleware; a resource page is served by the first panel that has its resource');
 
         $json = json_decode($this->cli(['laravel:routes', '--compare=' . self::$baseline, '--format=json', ...self::$common])->getOutput(), true, 512, \JSON_THROW_ON_ERROR);
-        self::assertSame(0.5, $json['recall']);
-        self::assertSame([6, 3, 5], [$json['baseline_routes'], $json['matched'], $json['derived_routes']]);
-        self::assertSame([true, true, false], array_column($json['missed'], 'outside_project'));
+        self::assertSame([0.375, 0.8333], [$json['recall'], $json['project_recall']]);
+        self::assertSame([8, 6, 3, 2, 5], [$json['baseline_routes'], $json['project_routes'], $json['matched'], $json['filament_entry_points'], $json['derived_routes']]);
+        self::assertSame([true, false, true, false, false], array_column($json['missed'], 'outside_project'));
+        self::assertSame([null, 'admin', null, null, 'admin'], array_column($json['missed'], 'filament_panel'));
         self::assertSame([['field' => 'name', 'baseline' => 'home', 'derived' => null]], array_map(static fn(array $d): array => array_diff_key($d, ['route' => true]), $json['differences']));
     }
 
