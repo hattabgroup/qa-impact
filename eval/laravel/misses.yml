@@ -1,0 +1,129 @@
+# How each miss of the L10.2 run was classified, after the run, by reading the app's code at base and
+# head and the report. score.php reads this file to count silent misses and the recall without
+# labelling errors.
+#
+#   class         bug: the tool does something wrong; unsupported: a construct the tool does not read;
+#                 labelling: the label is wrong (the entry point's behaviour can't change, or the id is wrong)
+#   explained_by  what in the report warns that the entry point may be missing (a partial reason, an
+#                 unresolved entry or a possible caller); absent means the miss is silent
+#   corrected_id  labelling errors only: the id the label should have had, scored as found if reported
+
+misses:
+- pr: koel-3031
+  id: ep:route:POST:/api/me
+  class: unsupported
+  note: 'The route''s definition did not change. It shares the rate limiter''s counters (throttle:10,1 without a key prefix) with routes that moved to their own bucket, so it is throttled less often. The tool does not link routes through shared runtime state.'
+
+- pr: bookstack-5860
+  id: ep:route:GET:/api/image-gallery/{id}
+  class: unsupported
+  note: 'read() applies the changed Image::scopeVisible() by name, Image::query()->scopes([''visible'']). A scope named in scopes() is not read as a call, not even as a possible caller.'
+- pr: bookstack-5860
+  id: ep:route:GET:/api/image-gallery
+  class: unsupported
+  note: 'list() applies the changed scope through scopes([''visible'']), as read() does.'
+
+- pr: koel-3009
+  id: ep:route:GET:/download/songs
+  class: labelling
+  explained_by: 'untraced_file config/app.php; unresolved service_provider DownloadServiceProvider::register()'
+  note: 'The pull request removed the Download facade and its provider, which no code used, and DownloadService::getLocalPath(), which nothing called. The route''s code is unchanged and runs the same.'
+- pr: koel-3009
+  id: ep:route:GET:/rest/download{format?}
+  class: labelling
+  explained_by: 'untraced_file config/app.php; unresolved service_provider DownloadServiceProvider::register()'
+  note: 'As GET /download/songs.'
+
+- pr: koel-2935
+  id: ep:route:GET:/api/songs/{song}/waveform
+  class: unsupported
+  note: 'Song::$with changed. Eloquent reads $with on every query of the model; the tool traces the property only where code reads it, and nothing does.'
+- pr: koel-2935
+  id: ep:route:GET:/play/{songId}/{transcode?}/{bitRate?}
+  class: labelling
+  corrected_id: ep:route:GET:/play/{songId}/{transcode?}
+  note: 'The {bitRate?} parameter was added after this pull request; at its head the route is /play/{songId}/{transcode?}, which the report lists.'
+
+- pr: koel-3079
+  id: ep:route:GET:/
+  class: unsupported
+  explained_by: 'untraced_view_file for the changed scripts (broadcastSubscriber.ts, http.ts, utils/deployment.ts)'
+  note: 'Only front-end scripts reach the page. Also a bug, without effect here: GET / has no entry point at all, because its action is a closure held in a variable ($showApp) and all its middleware comes from the web group.'
+- pr: koel-3079
+  id: ep:route:GET:/{fallbackPlaceholder}
+  class: unsupported
+  explained_by: 'untraced_view_file for the changed scripts'
+  note: 'As GET /.'
+- pr: koel-3079
+  id: ep:route:GET:/remote
+  class: unsupported
+  explained_by: 'untraced_view_file for the changed scripts'
+  note: 'As GET /.'
+
+- pr: bookstack-5400
+  id: ep:route:GET:/login/service/{socialDriver}
+  class: labelling
+  note: 'EventServiceProvider only gained an empty configureEmailVerification(), which turns off Laravel''s email verification listener. Its SocialiteWasCalled listeners did not change.'
+- pr: bookstack-5400
+  id: ep:route:POST:/saml2/acs
+  class: unsupported
+  explained_by: 'unresolved service_provider AuthServiceProvider::register()'
+  note: 'ExternalBaseUserProvider is registered with Auth::provider() in AuthServiceProvider::register().'
+- pr: bookstack-5400
+  id: ep:job:BookStack\Activity\DispatchWebhookJob
+  class: unsupported
+  explained_by: 'unresolved eloquent_accessor Comment::getCreatedAttribute() and getUpdatedAttribute()'
+  note: 'The removed accessors were in Comment::$appends, which the webhook body serialises.'
+- pr: bookstack-5400
+  id: ep:route:POST:/register/confirm/resend
+  class: unsupported
+  note: 'BookStack''s configuration is in app/Config (its Application overrides configPath()). A change there is not recognised as configuration, so app/Config/mail.php is neither traced nor reported as an untraced file.'
+
+- pr: laravelio-1551
+  id: ep:job:App\Jobs\UpdateProfile
+  class: labelling
+  note: 'Not a queued job (no ShouldQueue); it runs synchronously (dispatchSync) in PUT /settings and the GitHub login callback, which the report lists.'
+- pr: laravelio-1551
+  id: ep:job:App\Jobs\DeleteUser
+  class: labelling
+  note: 'Not a queued job; it runs synchronously in DELETE /settings and the admin users table, which the report lists.'
+
+- pr: koel-3023
+  id: ep:route:GET:/
+  class: unsupported
+  explained_by: 'unresolved unrouted_controller_method IndexController::__invoke()'
+  note: 'The route''s action is a closure held in a variable that calls app()->call(IndexController::class); the changed base.blade.php reaches IndexController::__invoke(), which the report lists as reached by no route.'
+- pr: koel-3023
+  id: ep:route:GET:/{fallbackPlaceholder}
+  class: unsupported
+  explained_by: 'unresolved unrouted_controller_method IndexController::__invoke()'
+  note: 'As GET /.'
+- pr: koel-3023
+  id: ep:route:POST:/api/broadcasting/auth
+  class: unsupported
+  explained_by: 'untraced_file config/reverb.php; vendor_not_indexed composer.lock'
+  note: 'The route is unchanged; the broadcasting driver it uses changes through configuration and a new package.'
+
+- pr: laravelio-1549
+  id: ep:job:App\Jobs\UpdateProfile
+  class: labelling
+  note: 'Not a queued job; see laravelio-1551.'
+
+- pr: laravelio-1386
+  id: ep:job:App\Jobs\UpdateUserIdenticonStatus
+  class: labelling
+  note: 'The job did not change; the new RefreshAvatar component dispatches it, and the report lists ep:livewire:refresh-avatar.'
+
+- pr: laravelio-1345
+  id: ep:route:GET:/forum/feed
+  class: unsupported
+  note: 'A package registers the route (Route::feeds() of spatie/laravel-feed) from config/feed.php, which names Thread::getFeedItems() as a callable. Neither the route nor the reference from the configuration is read, and the report says nothing.'
+
+- pr: pingcrm-162
+  id: ep:route:POST:/users
+  class: unsupported
+  note: 'The changed Users/Create.vue submits to it (form.post(route(''users.store''))). The tool lists the routes that render a page, not the requests a page sends.'
+- pr: pingcrm-162
+  id: ep:route:PUT:/users/{user}
+  class: unsupported
+  note: 'The changed Users/Edit.vue submits to it (form.post(route(''users.update'', id)) with _method put).'

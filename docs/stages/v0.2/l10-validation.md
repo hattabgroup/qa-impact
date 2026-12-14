@@ -1,6 +1,6 @@
 # Stage L10: Validation on public apps
 
-**Status:** In progress (L10.1 done: project route recall 1.000 on all five apps)  
+**Status:** In progress (L10.1 done: project route recall 1.000 on all five apps; L10.2 run: entry point recall 0.848 passes, 8 silent misses fail the hard gate)  
 [← L9](l09-github-actions.md) · [Plan overview](README.md) · [L11 →](l11-docs-release.md)
 
 **Objective.** Measure the Laravel adapter on real public apps before 0.2.0, with the same protocol as the v0.1 validation ([Stage 9](../stage-09-validation.md)).
@@ -12,7 +12,7 @@
 | ID | Task |
 |---|---|
 | L10.1 | **Done.** Route recall: `laravel:routes --compare` against each app's baseline. For koel, the route reader now loads files a computed path matches (`routes/*.base.php`), reads routes registered in a `foreach` over a literal array, and ignores `web`, `api`, `pages` and `health` when `withRouting()` has `using`, as Laravel does (see the results). The comparison now also reports **project recall**, the measure for the gate. It leaves out the routes packages register (not read: `package_routes_not_read`, or `route_macro` for a package's macro in the app's route files). It counts a route as found when its action is a page a Filament panel serves, because Filament registers those routes and the tool has an entry point for the page instead (`ep:filament:<panel>:<class>`, L7.2). Such a miss is listed with its panel ("a page of the admin Filament panel"); the JSON has `project_recall`, `project_routes`, `filament_entry_points` and, per miss, `filament_panel`. Results are below. Tests: `LaravelCommandsTest`, `RouteDerivationTest` (a glob loader and a named file, `using` without `then`, loops, path patterns), `LaravelRouteIssuesTest` (`route_file_inferred`, inferred entry points). |
-| L10.2 | **In progress: labelled, not yet run.** About 15 public pull requests across the categories (routes, middleware, container, events, jobs, views, Livewire, Inertia), labelled before the tool runs. A second labeller is recruited through GitHub Discussions. [eval/laravel/prs.yml](../../../eval/laravel/prs.yml) has 16, chosen by a fixed rule: for each category, the most recent merged pull request before the pinned commit that matches it, changes app code and at most 20 files, from two apps where the history allows. The apps are koel (7), laravel.io (4), BookStack (3) and pingcrm (2, its Inertia pull requests, on Laravel 8). filament-demo has none that changes app code. The 158 expected entry points (2 to 20 per pull request) follow [eval/laravel/LABELLING.md](../../../eval/laravel/LABELLING.md). Agents labelled them reading only the apps' code, with no access to QA Impact's code or output, and every id was checked against the apps' route files and classes. The labels are committed on their own, before the run; the scoring script and the results come in the next commit. |
+| L10.2 | **Run; silent-miss gate fails (8).** About 15 public pull requests across the categories (routes, middleware, container, events, jobs, views, Livewire, Inertia), labelled before the tool runs. A second labeller is recruited through GitHub Discussions. [eval/laravel/prs.yml](../../../eval/laravel/prs.yml) has 16, chosen by a fixed rule: for each category, the most recent merged pull request before the pinned commit that matches it, changes app code and at most 20 files, from two apps where the history allows. The apps are koel (7), laravel.io (4), BookStack (3) and pingcrm (2, its Inertia pull requests, on Laravel 8). filament-demo has none that changes app code. The 158 expected entry points (2 to 20 per pull request) follow [eval/laravel/LABELLING.md](../../../eval/laravel/LABELLING.md). Agents labelled them reading only the apps' code, with no access to QA Impact's code or output, and every id was checked against the apps' route files and classes. The labels were committed on their own, before the run. [eval/laravel/score.php](../../../eval/laravel/score.php) runs `analyze` on each pull request and scores it; [eval/laravel/misses.yml](../../../eval/laravel/misses.yml) classifies every miss. Results are below: recall 0.848 (0.894 without the 8 labelling errors), and 8 silent misses with 6 causes, to fix before 0.2.0. |
 | L10.3 | Cold and warm runs, timed; two runs compared for determinism. |
 | L10.4 | Negative check: with the `view_*` edges disabled, the Blade pull requests must fail. |
 
@@ -67,3 +67,49 @@ koel's differences are explained:
 - The 18 routes left out: log-viewer, boost and Sanctum have `package_routes_not_read` issues. `broadcasting/auth` is the framework's `BroadcastController`, registered because `withRouting(channels: …)` enables broadcasting.
 
 filament-demo's 51 pages: 44 resource pages, the 3 dashboards of the admin panel, its own `Login` page (on both panels), and the tenant panel's `Settings` and `RegisterTeam`. laravel.io's 4 are the list pages of its 4 resources.
+
+### L10.2 Labelled pull requests (2026-12-14)
+
+`php eval/laravel/score.php --apps=<clones> --out=<dir>` (see [eval/laravel/README.md](../../../eval/laravel/README.md)) on the 16 pull requests of [prs.yml](../../../eval/laravel/prs.yml), with a fresh cache per app:
+
+| Pull request | Category | Found | Recall | Reported | Status |
+|---|---|---|---|---|---|
+| koel #3031 | routes | 3/4 | 0.750 | 3 | complete |
+| BookStack #5860 | routes | 4/6 | 0.667 | 6 | complete |
+| koel #3011 | middleware | 20/20 | 1.000 | 179 | partial |
+| BookStack #5405 | middleware | 5/5 | 1.000 | 33 | partial |
+| koel #3009 | container | 0/2 | 0.000 | 0 | partial |
+| koel #2935 | container | 18/20 | 0.900 | 191 | partial |
+| koel #3079 | events | 2/5 | 0.400 | 2 | partial |
+| BookStack #5400 | events | 14/18 | 0.778 | 92 | partial |
+| koel #3076 | jobs | 6/6 | 1.000 | 6 | partial |
+| laravel.io #1551 | jobs | 17/19 | 0.895 | 45 | partial |
+| koel #3023 | views | 1/4 | 0.250 | 1 | partial |
+| laravel.io #1549 | views | 5/6 | 0.833 | 39 | partial |
+| laravel.io #1386 | Livewire | 11/12 | 0.917 | 18 | partial |
+| laravel.io #1345 | Livewire | 11/12 | 0.917 | 11 | partial |
+| pingcrm #162 | Inertia | 2/4 | 0.500 | 2 | complete |
+| pingcrm #138 | Inertia | 15/15 | 1.000 | 15 | partial |
+
+**Entry point recall: 134/158 = 0.848**, which passes the 0.80 gate. Without the 8 labelling errors it is 135/151 = 0.894: 7 labels are left out, and one whose id was wrong counts as found under its correct id. "Reported" is the number of entry points in the report. The large counts are middleware and model changes that reach most routes.
+
+The 24 misses, each classified in [misses.yml](../../../eval/laravel/misses.yml):
+- **8 labelling errors.**
+  - laravel.io's `UpdateProfile` (twice) and `DeleteUser` are synchronous (`dispatchSync`), not queued jobs, so they are not entry points. The routes that run them are reported.
+  - `UpdateUserIdenticonStatus` did not change; the Livewire component that newly dispatches it is reported.
+  - koel #3009's two download routes run the same code: the pull request removed a facade, a provider and a method that nothing used.
+  - BookStack #5400's social login route: the event provider change does not touch its listeners.
+  - koel #2935's `/play/…` id has a parameter added after the pull request; the route is reported under its id at the head.
+- **8 explained by the report.**
+  - Front-end scripts: koel #3079's three page routes, through `untraced_view_file`.
+  - Unresolved callers: koel #3023's `/` and fallback routes (`unrouted_controller_method` for `IndexController::__invoke()`), BookStack's SAML route (`service_provider`) and its webhook job (`eloquent_accessor`).
+  - Configuration and packages: koel's `broadcasting/auth` (`untraced_file` config/reverb.php, `vendor_not_indexed`).
+- **8 silent, from 6 unsupported constructs.** The hard gate requires 0, so each needs a fix, or at least a warning in the report, before 0.2.0:
+  1. **A scope applied by name** (BookStack #5860, 2 misses). `Image::query()->scopes(['visible'])` is not read as a call to `visible()`, not even as a possible caller.
+  2. **Model properties Eloquent reads** (koel #2935). A change to `Song::$with` reaches nothing, because no code reads the property; Eloquent applies it to every query of the model.
+  3. **Configuration outside config/** (BookStack #5400). BookStack's `Application::configPath()` is app/Config, so app/Config/mail.php is neither traced nor reported as an untraced configuration file.
+  4. **Requests a front-end page sends** (pingcrm #162, 2 misses). The changed `Users/Create.vue` and `Users/Edit.vue` submit to `route('users.store')` and `route('users.update')`. The report lists the routes that render them, not the routes they post to.
+  5. **A package's route that calls app code** (laravel.io #1345). spatie/laravel-feed's `Route::feeds()` serves `/forum/feed` from `config/feed.php`, which names `Thread::getFeedItems()` as a callable. The `route_macro` issue is in the index but not in the report.
+  6. **Routes that share runtime state** (koel #3031). `POST /api/me` did not change, but it shares the rate limiter's counters with routes that moved to their own bucket.
+
+One bug, without effect on the score: koel's `/` route has no entry point. Its action is a closure held in a variable, and all its middleware comes from the `web` group, so it has no target. Its issue says "only its middleware is traced", which does not happen.
