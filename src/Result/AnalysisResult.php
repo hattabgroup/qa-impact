@@ -37,6 +37,14 @@ final readonly class AnalysisResult
     /** The newest version written; a document without a 1.2 value says 1.1 (see schemaVersion()) */
     public const string SCHEMA_VERSION = '1.2';
 
+    /**
+     * Beyond this many paths (seed → entry point), each entry point lists only its
+     * PATHS_PER_ENTRY_POINT shortest, and the result says so (ImpactAnalyzer). A change that reaches
+     * most of a code base from hundreds of seeds would otherwise write gigabytes of evidence.
+     */
+    public const int MAX_PATHS = 2000;
+    public const int PATHS_PER_ENTRY_POINT = 3;
+
     /** The entry point kinds, file kinds and partial codes of 1.1; any other value needs 1.2. */
     private const array KINDS_1_1 = ['rest', 'soap', 'http', 'layout', 'graphql', 'cron', 'consumer'];
     private const array FILE_KINDS_1_1 = ['php', 'configuration', 'module_level', 'binary', 'dependencies', 'project'];
@@ -177,7 +185,7 @@ final readonly class AnalysisResult
             'unresolved' => self::noteRows($this->notes),
             'possible_callers' => $this->possibleCallers,
             'truncated' => $this->truncations,
-            'deployment' => $this->deployment?->toArray($this->seeds, $entryPoints, $this->scenarios, $this->uncovered, array_values(array_filter(array_map(
+            'deployment' => $this->deployment?->toArray($this->seeds, $this->reached, $this->scenarios, $this->uncovered, array_values(array_filter(array_map(
                 static fn(PartialReason $r): ?string => PartialReason::UNTRACED_VIEW_FILE === $r->code ? $r->path : null,
                 $this->partialReasons,
             )))),
@@ -227,8 +235,16 @@ final readonly class AnalysisResult
         return $rows;
     }
 
+    /** Whether entryPointRows() lists fewer paths than these. */
+    public static function pathsCapped(int $paths): bool
+    {
+        return $paths > self::MAX_PATHS;
+    }
+
     /**
-     * One entry per entry point id, with the shortest path from each seed that reaches it.
+     * One entry per entry point id, with the shortest path from each seed that reaches it; past
+     * MAX_PATHS paths in all, the PATHS_PER_ENTRY_POINT shortest. `strength` and `sides` always
+     * count every path.
      *
      * @param list<ReachedEntryPoint> $reachedEntryPoints
      *
@@ -236,6 +252,7 @@ final readonly class AnalysisResult
      */
     public static function entryPointRows(array $reachedEntryPoints): array
     {
+        $listed = self::pathsCapped(\count($reachedEntryPoints)) ? self::PATHS_PER_ENTRY_POINT : null;
         $grouped = [];
         foreach ($reachedEntryPoints as $reached) {
             $grouped[$reached->entryPoint->id][] = $reached;
@@ -267,7 +284,7 @@ final readonly class AnalysisResult
                     'hops' => $p->length(),
                     'alternatives_count' => $p->alternatives,
                     'steps' => array_map(static fn(Hop $h): array => $h->jsonSerialize(), $p->hops),
-                ], $paths),
+                ], \array_slice($paths, 0, $listed)),
             ];
         }
 

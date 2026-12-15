@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Ci;
 
+use QaImpact\Impact\ReachedEntryPoint;
 use QaImpact\Impact\Seed;
 
 /**
@@ -23,15 +24,18 @@ final readonly class Deployment
     ) {}
 
     /**
+     * Entry points are attributed from every path that reaches them, not only from the paths an
+     * oversized result lists (AnalysisResult::entryPointRows()).
+     *
      * @param list<Seed>                 $seeds
-     * @param list<array<string, mixed>> $entryPoints JSON rows (`paths[].seed`)
-     * @param list<array<string, mixed>> $scenarios   JSON rows (`matched_by[].finding`, `matched_by[].seed`)
-     * @param list<string>               $uncovered   entry point ids
-     * @param list<string>               $untraced    changed view files that reach no entry point
+     * @param list<ReachedEntryPoint>    $paths     every path from a seed to an entry point
+     * @param list<array<string, mixed>> $scenarios JSON rows (`matched_by[].finding`, `matched_by[].seed`)
+     * @param list<string>               $uncovered entry point ids
+     * @param list<string>               $untraced  changed view files that reach no entry point
      *
      * @return array<string, mixed>
      */
-    public function toArray(array $seeds, array $entryPoints, array $scenarios, array $uncovered, array $untraced = []): array
+    public function toArray(array $seeds, array $paths, array $scenarios, array $uncovered, array $untraced = []): array
     {
         $seedsByPath = [];
         foreach ($seeds as $seed) {
@@ -39,12 +43,8 @@ final readonly class Deployment
         }
         /** @var array<string, array<string, true>> $entryPointsBySeed */
         $entryPointsBySeed = [];
-        foreach ($entryPoints as $row) {
-            foreach (\is_array($row['paths'] ?? null) ? $row['paths'] : [] as $path) {
-                if (\is_array($path) && \is_string($path['seed'] ?? null) && \is_string($row['id'] ?? null)) {
-                    $entryPointsBySeed[$path['seed']][$row['id']] = true;
-                }
-            }
+        foreach ($paths as $path) {
+            $entryPointsBySeed[$path->seed->id][$path->entryPoint->id] = true;
         }
 
         $rows = [];

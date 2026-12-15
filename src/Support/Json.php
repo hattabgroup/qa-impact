@@ -15,10 +15,42 @@ final class Json
 
     public static function encode(mixed $data): string
     {
-        // Normalise JsonSerializable objects; decoding to stdClass keeps {} distinct from [].
-        $normalised = json_decode(json_encode($data, self::SCALAR_FLAGS), false, 512, \JSON_THROW_ON_ERROR);
+        return self::render(self::normalise($data), 0) . "\n";
+    }
 
-        return self::render($normalised, 0) . "\n";
+    /**
+     * What json_decode(json_encode($value), false) gives, without the encoded copy of the whole
+     * document: JsonSerializable and backed enums replaced by their values, objects as stdClass
+     * (so {} stays distinct from []), arrays as lists only when json_encode writes them as lists.
+     */
+    private static function normalise(mixed $value): mixed
+    {
+        if ($value instanceof \JsonSerializable) {
+            return self::normalise($value->jsonSerialize());
+        }
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+        if (\is_array($value)) {
+            if (array_is_list($value)) {
+                return array_map(self::normalise(...), $value);
+            }
+            $value = (object) $value;
+        }
+        if (\is_object($value) && !$value instanceof \UnitEnum) {
+            $object = new \stdClass();
+            foreach (get_object_vars($value) as $key => $member) {
+                $object->{$key} = self::normalise($member);
+            }
+
+            return $object;
+        }
+        if ($value instanceof \UnitEnum || (\is_float($value) && !is_finite($value)) || \is_resource($value)) {
+            // json_encode refuses these; keep its error.
+            json_encode($value, self::SCALAR_FLAGS);
+        }
+
+        return $value;
     }
 
     private static function render(mixed $value, int $depth): string

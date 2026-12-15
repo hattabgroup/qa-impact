@@ -73,7 +73,7 @@ The first run on a project indexes it, `vendor/` included when it is installed. 
 
 - **Where:** `$XDG_CACHE_HOME/qa-impact/<hash of the repository path>`, or `~/.cache/qa-impact/…` when `XDG_CACHE_HOME` isn't set. Change it with `--cache-dir` or `QA_IMPACT_CACHE_DIR`.
 - **Cleaning up:** `qa-impact index:gc --repo=<project>` deletes old snapshots. Deleting the folder is also safe: the next run builds it again.
-- **Memory:** QA Impact raises PHP's memory limit to 1G. For a very large project, set `QA_IMPACT_MEMORY_LIMIT=2G` (or `-1` for no limit). The Docker image uses 4G.
+- **Memory:** QA Impact raises PHP's memory limit to 1G. For a very large project, set `QA_IMPACT_MEMORY_LIMIT=2G` (or `-1` for no limit). The Docker image uses 4G. If memory runs out while the result is written, the change reaches most of the code base: from 0.2.2 a result that large lists fewer paths, so upgrade first.
 
 ## Upgrading
 

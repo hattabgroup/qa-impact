@@ -26,6 +26,8 @@ final readonly class ChangedSymbols implements \JsonSerializable
         public array $parseErrors,
         public array $skipped,
         public array $analyses,
+        /** Code moved to another namespace and directory; its symbols are compared across the move */
+        public ModuleMoves $moves = new ModuleMoves(),
     ) {}
 
     /**

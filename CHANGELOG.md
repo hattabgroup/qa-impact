@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+A deployment that moves a whole Magento module into a Composer package no longer ends in an out-of-memory error, and its report lists what the move can break, not every page of the store. Magento reports of other changes that add or change a model, block or collection list fewer entry points: the ones that were reached only through framework base classes such as `AbstractModel`.
+
+### Fixed
+
+- **A module moved to another namespace is compared across the move.** When classes removed at base come back at head under another namespace prefix (for example `app/code/Acme/Looks` becoming the package `vendor/vendorco/looks` with namespace `Vendorco\Looks`), each moved file is translated into the new namespace and compared with its counterpart. Unchanged code is listed as `moved` and not traced. Only what really changed (including strings that name the module, such as ACL resources) is a change. The moved module's configuration (plugins, observers, preferences) and its view files are matched the same way. Before, every symbol was reported as removed and added, and each one was traced.
+- **Calls through generic framework types stay in the changed module.** A class that overrides a method of a type that 50 or more classes extend or implement (`DataObject`, `AbstractModel`, `AbstractDb`, `Template`, UI component data providers) reaches callers typed against that type only in its own module, and in the modules of its supertypes. Other modules call those methods on objects of their own. Code they leave out is listed once per method, with the reason `dispatch_scoped`, under "May also reach". Before, a new model or block reached nearly every page of the store. Real extension points (shipping carriers, totals collectors, payment methods, product types) have far fewer subtypes and are followed as before. See [ADR 0006](docs/adr/0006-generic-supertype-scope.md).
+- **Oversized results stay writable.** With more than 2,000 paths, each entry point lists its 3 shortest. With more than 2,000 stopped traces, `truncated` lists each place once. Both add a `truncated` partial reason that says so. Merge requests still count every path. Writing the JSON no longer holds an encoded copy of the whole result, and running out of memory while writing it says the result is too large instead of pointing at `index.max_file_kb`.
+
 ## [0.2.1] - 2026-12-14
 
 The GitHub Action can be published to GitHub Marketplace. Reports don't change. Use `ghcr.io/hattabgroup/qa-impact:0.2.1`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
