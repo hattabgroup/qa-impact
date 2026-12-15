@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-A deployment that moves a whole Magento module into a Composer package no longer ends in an out-of-memory error, and its report lists what the move can break, not every page of the store. Magento reports of other changes that add or change a model, block or collection list fewer entry points: the ones that were reached only through framework base classes such as `AbstractModel`.
+## [0.2.2] - 2026-12-15
+
+A deployment that moves a whole Magento module into a Composer package no longer ends in an out-of-memory error, and its report lists what the move can break, not every page of the store. Magento reports of other changes that add or change a model, block or collection list fewer entry points: the ones that were reached only through framework base classes such as `AbstractModel`. Laravel reports don't change. Use `ghcr.io/hattabgroup/qa-impact:0.2.2`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
 
 ### Fixed
 
@@ -173,7 +175,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/hattabgroup/qa-impact/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0-beta.1...v0.2.0
 [0.2.0-beta.1]: https://github.com/hattabgroup/qa-impact/compare/v0.1.4...v0.2.0-beta.1
