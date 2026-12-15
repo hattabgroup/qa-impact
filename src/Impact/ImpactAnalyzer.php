@@ -42,6 +42,9 @@ use QaImpact\Vendor\VendorChanges;
  */
 final class ImpactAnalyzer
 {
+    /** Beyond this many stopped traces, "truncated" lists each place once (collapseTruncations()). */
+    public const int MAX_TRUNCATIONS = 2000;
+
     public function __construct(
         private readonly IndexService $index,
         private readonly int $maxDepth = 8,
@@ -68,15 +71,15 @@ final class ImpactAnalyzer
         $snapshots = ['base' => $base, 'head' => $head];
         $dispatched = array_merge([], ...array_map(static fn(FrameworkAdapter $a): array => $a->frameworkDispatchedMethods(), $this->index->settings()->adapters));
         $kinds = KindRegistry::of($this->index->settings()->adapters);
-        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched)];
         $components = ['base' => new ComponentMap($reader->components($base)), 'head' => new ComponentMap($reader->components($head))];
+        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched, $components['base']), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched, $components['head'])];
 
         $builder = new SeedBuilder($kinds, $this->index->settings()->php);
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
         $seeds = [
             ...$builder->fromSymbols($symbols, static fn(string $side, SymbolId $node): bool => [] !== $graphs[$side]->notesFor($node)),
-            ...$builder->fromConfiguration($reader, $compareBase, $compareHead),
-            ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => $graphs[$side]->isLinked($node)),
+            ...$builder->fromConfiguration($reader, $compareBase, $compareHead, $symbols->moves),
+            ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => $graphs[$side]->isLinked($node), $symbols->moves),
         ];
 
         $tracer = new ImpactTracer($this->maxDepth, $this->maxFanout);
@@ -136,11 +139,29 @@ final class ImpactAnalyzer
         foreach ($symbols->parseErrors as $error) {
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
+        usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
         if ([] !== $truncations) {
-            $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf('%d trace(s) stopped at analysis.max_depth=%d, analysis.max_fanout=%d or %d states per trace; see "truncated".', \count($truncations), $this->maxDepth, $this->maxFanout, ImpactTracer::MAX_STATES));
+            $stopped = \count($truncations);
+            $truncations = self::collapseTruncations($truncations);
+            $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf(
+                '%d trace(s) stopped at analysis.max_depth=%d, analysis.max_fanout=%d or %d states per trace; see "truncated"%s.',
+                $stopped,
+                $this->maxDepth,
+                $this->maxFanout,
+                ImpactTracer::MAX_STATES,
+                \count($truncations) === $stopped ? '' : \sprintf(', which lists each of the %d places once', \count($truncations)),
+            ));
+        }
+        if (AnalysisResult::pathsCapped(\count($reached))) {
+            $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf(
+                '%d paths from %d seeds reach %d entry points, too many to list: each entry point lists its %d shortest in "entry_points". The entry points and merge requests still count every path.',
+                \count($reached),
+                \count(array_unique(array_map(static fn(ReachedEntryPoint $r): string => $r->seed->id, $reached))),
+                \count(array_unique(array_map(static fn(ReachedEntryPoint $r): string => $r->entryPoint->id, $reached))),
+                AnalysisResult::PATHS_PER_ENTRY_POINT,
+            ));
         }
         usort($partial, static fn(PartialReason $a, PartialReason $b): int => strcmp($a->sortKey(), $b->sortKey()));
-        usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
         usort($seeds, static fn(Seed $a, Seed $b): int => strcmp($a->id, $b->id));
 
         $affected = $this->affectedModules($files, $followed, $reached, $seeds, $components);
@@ -183,6 +204,28 @@ final class ImpactAnalyzer
             $catalog->files,
             warnings: $this->index->settings()->selection?->reportWarnings() ?? [],
         );
+    }
+
+    /**
+     * Past MAX_TRUNCATIONS rows, one row per place a trace stopped (symbol, limit, side), with the
+     * first seed in sort order: many seeds stop at the same busy methods, and listing each pair
+     * can take more memory than the rest of the result.
+     *
+     * @param list<Truncation> $truncations sorted
+     *
+     * @return list<Truncation>
+     */
+    public static function collapseTruncations(array $truncations, int $max = self::MAX_TRUNCATIONS): array
+    {
+        if (\count($truncations) <= $max) {
+            return $truncations;
+        }
+        $places = [];
+        foreach ($truncations as $truncation) {
+            $places[$truncation->symbol . "\0" . $truncation->reason . "\0" . $truncation->side] ??= $truncation;
+        }
+
+        return array_values($places);
     }
 
     /**

@@ -19,6 +19,11 @@ use QaImpact\Model\SourceLocation;
  * Classification compares the two symbol tables by SymbolId, so a change is detected from the
  * code itself, not only from line overlap: inserting lines above a method shifts it without
  * reporting it, and a method whose text changed is reported even inside a pure rename.
+ *
+ * Code moved to another namespace (a module moved from app/code into a Composer package under the
+ * package vendor's namespace) is compared across the move: the base file is translated into the
+ * head's namespaces (ModuleMoves) and compared with its counterpart, so only what really changed is
+ * a change and the rest is `moved`.
  */
 final class ChangedSymbolMapper
 {
@@ -36,6 +41,8 @@ final class ChangedSymbolMapper
         $parseErrors = [];
         $skipped = [];
         $analyses = [];
+        /** @var array<string, FileChange> $baseFiles base path → change, for files whose base side is analysed */
+        $baseFiles = [];
 
         foreach ($changeSet->files as $file) {
             $reason = $this->skipReason($file);
@@ -64,9 +71,13 @@ final class ChangedSymbolMapper
             }
             if (!$failed) {
                 $found = [...$found, ...$this->compare($old, $new, $file)];
+                if (null !== $old) {
+                    $baseFiles[$file->oldPath] = $file;
+                }
             }
         }
 
+        [$found, $moves] = $this->acrossNamespaceMoves($found, $analyses, $baseFiles, $changeSet->base->commit);
         $changes = $this->reconcileMoves($found);
         usort($changes, static function (SymbolChange $a, SymbolChange $b): int {
             $la = $a->primaryLocation();
@@ -75,7 +86,142 @@ final class ChangedSymbolMapper
             return strcmp($la->path, $lb->path) ?: ($la->startLine <=> $lb->startLine) ?: strcmp($a->symbol->key, $b->symbol->key);
         });
 
-        return new ChangedSymbols($changeSet, $changes, $parseErrors, $skipped, $analyses);
+        return new ChangedSymbols($changeSet, $changes, $parseErrors, $skipped, $analyses, $moves);
+    }
+
+    /**
+     * Finds code that moved to another namespace (ModuleMoves::namespacesOf()) and compares each moved
+     * file with its counterpart instead of reporting all its symbols as removed and added.
+     *
+     * @param list<array{SymbolChange, ?Symbol, ?Symbol}> $found
+     * @param array<string, FileAnalysis>                 $analyses
+     * @param array<string, FileChange>                   $baseFiles base path → change
+     *
+     * @return array{list<array{SymbolChange, ?Symbol, ?Symbol}>, ModuleMoves}
+     */
+    private function acrossNamespaceMoves(array $found, array $analyses, array $baseFiles, string $baseCommit): array
+    {
+        $removed = [];
+        $added = [];
+        $addedNames = [];
+        foreach ($found as [$change]) {
+            if (!$change->kind->isClassLike()) {
+                continue;
+            }
+            if (SymbolChangeKind::Removed === $change->change && null !== $change->base) {
+                $removed[$change->symbol->display] = $change->base->path;
+            } elseif (SymbolChangeKind::Added === $change->change && null !== $change->head) {
+                $added[$change->symbol->key] = $change->head->path;
+                $addedNames[] = $change->symbol->display;
+            }
+        }
+        $namespaces = ModuleMoves::namespacesOf(array_keys($removed), $addedNames);
+        $moves = new ModuleMoves($namespaces);
+
+        // Files whose classes moved: translated (another namespace) or not (the same class elsewhere).
+        /** @var array<string, array<string, true>> $targets base path → head paths */
+        $targets = [];
+        /** @var array<string, array<string, true>> $sources head path → base paths */
+        $sources = [];
+        $translated = [];
+        foreach ($removed as $class => $oldPath) {
+            $name = strtolower($moves->translateName($class));
+            $newPath = $added[$name] ?? null;
+            if (null === $newPath || $newPath === $oldPath) {
+                continue;
+            }
+            $targets[$oldPath][$newPath] = true;
+            $sources[$newPath][$oldPath] = true;
+            if ($name !== strtolower($class)) {
+                $translated[$oldPath] = true;
+            }
+        }
+        $pairs = [];
+        ksort($targets, \SORT_STRING);
+        foreach ($targets as $oldPath => $newPaths) {
+            $newPath = (string) array_key_first($newPaths);
+            // A file split across several files, or several merged into one, is left as removed and added.
+            if (1 === \count($newPaths) && 1 === \count($sources[$newPath])) {
+                $pairs[(string) $oldPath] = $newPath;
+            }
+        }
+        $moved = [];
+        foreach ($pairs as $oldPath => $newPath) {
+            $moved[] = [$oldPath, $newPath];
+        }
+        $moves = new ModuleMoves($namespaces, ModuleMoves::directoriesOf($moved));
+        if ([] === $namespaces) {
+            return [$found, $moves];
+        }
+
+        foreach ($pairs as $oldPath => $newPath) {
+            $file = $baseFiles[$oldPath] ?? null;
+            $original = $analyses['base:' . $oldPath] ?? null;
+            $new = $analyses['head:' . $newPath] ?? null;
+            if (!isset($translated[$oldPath]) || null === $file?->oldBlob || null === $original || null === $new) {
+                continue;
+            }
+            $code = $this->blobs->read($file->oldBlob);
+            if (null === $code) {
+                continue;
+            }
+            $old = $this->analyzer->analyze($moves->translateCode($code), $baseCommit, $oldPath);
+            if ([] !== $old->parseErrors || \count($old->symbols) !== \count($original->symbols)) {
+                continue;
+            }
+            $found = [
+                ...array_filter($found, static function (array $entry) use ($oldPath, $newPath): bool {
+                    $change = $entry[0];
+                    $base = $change->base?->path;
+                    $head = $change->head?->path;
+
+                    return !(($base === $oldPath || null === $base) && ($head === $newPath || null === $head) && ($base === $oldPath || $head === $newPath));
+                }),
+                ...$this->compareMoved($original, $old, $new),
+            ];
+        }
+
+        return [$found, $moves];
+    }
+
+    /**
+     * A moved file against its counterpart: $translated is $original in the head's namespaces.
+     * A symbol only at base keeps its base name, so it is traced in the base snapshot; an unchanged
+     * one is `moved`.
+     *
+     * @return list<array{SymbolChange, ?Symbol, ?Symbol}>
+     */
+    private function compareMoved(FileAnalysis $original, FileAnalysis $translated, FileAnalysis $new): array
+    {
+        // The translation renames, it never adds or removes a declaration: both lists are in source order.
+        $originals = [];
+        foreach (\array_slice($translated->symbols, 1) as $i => $symbol) {
+            $originals[$symbol->id->key] = $original->symbols[$i + 1];
+        }
+        $baseOf = static fn(Symbol $translated): ?Symbol => $originals[$translated->id->key] ?? null;
+
+        $oldSymbols = $this->declarations($translated);
+        $newSymbols = $this->declarations($new);
+        $found = [];
+        foreach ($oldSymbols as $key => $symbol) {
+            $before = $baseOf($symbol);
+            if (!isset($newSymbols[$key]) && null !== $before) {
+                $found[] = [new SymbolChange(SymbolChangeKind::Removed, $before->id, $before->kind, $original->location($before->startLine, $before->endLine), null), $before, null];
+            }
+        }
+        foreach ($newSymbols as $key => $symbol) {
+            $before = $oldSymbols[$key] ?? null;
+            $head = $new->location($symbol->startLine, $symbol->endLine);
+            if (null === $before) {
+                $found[] = [new SymbolChange(SymbolChangeKind::Added, $symbol->id, $symbol->kind, null, $head), null, $symbol];
+                continue;
+            }
+            $kind = $this->classify($before, $symbol, [], []) ?? SymbolChangeKind::Moved;
+            $found[] = [new SymbolChange($kind, $symbol->id, $symbol->kind, $translated->location($before->startLine, $before->endLine), $head, $baseOf($before)?->id), null, null];
+        }
+        $fileLevel = $this->fileLevel($translated, $new, [], [], [] === $oldSymbols, [] === $newSymbols);
+
+        return null === $fileLevel ? $found : [...$found, [$fileLevel, null, null]];
     }
 
     private function skipReason(FileChange $file): ?string

@@ -51,7 +51,7 @@ final class IndexReader
      */
     public function symbolsAt(Snapshot $snapshot, string $path): array
     {
-        return $this->symbols($snapshot, ' AND sf.path = ?', [$path]);
+        return $this->symbols($snapshot, 'JOIN', ' AND sf.path = ?', [$path]);
     }
 
     /**
@@ -61,7 +61,9 @@ final class IndexReader
      */
     public function findSymbol(Snapshot $snapshot, string $key): array
     {
-        return $this->symbols($snapshot, ' AND s.symbol_key = ?', [$key]);
+        // CROSS JOIN keeps the symbol_key index lookup first: a plain JOIN walks every file of the
+        // snapshot, tens of milliseconds a lookup in a large store.
+        return $this->symbols($snapshot, 'CROSS JOIN', ' AND s.symbol_key = ?', [$key]);
     }
 
     /**
@@ -397,10 +399,10 @@ final class IndexReader
      *
      * @return list<IndexedSymbol>
      */
-    private function symbols(Snapshot $snapshot, string $where, array $params): array
+    private function symbols(Snapshot $snapshot, string $join, string $where, array $params): array
     {
         $rows = $this->database->all(
-            'SELECT s.*, sf.path FROM symbol s JOIN snapshot_file sf ON sf.fact_set_id = s.fact_set_id
+            'SELECT s.*, sf.path FROM symbol s ' . $join . ' snapshot_file sf ON sf.fact_set_id = s.fact_set_id
              WHERE sf.snapshot_id = ?' . $where . ' ORDER BY sf.path, s.start_line, s.symbol_key',
             [$snapshot->id, ...$params],
         );

@@ -36,6 +36,12 @@ use QaImpact\Php\SymbolId;
  * `parent::_construct()`. A static call of a method T doesn't declare is forwarded by T's
  * `__callStatic` to an object (a Laravel facade), so it is followed like any call.
  *
+ * A trace lifted from C into a generic supertype declared in another component is scoped to C
+ * (ImpactGraph::dispatchScope(), ADR 0006): it follows only callers in C's component, which end the
+ * scope, and callers in the components of C's supertypes, which stay scoped; other callers are
+ * counted in a `dispatch_scoped` note. Without this rule, a new override of a method of a class
+ * like Magento's AbstractModel or Template reaches nearly every page of the store.
+ *
  * A lifted state remembers the class C it was lifted from. A `$this->m()` call inside T (a call
  * edge within one class) reaches C's code only when the object is a C, so it is followed as C::x
  * (C inherits x), and dropped when C declares its own x. Other subclasses of T are not reached.
@@ -69,9 +75,9 @@ final class ImpactTracer
                 $mode = 'dispatch';
             }
         }
-        $start = self::state($seed->node->key, $seed->area, $mode, null);
-        /** @var array<string, array{node: SymbolId, area: string, mode: string, context: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: ?Hop}> $states */
-        $states = [$start => ['node' => $seed->node, 'area' => $seed->area, 'mode' => $mode, 'context' => null, 'depth' => 0, 'length' => 0, 'strength' => Strength::Proven, 'parent' => null, 'hop' => null]];
+        $start = self::state($seed->node->key, $seed->area, $mode, null, null);
+        /** @var array<string, array{node: SymbolId, area: string, mode: string, context: ?string, scope: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: ?Hop}> $states */
+        $states = [$start => ['node' => $seed->node, 'area' => $seed->area, 'mode' => $mode, 'context' => null, 'scope' => null, 'depth' => 0, 'length' => 0, 'strength' => Strength::Proven, 'parent' => null, 'hop' => null]];
         $alternatives = [];
         $queue = [$start];
         /** @var array<string, array{EntryPoint, string}> $reached ep id → [entry point, state] */
@@ -89,10 +95,16 @@ final class ImpactTracer
         for ($i = 0; $i < \count($queue); ++$i) {
             $key = $queue[$i];
             $state = $states[$key];
+            $scope = $state['scope'];
+            $outside = 0;
 
             foreach ($graph->entryPointsAt($state['node']) as $ep) {
                 // An entry point that targets a class (a page creating it) runs that class's code, not a subclass's.
                 if ('runs' !== $state['mode'] && true === $graph->kinds->entryPointKind($ep->kind)?->targetsClass) {
+                    continue;
+                }
+                if (null !== $scope && ImpactGraph::SCOPE_OUTSIDE === $graph->scopeWhere($scope, $ep->location->path)) {
+                    ++$outside;
                     continue;
                 }
                 if (self::compatible($state['area'], $ep->area) && !isset($reached[$ep->id . "\0" . $ep->target->key])) {
@@ -115,6 +127,15 @@ final class ImpactTracer
                 // A view creates exactly its object's class, as a page does: never through a lifted method.
                 static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !\in_array($h->kind, $creates, true) && !self::isNonVirtualCall($h, $graph))),
             ));
+            if (null !== $scope) {
+                $inScope = array_values(array_filter($hops, static fn(Hop $h): bool => ImpactGraph::SCOPE_OUTSIDE !== $graph->scopeWhere($scope, $h->location->path)));
+                $outside += \count($hops) - \count($inScope);
+                $hops = $inScope;
+            }
+            if ($outside > 0) {
+                $note = self::scopedNote($state, $graph, $seed);
+                $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
+            }
             if ([] === $hops) {
                 continue;
             }
@@ -133,11 +154,19 @@ final class ImpactTracer
             }
 
             foreach ($hops as $hop) {
+                $nextScope = $scope;
                 if (null !== $state['context'] && self::isSelfCall($hop)) {
+                    $original = $hop;
                     $hop = self::onSubclass($hop, $state['context'], $graph);
                     if (null === $hop) {
                         continue;
                     }
+                    if ($hop !== $original) {
+                        $nextScope = null; // the subclass's own code: back in its component
+                    }
+                }
+                if (null !== $nextScope && ImpactGraph::SCOPE_HOME === $graph->scopeWhere($nextScope, $hop->location->path)) {
+                    $nextScope = null;
                 }
                 $area = '*' === $state['area'] ? $hop->area : $state['area'];
                 [$mode, $context] = match (true) {
@@ -145,7 +174,10 @@ final class ImpactTracer
                     'member' === $hop->kind => [$state['mode'], $state['context']],
                     default => ['runs', null],
                 };
-                $next = self::state($hop->from->key, $area, $mode, $context);
+                if (null === $nextScope && null !== $context && \in_array($hop->kind, self::LIFTS, true)) {
+                    $nextScope = $graph->dispatchScope($context, self::classOf($hop->from->display));
+                }
+                $next = self::state($hop->from->key, $area, $mode, $context, $nextScope);
                 if (isset($states[$next])) {
                     if ($states[$next]['parent'] !== $key || $states[$next]['hop'] !== $hop) {
                         $alternatives[$next] = ($alternatives[$next] ?? 0) + 1;
@@ -155,7 +187,7 @@ final class ImpactTracer
                 // Moving within the type hierarchy is not a call: it does not use up the depth budget.
                 $depth = $state['depth'] + (\in_array($hop->kind, ImpactGraph::HIERARCHY_HOPS, true) ? 0 : 1);
                 $strength = Strength::Inferred === $hop->strength ? Strength::Inferred : $state['strength'];
-                $states[$next] = ['node' => $hop->from, 'area' => $area, 'mode' => $mode, 'context' => $context, 'depth' => $depth, 'length' => $state['length'] + 1, 'strength' => $strength, 'parent' => $key, 'hop' => $hop];
+                $states[$next] = ['node' => $hop->from, 'area' => $area, 'mode' => $mode, 'context' => $context, 'scope' => $nextScope, 'depth' => $depth, 'length' => $state['length'] + 1, 'strength' => $strength, 'parent' => $key, 'hop' => $hop];
                 $queue[] = $next;
                 $followed[] = $hop;
             }
@@ -204,9 +236,25 @@ final class ImpactTracer
         return '*' === $a || '*' === $b || $a === $b;
     }
 
-    private static function state(string $key, string $area, string $mode, ?string $context): string
+    private static function state(string $key, string $area, string $mode, ?string $context, ?string $scope): string
     {
-        return $key . '@' . $area . '#' . $mode . (null === $context ? '' : '#' . strtolower($context));
+        return $key . '@' . $area . '#' . $mode . (null === $context ? '' : '#' . strtolower($context)) . (null === $scope ? '' : '%' . strtolower($scope));
+    }
+
+    /**
+     * What a scoped state left out: the callers and entry points of other components. The note is
+     * about the generic method alone, so the traces of every seed that reach it share it.
+     *
+     * @param array{node: SymbolId, hop: ?Hop} $state
+     */
+    private static function scopedNote(array $state, ImpactGraph $graph, Seed $seed): Note
+    {
+        \assert(null !== $state['hop']);
+
+        return new Note($state['node']->display, 'dispatch_scoped', \sprintf(
+            'Code of other modules calls %s on objects of its own: a change in a subclass reaches it only where the subclass\'s module, or a module its supertypes come from, passes it one. Those callers are not followed.',
+            $state['node']->display,
+        ), $graph->declarationOf($state['node']) ?? $state['hop']->location, $seed->side);
     }
 
     /** `$this->m()`: a call from a method of a class to a method of the same class. */

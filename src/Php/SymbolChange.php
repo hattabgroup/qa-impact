@@ -17,6 +17,8 @@ final readonly class SymbolChange implements \JsonSerializable
         public SymbolKind $kind,
         public ?SourceLocation $base,
         public ?SourceLocation $head,
+        /** The symbol's name at base when it moved to another namespace (ModuleMoves); not in the JSON */
+        public ?SymbolId $baseSymbol = null,
     ) {
         if (null === $base && null === $head) {
             throw new \InvalidArgumentException('A symbol change needs a location on at least one side.');

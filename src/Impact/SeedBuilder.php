@@ -14,8 +14,8 @@ use QaImpact\Index\IndexReader;
 use QaImpact\Index\Snapshot;
 use QaImpact\Model\SourceLocation;
 use QaImpact\Php\ChangedSymbols;
+use QaImpact\Php\ModuleMoves;
 use QaImpact\Php\PhpFiles;
-use QaImpact\Php\SymbolChange;
 use QaImpact\Php\SymbolChangeKind;
 use QaImpact\Php\SymbolId;
 use QaImpact\Php\SymbolKind;
@@ -77,13 +77,15 @@ final class SeedBuilder
                 if (null === $location) {
                     continue;
                 }
-                $node = self::node($change);
+                // Code moved to another namespace has its base name in the base snapshot.
+                $symbol = 'base' === $side ? $change->baseSymbol ?? $change->symbol : $change->symbol;
+                $node = self::node($symbol, $change->kind);
                 // Top-level code is traced only when an adapter notes something about its file (Laravel's configuration).
                 if (SymbolChangeKind::FileLevel === $change->change && (null === $noted || !$noted($side, $node))) {
                     continue;
                 }
-                $id = 'sym:' . $change->symbol->display . '@' . $side;
-                $seeds[$id] = new Seed($id, Seed::SYMBOL, $node, $side, '*', $change->change->value, $location, $node->key === $change->symbol->key ? null : $change->symbol);
+                $id = 'sym:' . $symbol->display . '@' . $side;
+                $seeds[$id] = new Seed($id, Seed::SYMBOL, $node, $side, '*', $change->change->value, $location, $node->key === $symbol->key ? null : $symbol);
             }
         }
         ksort($seeds, \SORT_STRING);
@@ -92,15 +94,28 @@ final class SeedBuilder
     }
 
     /**
+     * A file removed from a moved directory whose counterpart is added (ModuleMoves) is not a seed:
+     * its counterpart is, in the head snapshot.
+     *
      * @param \Closure(string, SymbolId): bool $linked whether the side's graph links the node to anything
      *
      * @return list<Seed>
      */
-    public function fromFiles(ChangeSet $changes, \Closure $linked): array
+    public function fromFiles(ChangeSet $changes, \Closure $linked, ModuleMoves $moves = new ModuleMoves()): array
     {
+        $headPaths = [];
+        foreach ($changes->files as $file) {
+            if (null !== $file->newPath) {
+                $headPaths[$file->newPath] = true;
+            }
+        }
         $seeds = [];
         foreach ($changes->files as $file) {
             if ($file->binary || $this->php->isPhp($file->path())) {
+                continue;
+            }
+            $counterpart = null === $file->newPath && null !== $file->oldPath ? $moves->counterpart($file->oldPath) : null;
+            if (null !== $counterpart && isset($headPaths[$counterpart])) {
                 continue;
             }
             [$side, $path, $ranges, $revision] = null === $file->newPath
@@ -127,13 +142,16 @@ final class SeedBuilder
     }
 
     /**
+     * Relationships of code moved to another namespace (ModuleMoves) are compared under its head
+     * names: a moved observer still subscribed to the same event is no change.
+     *
      * @return list<Seed>
      */
-    public function fromConfiguration(IndexReader $reader, Snapshot $base, Snapshot $head): array
+    public function fromConfiguration(IndexReader $reader, Snapshot $base, Snapshot $head, ModuleMoves $moves = new ModuleMoves()): array
     {
         $kinds = $this->kinds->configurationEdgeKinds();
         // The reader reads an empty list as "any kind".
-        $before = [] === $kinds ? [] : $this->perArea($reader->derivedEdges($base, $kinds));
+        $before = [] === $kinds ? [] : $this->perArea($reader->derivedEdges($base, $kinds), $moves);
         $after = [] === $kinds ? [] : $this->perArea($reader->derivedEdges($head, $kinds));
 
         /** @var array<string, array{change: string, edge: IndexedEdge, before: ?IndexedEdge, side: string, areas: list<string>}> $groups */
@@ -146,7 +164,7 @@ final class SeedBuilder
                     [$change, $edge, $side] = ['added', $new, 'head'];
                 } elseif (null !== $old && null === $new) {
                     [$change, $edge, $side] = ['removed', $old, 'base'];
-                } elseif (null !== $old && self::meaning($old->via) !== self::meaning($new->via)) {
+                } elseif (null !== $old && self::meaning($moves->translateCode((string) $old->via)) !== self::meaning($new->via)) {
                     [$change, $edge, $side] = ['changed', $new, 'head'];
                 } else {
                     continue;
@@ -187,7 +205,7 @@ final class SeedBuilder
             }
         }
 
-        $this->entryPoints($reader, $base, $head);
+        $this->entryPoints($reader, $base, $head, $moves);
         ksort($seeds, \SORT_STRING);
 
         return array_values($seeds);
@@ -202,22 +220,25 @@ final class SeedBuilder
      * file, so they come and go with layout files, which are seeds of their own (fromFiles). The
      * configuration comparison may also use snapshots without vendor/, where a project file can
      * look like the first file of a handle Magento itself declares.
+     *
+     * An entry point of code moved to another namespace (ModuleMoves) is matched under its head
+     * target: a route served by the moved controller is `changed` (its module), not removed and added.
      */
-    private function entryPoints(IndexReader $reader, Snapshot $base, Snapshot $head): void
+    private function entryPoints(IndexReader $reader, Snapshot $base, Snapshot $head, ModuleMoves $moves): void
     {
-        $index = static function (array $entryPoints): array {
+        $index = static function (array $entryPoints, ?ModuleMoves $moves = null): array {
             $byKey = [];
             foreach ($entryPoints as $ep) {
                 \assert($ep instanceof EntryPoint);
                 if ('layout' === ImpactGraph::nodeType($ep->target->key)) {
                     continue;
                 }
-                $byKey[$ep->id . "\0" . $ep->target->key] = $ep;
+                $byKey[$ep->id . "\0" . ($moves?->translateName($ep->target->key) ?? $ep->target->key)] = $ep;
             }
 
             return $byKey;
         };
-        $before = $index($reader->entryPoints($base));
+        $before = $index($reader->entryPoints($base), $moves);
         $after = $index($reader->entryPoints($head));
         foreach ($after as $key => $ep) {
             $old = $before[$key] ?? null;
@@ -246,14 +267,15 @@ final class SeedBuilder
 
     /**
      * @param list<IndexedEdge> $edges
+     * @param ModuleMoves|null  $moves base edges: identified by their head names
      *
      * @return array<string, array<string, IndexedEdge>> identity → area → edge
      */
-    private function perArea(array $edges): array
+    private function perArea(array $edges, ?ModuleMoves $moves = null): array
     {
         $result = [];
         foreach ($edges as $edge) {
-            $identity = $edge->kind . "\0" . $edge->source->key . "\0" . $edge->target->key;
+            $identity = $edge->kind . "\0" . ($moves?->translateName($edge->source->key) ?? $edge->source->key) . "\0" . ($moves?->translateName($edge->target->key) ?? $edge->target->key);
             foreach ('*' === $edge->area ? $this->areas : [$edge->area] as $area) {
                 $result[$identity][$area] = $edge;
             }
@@ -262,16 +284,13 @@ final class SeedBuilder
         return $result;
     }
 
-    private static function node(SymbolChange $change): SymbolId
+    private static function node(SymbolId $symbol, SymbolKind $kind): SymbolId
     {
-        if ($change->kind->isClassLike()) {
-            return $change->symbol;
-        }
-        if (SymbolKind::Property === $change->kind) {
+        if (SymbolKind::Property === $kind) {
             // A property's default or type affects any method of its class.
-            return SymbolId::classLike(substr($change->symbol->display, 0, (int) strrpos($change->symbol->display, '::')));
+            return SymbolId::classLike(substr($symbol->display, 0, (int) strrpos($symbol->display, '::')));
         }
 
-        return $change->symbol;
+        return $symbol;
     }
 }

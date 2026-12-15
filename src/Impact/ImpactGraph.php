@@ -7,6 +7,7 @@ namespace QaImpact\Impact;
 use QaImpact\Adapter\EdgeRole;
 use QaImpact\Adapter\EntryPointKind;
 use QaImpact\Adapter\KindRegistry;
+use QaImpact\Index\Derived\ComponentMap;
 use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\Derived\Issue;
 use QaImpact\Index\IndexedEdge;
@@ -33,6 +34,14 @@ use QaImpact\Php\SymbolId;
  *   view → C::m, C::$p   a view that creates a C object [a template's block, `creates_block`] may run
  *                any member of C, as an entry point that targets the class C [a page whose layout
  *                creates C] does.
+ *
+ * A supertype with GENERIC_SUBTYPES or more subtypes (direct or not) is generic [DataObject,
+ * AbstractModel, AbstractDb, Template, ui_component data providers]: almost every module calls its
+ * methods, each on its own objects. Real extension points have far fewer [shipping carriers, totals
+ * collectors, payment methods, product types: 7 to 27 in a large store]. A call
+ * typed against it reaches C::m only for an object of C, and only C's own component creates those
+ * (ADR 0006). The tracer therefore scopes a trace lifted from C into a generic supertype of
+ * another component to C's component (dispatchScope(), scopeWhere()).
  */
 final class ImpactGraph
 {
@@ -46,6 +55,14 @@ final class ImpactGraph
     private const array DYNAMIC_REASONS = ['dynamic_method_name', 'variable_class', 'call_user_func', 'dynamic_function', 'dynamic_event_name', 'dynamic_view_name', 'container_resolution'];
 
     private const int POSSIBLE_CALLER_SAMPLE = 3;
+
+    /** Subtypes (extends, implements, direct or not) from which a supertype is generic; see dispatchScope(). */
+    public const int GENERIC_SUBTYPES = 50;
+
+    /** Where evidence lies relative to a dispatch scope (scopeWhere()). */
+    public const string SCOPE_HOME = 'home';
+    public const string SCOPE_THROUGH = 'through';
+    public const string SCOPE_OUTSIDE = 'outside';
 
     /** @var array<string, array{total: int, sites: list<\QaImpact\Index\IndexedUnresolved>}> member → unresolved calls */
     private array $possibleCallers = [];
@@ -93,6 +110,8 @@ final class ImpactGraph
         /** The adapters' edge and entry point kinds; the tracer reads their roles from here too */
         public readonly KindRegistry $kinds,
         array $frameworkDispatched = [],
+        /** The snapshot's components; without them (or for code outside every component) no trace is scoped */
+        private readonly ?ComponentMap $components = null,
     ) {
         $this->frameworkDispatched = array_fill_keys($frameworkDispatched, true);
         $this->bindings = $kinds->edgeKindsWith(EdgeRole::Binding);
@@ -249,6 +268,123 @@ final class ImpactGraph
         $member = substr($node->key, (int) strrpos($node->key, '::') + 2, -2);
 
         return $this->possibleCallers[$member] ??= $this->reader->unresolvedCallsTo($this->snapshot, $member, self::POSSIBLE_CALLER_SAMPLE);
+    }
+
+    /** @var array<string, bool> type key → whether it is generic */
+    private array $generic = [];
+
+    /** @var array<string, ?string> type key → the component that declares it */
+    private array $componentOfType = [];
+
+    /** @var array<string, array<string, true>> type key → the components that declare its supertypes */
+    private array $supertypeComponents = [];
+
+    /**
+     * The class a trace lifted from $subclass into $supertype is scoped to, or null when it is not:
+     * when $supertype is generic and declared outside $subclass's component. Only $subclass's own
+     * component creates its objects; other components call the generic supertype's methods on
+     * objects of their own.
+     */
+    public function dispatchScope(string $subclass, string $supertype): ?string
+    {
+        if (null === $this->components) {
+            return null;
+        }
+        $home = $this->componentOfType(strtolower($subclass));
+        if (null === $home || !$this->isGeneric(strtolower($supertype)) || $this->componentOfType(strtolower($supertype)) === $home) {
+            return null;
+        }
+
+        return $subclass;
+    }
+
+    /**
+     * Where evidence at $path lies for a trace scoped to $scope: in the scope class's own component
+     * (SCOPE_HOME, which ends the scope); in a component declaring one of its supertypes, or in no
+     * component (SCOPE_THROUGH: that code handles the object and stays scoped); anywhere else
+     * (SCOPE_OUTSIDE: not followed).
+     */
+    public function scopeWhere(string $scope, string $path): string
+    {
+        $component = $this->components?->ownerOf($path)?->name;
+        $key = strtolower($scope);
+
+        return match (true) {
+            $component === $this->componentOfType($key) => self::SCOPE_HOME,
+            null === $component || isset($this->supertypeComponents($key)[$component]) => self::SCOPE_THROUGH,
+            default => self::SCOPE_OUTSIDE,
+        };
+    }
+
+    /** Whether GENERIC_SUBTYPES types or more extend or implement the type, directly or not. */
+    public function isGeneric(string $typeKey): bool
+    {
+        if (isset($this->generic[$typeKey])) {
+            return $this->generic[$typeKey];
+        }
+        $queue = [$typeKey];
+        $seen = [$typeKey => true];
+        for ($i = 0; $i < \count($queue) && \count($seen) <= self::GENERIC_SUBTYPES; ++$i) {
+            foreach ($this->reader->callersOf($this->snapshot, $queue[$i], ['extends', 'implements']) as $edge) {
+                if (!isset($seen[$edge->source->key])) {
+                    $seen[$edge->source->key] = true;
+                    $queue[] = $edge->source->key;
+                }
+            }
+        }
+
+        return $this->generic[$typeKey] = \count($seen) > self::GENERIC_SUBTYPES;
+    }
+
+    /** @var array<string, ?SourceLocation> */
+    private array $declarations = [];
+
+    /** Where the symbol is declared, when the index has it (not for magic or generated methods). */
+    public function declarationOf(SymbolId $node): ?SourceLocation
+    {
+        if (!\array_key_exists($node->key, $this->declarations)) {
+            $this->declarations[$node->key] = ($this->reader->findSymbol($this->snapshot, $node->key)[0] ?? null)?->location;
+        }
+
+        return $this->declarations[$node->key];
+    }
+
+    public function componentOfType(string $typeKey): ?string
+    {
+        if (!\array_key_exists($typeKey, $this->componentOfType)) {
+            $declaration = $this->reader->findSymbol($this->snapshot, $typeKey)[0] ?? null;
+            $this->componentOfType[$typeKey] = null === $declaration ? null : $this->components?->ownerOf($declaration->location->path)?->name;
+        }
+
+        return $this->componentOfType[$typeKey];
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function supertypeComponents(string $typeKey): array
+    {
+        if (isset($this->supertypeComponents[$typeKey])) {
+            return $this->supertypeComponents[$typeKey];
+        }
+        $components = [];
+        $queue = [$typeKey];
+        $seen = [$typeKey => true];
+        for ($i = 0; $i < \count($queue) && $i < 100; ++$i) {
+            foreach ($this->reader->edgesFrom($this->snapshot, $queue[$i], ['extends', 'implements']) as $edge) {
+                if (isset($seen[$edge->target->key])) {
+                    continue;
+                }
+                $seen[$edge->target->key] = true;
+                $queue[] = $edge->target->key;
+                $component = $this->componentOfType($edge->target->key);
+                if (null !== $component) {
+                    $components[$component] = true;
+                }
+            }
+        }
+
+        return $this->supertypeComponents[$typeKey] = $components;
     }
 
     /** @var array<string, bool> */

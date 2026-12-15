@@ -40,6 +40,7 @@ No scenario catalog is needed. Scenarios arrive in Stage 7.
      | `formatting_only`, moved | listed, not traced |
 
      A changed property seeds its whole class.
+   - **Code moved to another namespace** (0.2.2, `ModuleMoves`). When classes removed at base come back at head under another namespace prefix, at least two of them sharing their last two name segments (`Acme\Looks\Model\Look` → `Vendorco\Looks\Model\Look`), each moved file is translated into the head's namespaces and compared with its counterpart. Unchanged symbols are `moved`. A symbol only at base keeps its base name, so it is traced in the base snapshot. The base side's configuration and entry points are matched under their head names, and a removed view file whose counterpart in the moved directory is added is not a seed. Strings that name the module (`Acme_Looks::look`) are not translated: renaming the module changes them.
    - **Configuration.** Derived relationships of kinds `di_preference`, `plugin`, `virtual_type` and `observer` are compared **per area** between the two snapshots. Each difference (added, removed, changed) seeds the bound type, the intercepted method or the event, in the areas where it differs.
      - The "inherited from global configuration" note is ignored when comparing, so the same declaration stored once as `*` or once per area is not a change.
      - A plugin change with method-level edges seeds the intercepted methods, not the whole class.
@@ -70,6 +71,7 @@ No scenario catalog is needed. Scenarios arrive in Stage 7.
    - A state is visited once, so cycles terminate.
    - Hierarchy hops (`member`, `inherited`, `implements`, `extends`) do not use up `max_depth`. Only real steps such as calls, plugins and preferences count.
    - More than `max_fanout` predecessors, reaching `max_depth`, or more than 50,000 states in one trace (`max_states`, a guard) records a `truncated` entry. That makes the result partial.
+   - **Generic supertypes** (0.2.2, [ADR 0006](../adr/0006-generic-supertype-scope.md)). A type that 50 or more types extend or implement, directly or not, is generic (`DataObject`, `AbstractModel`, `Template`, UI data providers). A trace lifted from `C` into a generic supertype of another component is scoped to `C`. It follows only evidence in `C`'s component, which ends the scope, or in the components of `C`'s supertypes, which keeps it. Other callers and entry points are left out, with one `dispatch_scoped` note per method. Code outside every component (all of a Laravel application) is never scoped.
 4. **Paths.** For each (seed, entry point) pair, the shortest path is kept by hop count. Ties are broken by the lexical order of the hop keys, and the number of other paths is recorded as `alternatives_count`. A path's strength is its weakest hop.
 5. **Result** (`ImpactAnalyzer`). The analyzer combines the paths with:
    - the changed files, grouped by kind: `php`, `configuration`, `module_level`, `binary`, `dependencies` and `project`
@@ -96,7 +98,7 @@ A partial result exits with code 3.
 | `parse_error` | A changed file could not be parsed on the side it is traced |
 | `vendor_side_unavailable` | The installed `vendor/` was built from another `composer.lock` than that revision |
 | `vendor_not_indexed` | `composer.lock` changed, but vendor is not indexed (`index.vendor`, or no `vendor/` installed) |
-| `truncated` | A trace hit `max_depth`, `max_fanout` or the 50,000-state guard |
+| `truncated` | A trace hit `max_depth`, `max_fanout` or the 50,000-state guard. Also (0.2.2) when the result is too large to list in full: past 2,000 paths, each entry point lists its 3 shortest; past 2,000 stopped traces, `truncated` lists each place once. |
 | `module_config_unreadable` | `app/etc/config.php` could not be read at that revision |
 | `unowned_path` | A changed file under `app/code/`, `app/design/`, `app/i18n/` or `lib/internal/` that no registered component owns |
 | `untraced_view_file` | A changed view file (template, layout, JavaScript, style sheet, UI component) that reaches no entry point. Added after Stage 7; see the Stage 7 follow-ups. |

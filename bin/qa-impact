@@ -65,7 +65,14 @@ if (!$autoloaded) {
 register_shutdown_function(static function (): void {
     $error = error_get_last();
     if (null !== $error && in_array($error['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
-        $hint = str_contains($error['message'], 'Allowed memory size') ? ' Raise it with QA_IMPACT_MEMORY_LIMIT (e.g. 2G), or lower index.max_file_kb.' : '';
+        $hint = '';
+        if (str_contains($error['message'], 'Allowed memory size')) {
+            // Out of memory while writing or rendering the result: the result is too large, not a source file.
+            $writing = 1 === preg_match('~/src/(Support/Json|Result/|Report/)~', str_replace('\\', '/', $error['file']));
+            $hint = $writing
+                ? ' The result is too large to write: the change reaches most of the code base. Raise QA_IMPACT_MEMORY_LIMIT (e.g. 8G), lower analysis.max_depth, or analyse a narrower range.'
+                : ' Raise it with QA_IMPACT_MEMORY_LIMIT (e.g. 2G), or lower index.max_file_kb.';
+        }
         fwrite(STDERR, sprintf("[ERROR] PHP fatal error: %s (%s:%d).%s\n", $error['message'], $error['file'], $error['line'], $hint));
         exit(1);
     }
