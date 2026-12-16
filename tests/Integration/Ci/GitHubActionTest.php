@@ -47,17 +47,17 @@ final class GitHubActionTest extends TestCase
         self::assertSame('composite', $action['runs']['using']);
         self::assertSame('ghcr.io/hattabgroup/qa-impact:0.2', $action['inputs']['image']['default']);
         [$index, $restore, $analyze, $upload, $comment, $save, $saveIndex] = $action['runs']['steps'];
-        self::assertSame(['actions/cache/restore@v4', "inputs.mode == 'deployed'"], [$restore['uses'], $restore['if']]);
+        self::assertSame(['actions/cache/restore@v6', "inputs.mode == 'deployed'"], [$restore['uses'], $restore['if']]);
         self::assertSame('"$GITHUB_ACTION_PATH/ci/github/analyze.sh"', $analyze['run']);
         self::assertSame('${{ github.event.pull_request.head.sha }}', $analyze['env']['QA_IMPACT_ACTION_PR_HEAD']);
-        self::assertSame('actions/cache/save@v4', $save['uses']);
+        self::assertSame('actions/cache/save@v6', $save['uses']);
         self::assertStringEndsWith("(steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')", $save['if'], 'saved when the report was written, partial included');
         self::assertSame($restore['with']['key'], $save['with']['key']);
         self::assertStringStartsWith($restore['with']['restore-keys'], $restore['with']['key'], 'the next run restores the latest entry by its prefix');
 
         // The index: keyed on composer.lock, restored on every run, saved on the default branch only.
         $default = "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)";
-        self::assertSame(['actions/cache/restore@v4', 'actions/cache/save@v4'], [$index['uses'], $saveIndex['uses']]);
+        self::assertSame(['actions/cache/restore@v6', 'actions/cache/save@v6'], [$index['uses'], $saveIndex['uses']]);
         self::assertArrayNotHasKey('if', $index);
         self::assertSame($index['with']['path'], $analyze['env']['QA_IMPACT_CACHE_DIR']);
         self::assertSame($index['with']['path'], $saveIndex['with']['path']);
@@ -69,7 +69,7 @@ final class GitHubActionTest extends TestCase
 
         // The report: the artifact, and the pull request comment that analyze.sh renders and comment.sh posts.
         $written = "(steps.analyze.outputs.exit-code == '0' || steps.analyze.outputs.exit-code == '3')";
-        self::assertSame(['actions/upload-artifact@v4', '${{ inputs.artifact-name }}', '${{ steps.analyze.outputs.report-dir }}'], [$upload['uses'], $upload['with']['name'], $upload['with']['path']]);
+        self::assertSame(['actions/upload-artifact@v7', '${{ inputs.artifact-name }}', '${{ steps.analyze.outputs.report-dir }}'], [$upload['uses'], $upload['with']['name'], $upload['with']['path']]);
         self::assertSame("inputs.artifact-name != '' && " . $written, $upload['if']);
         self::assertSame(['qa-impact', 'false', '${{ github.token }}'], [$action['inputs']['artifact-name']['default'], $action['inputs']['comment']['default'], $action['inputs']['github-token']['default']]);
         self::assertSame("inputs.comment == 'true' && github.event.pull_request.number && " . $written, $comment['if']);

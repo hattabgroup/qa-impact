@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The GitHub Action uses `actions/cache` v6 and `actions/upload-artifact` v7, which run on Node 24: self-hosted runners need Actions Runner 2.327.1 or later.
+
 ## [0.2.2] - 2026-12-15
 
 A deployment that moves a whole Magento module into a Composer package no longer ends in an out-of-memory error, and its report lists what the move can break, not every page of the store. Magento reports of other changes that add or change a model, block or collection list fewer entry points: the ones that were reached only through framework base classes such as `AbstractModel`. Laravel reports don't change. Use `ghcr.io/hattabgroup/qa-impact:0.2.2`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
