@@ -9,9 +9,11 @@ Each report opens with the commits it covers and the full report. It can also be
 
 With a password and an AI provider set, a QA team member can also generate test cases for a report. They are saved in the report, to read on its page or download. See [test-cases.md](test-cases.md).
 
+With the same password and the projects' folders, a QA team member can also **run a report for a branch** before it is merged, such as `ZNB-551` against `main`. See [Run a report](#3-run-a-report-for-a-branch).
+
 There are two parts:
 1. **A report store.** A directory that `analyze --store` adds every report to.
-2. **`qa-impact dashboard`.** A small website that reads the store. Nothing a browser sends changes a report. The one exception is the optional **Generate test cases** button, which needs a password and adds test cases next to a report.
+2. **`qa-impact dashboard`.** A small website that reads the store. Nothing a browser sends changes a report. There are two exceptions, both optional and both behind a password: the **Generate test cases** button, which adds test cases next to a report, and the **Run a report** page, which adds a report.
 
 ## 1. Keep the reports in a store
 
@@ -64,6 +66,56 @@ To turn on **Generate test cases**, add `-e QA_IMPACT_GENERATE_PASSWORD=…` and
 
 It runs PHP's built-in web server with 4 workers (`--workers`), which is enough for a team.
 
+## 3. Run a report for a branch
+
+The home page's **Run a report** button opens a form:
+- **Project:** one of the projects you configured (a link per project, when there are several).
+- **Branch:** typed in, such as `ZNB-551`.
+- **Compared with:** the target branch, `main` by default. The list has the branches of `main, master, dev, develop, staging, stage, uat, preprod, production` that origin has. Set `QA_IMPACT_DASHBOARD_TARGETS=main,dev` to choose others; the first one that exists is the default.
+- **Password:** the same one as **Generate test cases** (`QA_IMPACT_GENERATE_PASSWORD`).
+
+When the form is sent:
+1. The dashboard fetches both branches from origin into the project's folder (`git fetch origin <branch> <target>`). Only `refs/remotes/origin/<branch>` changes, never the checked-out files.
+2. It works out the commits to compare: the branch's head, and the commit where it left the target branch. That's what a merge request of the branch would show.
+3. **If a report of the same commits exists** (run from here, or by CI for the merge request), it says so and links it, and asks "Do you want to re-generate it?". Re-generating keeps the old report too.
+4. Otherwise it runs `analyze` in the background (`qa-impact reports:run`), and the run's page reloads every 10 seconds until the report is ready, then opens it. If the run fails, the page shows why and the end of its log.
+
+One report runs at a time per project. The report is filed under the project's name, next to its CI reports. The list and the report's page show its branches, such as `ZNB-551 → main`.
+
+**Turn it on** with environment variables:
+
+| Variable | Value |
+|---|---|
+| `QA_IMPACT_GENERATE_PASSWORD` | The password, shared with **Generate test cases**. |
+| `QA_IMPACT_DASHBOARD_REPOS` | The projects, as `name=folder` pairs separated by commas: `hero-zgn=/var/www/hero-zgn,hero-tff=/var/www/hero-tff`. Each folder is a Git work tree with an `origin` remote. For Magento, use the site's folder with `vendor/` installed, as the deploy job does. |
+| `QA_IMPACT_DASHBOARD_TARGETS` | Optional: the target branches to offer, the default first. |
+
+The dashboard prints `Run a report: on, for hero-zgn, hero-tff.` when it starts, or why it is off.
+
+**With Docker,** the container needs more than the store:
+- the project folders, mounted **writable** at the same paths, because `git fetch` writes to their `.git`;
+- a key that can fetch from your Git server, read-only, and `/etc/passwd`, because `ssh` refuses to run for a user id it cannot name;
+- the same index cache as your CI jobs, so a run starts with a warm index;
+- the same settings as your CI jobs, such as `QA_IMPACT_VENDOR_DIFF_PACKAGES`.
+
+Run it as the user that deploys the sites, so it owns their `.git`:
+
+```
+docker run -d --init --restart=unless-stopped --name qa-impact-dashboard \
+  -u "$(id -u):$(id -g)" -p 5555:5555 \
+  --env-file ~/.config/qa-impact/ai.env \
+  -e QA_IMPACT_DASHBOARD_REPOS="hero-zgn=/var/www/hero-zgn,hero-tff=/var/www/hero-tff" \
+  -e QA_IMPACT_VENDOR_DIFF_PACKAGES='revton/*' \
+  -e GIT_SSH_COMMAND="ssh -i /ssh/id_ed25519 -o UserKnownHostsFile=/ssh/known_hosts -o BatchMode=yes" \
+  -v /etc/passwd:/etc/passwd:ro -v "$HOME/.ssh:/ssh:ro" \
+  -v /var/www/hero-zgn:/var/www/hero-zgn -v /var/www/hero-tff:/var/www/hero-tff \
+  -v "$HOME/.qa-impact/reports:$HOME/.qa-impact/reports" \
+  -v "$HOME/.cache/qa-impact:/tmp/.cache/qa-impact" \
+  ghcr.io/hattabgroup/qa-impact:0.2 qa-impact dashboard --store="$HOME/.qa-impact/reports" --listen=0.0.0.0:5555
+```
+
+Check first, as that user, that `git -C /var/www/hero-zgn fetch origin main` works, and use that key in `GIT_SSH_COMMAND`. `~/.config/qa-impact/ai.env` holds the password (and the AI provider's key, for test cases).
+
 ## Security
 
 - **There is no login.** Anyone who can reach the port can read every report. Reports name your files, classes and merge requests, not your source code.
@@ -71,16 +123,19 @@ It runs PHP's built-in web server with 4 workers (`--workers`), which is enough 
 - **The default address is `127.0.0.1`,** so it is not on the network until you say so.
 - **Pages run no script.** The Content Security Policy forbids it. Text from Git, such as commit messages and merge request titles, is escaped.
 - **Generating test cases is off unless you set a password.** With it on, the button sends the report's details to the AI provider you chose. See [test-cases.md](test-cases.md#security).
+- **Running reports is off unless you set the password and the projects.** The form asks for the password every time, and only accepts forms sent from the dashboard's own pages. A branch name may only have letters, digits, `.`, `_`, `/` and `-`, and goes to `git` as an argument, never through a shell. The container can fetch from your Git server and write to the projects' `.git`, so keep the dashboard on an internal network.
 
 ## The store
 
 ```
 /srv/qa-impact/
 ├── index.sqlite                                    # the reports and their commits, to search
-└── reports/<project>/<report id>/
-    ├── qa-impact.json
-    ├── qa-impact.md
-    └── test-cases.json, .md, .csv                  # once generated (test-cases.md)
+├── reports/<project>/<report id>/
+│   ├── qa-impact.json
+│   ├── qa-impact.md
+│   ├── test-cases.json, .md, .csv                  # once generated (test-cases.md)
+│   └── run.json                                    # the branches, for a report run from the dashboard
+└── runs/<project>/<run id>/                        # each "Run a report": status.json, run.log, out/
 ```
 
 - **The report id** is the report's time and the first 12 characters of the head commit, such as `20261208T091500Z-44b6088ba0da`.

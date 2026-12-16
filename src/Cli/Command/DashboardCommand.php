@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QaImpact\Cli\Command;
 
 use QaImpact\Cli\ExitCode;
+use QaImpact\Dashboard\RunSettings;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Store\ReportQuery;
 use QaImpact\Store\ReportStore;
@@ -43,6 +44,10 @@ final class DashboardCommand extends Command
 
             With QA_IMPACT_GENERATE_PASSWORD and an AI provider set in the environment, a report's
             page can also generate test cases for it. See docs/test-cases.md.
+
+            With QA_IMPACT_GENERATE_PASSWORD and QA_IMPACT_DASHBOARD_REPOS (name=folder pairs), the
+            "Run a report" page runs a report for a branch against main, dev or another target
+            branch. See docs/dashboard.md.
             HELP);
     }
 
@@ -72,6 +77,10 @@ final class DashboardCommand extends Command
         $output->writeln(OutputFormatter::escape(null === $testCases->problem()
             ? \sprintf('Generate test cases: on, with %s (%s).', $testCases->modelName(), $testCases->destination())
             : 'Generate test cases: off. ' . $testCases->problem() . ' See docs/test-cases.md.'));
+        $runs = RunSettings::fromEnvironment();
+        $output->writeln(OutputFormatter::escape(null === $runs->problem()
+            ? \sprintf('Run a report: on, for %s.', implode(', ', array_keys($runs->repositories)))
+            : 'Run a report: off. ' . $runs->problem() . ' See docs/dashboard.md.'));
 
         $router = (string) realpath(self::ROUTER);
         $env = ['QA_IMPACT_STORE' => $directory, 'PHP_CLI_SERVER_WORKERS' => $workers];

@@ -14,8 +14,9 @@ COPY resources resources
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction
 
 FROM php:${PHP_VERSION}-cli
+# openssh-client: the dashboard's "Run a report" fetches branches from origin over SSH (docs/dashboard.md).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git \
+ && apt-get install -y --no-install-recommends git openssh-client \
  && rm -rf /var/lib/apt/lists/* \
  # The analysed repository is mounted from the host and owned by another user.
  && git config --system --add safe.directory '*' \
