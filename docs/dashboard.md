@@ -94,7 +94,7 @@ The dashboard prints `Run a report: on, for hero-zgn, hero-tff.` when it starts,
 
 **With Docker,** the container needs more than the store:
 - the project folders, mounted **writable** at the same paths, because `git fetch` writes to their `.git`;
-- a key that can fetch from your Git server, read-only, and `/etc/passwd`, because `ssh` refuses to run for a user id it cannot name;
+- the user's `~/.ssh`, read-only and at the same path, with `/etc/passwd` and `/etc/group`: `ssh` then uses that user's own config, keys and known hosts. Without `/etc/passwd` it refuses to run for a user id it cannot name, and without `/etc/group` it refuses a `~/.ssh/config` that its group may write (`664`);
 - the same index cache as your CI jobs, so a run starts with a warm index;
 - the same settings as your CI jobs, such as `QA_IMPACT_VENDOR_DIFF_PACKAGES`.
 
@@ -106,15 +106,19 @@ docker run -d --init --restart=unless-stopped --name qa-impact-dashboard \
   --env-file ~/.config/qa-impact/ai.env \
   -e QA_IMPACT_DASHBOARD_REPOS="hero-zgn=/var/www/hero-zgn,hero-tff=/var/www/hero-tff" \
   -e QA_IMPACT_VENDOR_DIFF_PACKAGES='revton/*' \
-  -e GIT_SSH_COMMAND="ssh -i /ssh/id_ed25519 -o UserKnownHostsFile=/ssh/known_hosts -o BatchMode=yes" \
-  -v /etc/passwd:/etc/passwd:ro -v "$HOME/.ssh:/ssh:ro" \
+  -v /etc/passwd:/etc/passwd:ro -v /etc/group:/etc/group:ro -v "$HOME/.ssh:$HOME/.ssh:ro" \
   -v /var/www/hero-zgn:/var/www/hero-zgn -v /var/www/hero-tff:/var/www/hero-tff \
   -v "$HOME/.qa-impact/reports:$HOME/.qa-impact/reports" \
   -v "$HOME/.cache/qa-impact:/tmp/.cache/qa-impact" \
   ghcr.io/hattabgroup/qa-impact:0.2 qa-impact dashboard --store="$HOME/.qa-impact/reports" --listen=0.0.0.0:5555
 ```
 
-Check first, as that user, that `git -C /var/www/hero-zgn fetch origin main` works, and use that key in `GIT_SSH_COMMAND`. `~/.config/qa-impact/ai.env` holds the password (and the AI provider's key, for test cases).
+Check first, as that user, that `git -C /var/www/hero-zgn fetch origin main` works. `~/.config/qa-impact/ai.env` holds the password (and the AI provider's key, for test cases).
+
+**If the run page says "Could not fetch from origin":**
+- Test the same fetch from a container: `docker run --rm -u "$(id -u):$(id -g)" -v /etc/passwd:/etc/passwd:ro -v /etc/group:/etc/group:ro -v "$HOME/.ssh:$HOME/.ssh:ro" ghcr.io/hattabgroup/qa-impact:0.2 git ls-remote <your origin URL> refs/heads/main`.
+- `Bad owner or permissions on …/.ssh/config`: mount `/etc/group` as above, or `chmod 600 ~/.ssh/config`.
+- It hangs: the container may find your Git server through another DNS than the machine, for example when the machine reaches it over a VPN or an internal DNS. Compare `getent hosts gitlab.example.com` on the machine and in a container, and pin the machine's address with `--add-host gitlab.example.com:10.1.2.3`.
 
 ## Security
 
