@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-16
+
+QA can run a report for a branch from the dashboard, before it is merged. Reports don't change. Use `ghcr.io/hattabgroup/qa-impact:0.2.3`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
+
 ### Added
 
 - **Run a report for a branch from the dashboard.** The home page's **Run a report** button opens a form: a project, a branch (such as `ZNB-551`) and the branch it is compared with (`main` by default). The dashboard fetches both from origin and compares them as a merge request would. When a report of the same commits exists, it links it and asks whether to re-generate it. Otherwise the report runs in the background, and its page opens the report when it is ready. It needs the **Generate test cases** password (`QA_IMPACT_GENERATE_PASSWORD`) and the projects' folders (`QA_IMPACT_DASHBOARD_REPOS`). The Docker image now includes `openssh-client`, for the fetch. See [docs/dashboard.md](docs/dashboard.md#3-run-a-report-for-a-branch).
@@ -183,7 +187,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/hattabgroup/qa-impact/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/hattabgroup/qa-impact/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0-beta.1...v0.2.0
