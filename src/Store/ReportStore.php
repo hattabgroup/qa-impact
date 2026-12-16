@@ -28,6 +28,12 @@ final class ReportStore
     /** Seconds after which a test case generation that has not finished counts as failed. */
     public const int GENERATION_TIMEOUT = 900;
     private const string TEST_CASES_STATUS = 'test-cases.status.json';
+    /** The branches a report from the dashboard's "Run a report" compared, in the report's folder. */
+    public const string RUN_INFO = 'run.json';
+    /** Seconds after which a report run from the dashboard that has not finished counts as failed. */
+    public const int RUN_TIMEOUT = 3600;
+    public const string RUN_ID_PATTERN = '/^\d{8}T\d{6}Z-[0-9a-f]{12}$/';
+    private const string RUN_STATUS = 'status.json';
     private const int BUSY_TIMEOUT_MS = 30_000;
 
     private function __construct(
@@ -184,6 +190,144 @@ final class ReportStore
         }
 
         return self::report($row, $commits);
+    }
+
+    /** The newest report of a project that compares exactly $base with $head in $mode, or null. */
+    public function findRange(string $project, string $mode, string $base, string $head): ?StoredReport
+    {
+        $statement = $this->db->prepare('SELECT id FROM reports WHERE project = ? AND mode = ? AND base = ? AND head = ? ORDER BY generated_at DESC, id DESC LIMIT 1');
+        $statement->execute([$project, $mode, $base, $head]);
+        $id = $statement->fetchColumn();
+
+        return \is_string($id) ? $this->find($project, $id) : null;
+    }
+
+    /**
+     * The branches a report run from the dashboard compared, or null for other reports.
+     *
+     * @return array{branch: string, target: string}|null
+     */
+    public function runInfo(StoredReport $report): ?array
+    {
+        $info = json_decode((string) @file_get_contents($this->file($report, self::RUN_INFO)), true);
+
+        return \is_array($info) && \is_string($info['branch'] ?? null) && \is_string($info['target'] ?? null)
+            ? ['branch' => $info['branch'], 'target' => $info['target']]
+            : null;
+    }
+
+    /**
+     * Claims a report run for a project: one runs at a time per project, so two people, or two
+     * clicks, start one. Returns the run's id, or null when one runs already.
+     *
+     * @param array{repository: string, branch: string, target: string, head: string, base: string, target_head: string} $request
+     */
+    public function startRun(string $project, array $request, ?int $now = null): ?string
+    {
+        if (1 !== preg_match(self::PROJECT_PATTERN, $project)) {
+            throw new InvalidInputException(\sprintf('Invalid project name "%s".', $project));
+        }
+        $folder = $this->directory . '/runs/' . $project;
+        if (!is_dir($folder) && !@mkdir($folder, 0o775, true) && !is_dir($folder)) {
+            throw new InvalidInputException(\sprintf('Cannot write to the report store %s.', $this->directory));
+        }
+        $lock = @fopen($folder . '/.lock', 'c');
+        if (false === $lock) {
+            throw new InvalidInputException(\sprintf('Cannot write to the report store %s.', $this->directory));
+        }
+        try {
+            flock($lock, \LOCK_EX);
+            if (null !== $this->currentRun($project, $now)) {
+                return null;
+            }
+            $startedAt = gmdate('Y-m-d\TH:i:s\Z', $now ?? time());
+            $id = str_replace(['-', ':'], '', $startedAt) . '-' . substr($request['head'], 0, 12);
+            if (!is_dir($folder . '/' . $id) && !@mkdir($folder . '/' . $id, 0o775) && !is_dir($folder . '/' . $id)) {
+                throw new InvalidInputException(\sprintf('Cannot write to the report store %s.', $this->directory));
+            }
+            $this->writeFile($this->runFile($project, $id, self::RUN_STATUS), self::json(['state' => 'running', 'started_at' => $startedAt, 'finished_at' => null, 'report' => null, 'error' => null] + $request));
+
+            return $id;
+        } finally {
+            flock($lock, \LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    /**
+     * A report run: its request, and its state. A run that has gone on for longer than RUN_TIMEOUT
+     * counts as failed: its process ended or hangs.
+     *
+     * @return array{state: 'running'|'done'|'failed', started_at: string, finished_at: ?string, report: ?string, error: ?string, repository: string, branch: string, target: string, head: string, base: string, target_head: string}|null
+     */
+    public function runStatus(string $project, string $id, ?int $now = null): ?array
+    {
+        if (1 !== preg_match(self::PROJECT_PATTERN, $project) || 1 !== preg_match(self::RUN_ID_PATTERN, $id)) {
+            return null;
+        }
+        $status = json_decode((string) @file_get_contents($this->runFile($project, $id, self::RUN_STATUS)), true);
+        if (!\is_array($status) || !\in_array($status['state'] ?? null, ['running', 'done', 'failed'], true) || !\is_string($status['started_at'] ?? null)) {
+            return null;
+        }
+        $string = static fn(string $key): string => \is_string($status[$key] ?? null) ? $status[$key] : '';
+        $optional = static fn(string $key): ?string => \is_string($status[$key] ?? null) ? $status[$key] : null;
+        $state = $status['state'];
+        $error = $optional('error');
+        if ('running' === $state && ($now ?? time()) - (int) strtotime($status['started_at']) > self::RUN_TIMEOUT) {
+            $state = 'failed';
+            $error = \sprintf('The run stopped without finishing: it ran for more than %d minutes, or its process ended.', intdiv(self::RUN_TIMEOUT, 60));
+        }
+
+        return [
+            'state' => $state, 'started_at' => $status['started_at'], 'finished_at' => $optional('finished_at'), 'report' => $optional('report'), 'error' => $error,
+            'repository' => $string('repository'), 'branch' => $string('branch'), 'target' => $string('target'),
+            'head' => $string('head'), 'base' => $string('base'), 'target_head' => $string('target_head'),
+        ];
+    }
+
+    /** Ends a run with the report it stored, and records the branches in the report's folder. A run that took longer than RUN_TIMEOUT still ends as done. */
+    public function finishRun(string $project, string $id, StoredReport $report, ?int $now = null): void
+    {
+        $status = $this->runStatus($project, $id, $now) ?? throw new InvalidInputException(\sprintf('No run %s/%s in %s.', $project, $id, $this->directory));
+        $this->writeFile($this->file($report, self::RUN_INFO), self::json(['branch' => $status['branch'], 'target' => $status['target'], 'run' => $id]));
+        $this->writeFile($this->runFile($project, $id, self::RUN_STATUS), self::json(['state' => 'done', 'finished_at' => gmdate('Y-m-d\TH:i:s\Z', $now ?? time()), 'report' => $report->id, 'error' => null] + $status));
+    }
+
+    /** Records why a run failed, for the dashboard to show. */
+    public function failRun(string $project, string $id, string $error, ?int $now = null): void
+    {
+        $status = $this->runStatus($project, $id, $now) ?? throw new InvalidInputException(\sprintf('No run %s/%s in %s.', $project, $id, $this->directory));
+        $this->writeFile($this->runFile($project, $id, self::RUN_STATUS), self::json(['state' => 'failed', 'finished_at' => gmdate('Y-m-d\TH:i:s\Z', $now ?? time()), 'error' => $error] + $status));
+    }
+
+    /** A file in a run's folder: its log (run.log) and the report it wrote (out/). */
+    public function runFile(string $project, string $id, string $name): string
+    {
+        return $this->directory . '/runs/' . $project . '/' . $id . '/' . $name;
+    }
+
+    /** The id of the project's run that is going on, or null. */
+    public function currentRun(string $project, ?int $now = null): ?string
+    {
+        if (1 !== preg_match(self::PROJECT_PATTERN, $project)) {
+            return null;
+        }
+        foreach (glob($this->directory . '/runs/' . $project . '/*/' . self::RUN_STATUS) ?: [] as $file) {
+            $id = basename(\dirname($file));
+            if ('running' === ($this->runStatus($project, $id, $now)['state'] ?? null)) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function json(array $data): string
+    {
+        return json_encode($data, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR) . "\n";
     }
 
     /**

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Run a report for a branch from the dashboard.** The home page's **Run a report** button opens a form: a project, a branch (such as `ZNB-551`) and the branch it is compared with (`main` by default). The dashboard fetches both from origin and compares them as a merge request would. When a report of the same commits exists, it links it and asks whether to re-generate it. Otherwise the report runs in the background, and its page opens the report when it is ready. It needs the **Generate test cases** password (`QA_IMPACT_GENERATE_PASSWORD`) and the projects' folders (`QA_IMPACT_DASHBOARD_REPOS`). The Docker image now includes `openssh-client`, for the fetch. See [docs/dashboard.md](docs/dashboard.md#3-run-a-report-for-a-branch).
+
 ### Changed
 
 - The GitHub Action uses `actions/cache` v6 and `actions/upload-artifact` v7, which run on Node 24: self-hosted runners need Actions Runner 2.327.1 or later.
