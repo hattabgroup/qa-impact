@@ -20,12 +20,18 @@ use QaImpact\Index\VendorPackages;
  * compared and every file that differs becomes an ordinary FileChange on `vendor/<name>/<path>`.
  * Their contents are not Git objects: ChangeSet::$outsideGit says where they are.
  *
- * A package whose version on either side is not on this machine is left out; the snapshot of that
- * side then names it in a `vendor_packages_skipped` partial reason.
+ * A package whose version on either side is not on this machine is left out (uncompared()); the
+ * snapshot of that side then names it in a `vendor_packages_skipped` partial reason. With
+ * vendor.use_installed, the head side may be the installed copy, such as a develop branch ahead of
+ * the locked tag. The base side never is: the installed copy is the new code, and comparing it with
+ * itself would hide the change.
  */
 final class VendorChanges
 {
     private const string HUNK_HEADER = '/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/';
+
+    /** @var list<array{name: string, side: string, version: string}> */
+    private array $uncompared = [];
 
     public function __construct(
         private readonly string $repositoryRoot,
@@ -61,9 +67,14 @@ final class VendorChanges
             if (!$this->settings->diffsPackage($name) || (null !== $old && null !== $new && null !== $old['fingerprint'] && $old['fingerprint'] === $new['fingerprint'])) {
                 continue;
             }
-            $oldFiles = $this->filesOf($source, $name, $old);
-            $newFiles = $this->filesOf($source, $name, $new);
+            $oldFiles = $this->filesOf($source, $name, $old, false);
+            $newFiles = $this->filesOf($source, $name, $new, true);
             if (null === $oldFiles || null === $newFiles) {
+                \assert(null !== $old || null !== $new);
+                $this->uncompared[] = null === $oldFiles
+                    ? ['name' => $name, 'side' => 'base', 'version' => $old['version'] ?? '']
+                    : ['name' => $name, 'side' => 'head', 'version' => $new['version'] ?? ''];
+
                 continue;
             }
             $paths = array_keys($oldFiles + $newFiles);
@@ -88,17 +99,28 @@ final class VendorChanges
      * version is nowhere on this machine.
      *
      * @param ?array{version: string, fingerprint: ?string, reference: ?string} $package
+     * @param bool                                                              $orInstalled whether the installed copy may stand in
      *
      * @return ?array<string, string> relative path → absolute path
      */
-    private function filesOf(PackageSource $source, string $name, ?array $package): ?array
+    private function filesOf(PackageSource $source, string $name, ?array $package, bool $orInstalled): ?array
     {
         if (null === $package) {
             return [];
         }
-        $located = $source->locate($name, $package);
+        $located = $source->locate($name, $package, $orInstalled);
 
         return null === $located ? null : $source->files($located[0], $name);
+    }
+
+    /**
+     * The packages extend() left out because one side's version is nowhere on this machine.
+     *
+     * @return list<array{name: string, side: string, version: string}>
+     */
+    public function uncompared(): array
+    {
+        return $this->uncompared;
     }
 
     /**

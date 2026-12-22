@@ -60,7 +60,7 @@ final class ImpactAnalyzer
     public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null, ?Catalog $catalog = null): AnalysisResult
     {
         $catalog ??= Catalog::empty();
-        $changes = $this->withPackageChanges($changes);
+        [$changes, $uncompared] = $this->withPackageChanges($changes);
         $blobs = new BlobReader($this->index->repositoryRoot(), $changes->outsideGit);
         try {
             $symbols = (new ChangedSymbolMapper($blobs, $this->index->settings()->php, $this->index->settings()->phpAnalyzer()))->map($changes);
@@ -142,7 +142,7 @@ final class ImpactAnalyzer
         }
         ksort($notes, \SORT_STRING);
 
-        $partial = [...$fileReasons, ...$this->untracedViewFiles($changes, $reader, $snapshots, $components, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots)];
+        $partial = [...$fileReasons, ...$this->untracedViewFiles($changes, $reader, $snapshots, $components, $reached), ...$this->snapshotReasons($changes, $reader, $snapshots, $uncompared)];
         foreach ($symbols->parseErrors as $error) {
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
@@ -207,6 +207,7 @@ final class ImpactAnalyzer
                 'unresolved_on_paths' => \count($notes),
                 'possible_caller_sites' => array_sum(array_map(static fn(PossibleCallers $p): int => $p->total, $possible)),
                 'vendor' => ['base' => $base->vendorState, 'head' => $head->vendorState],
+                ...self::substitutedCoverage($base, $head),
                 'configuration_compared' => $configurationCompared,
                 'catalog_scenarios' => \count($catalog->active()),
                 'scenarios_matched' => \count($qa['scenarios']),
@@ -291,20 +292,45 @@ final class ImpactAnalyzer
     /**
      * With vendor.diff_packages: archives the installed version of those packages (for the next
      * upgrade), then adds the files that differ inside the ones composer.lock moved in this range.
+     *
+     * @return array{ChangeSet, list<array{name: string, side: string, version: string}>} the changes, and the packages left out (VendorChanges::uncompared())
      */
-    private function withPackageChanges(ChangeSet $changes): ChangeSet
+    private function withPackageChanges(ChangeSet $changes): array
     {
         $settings = $this->index->settings();
         if ([] === $settings->diffPackages) {
-            return $changes;
+            return [$changes, []];
         }
         try {
             PackageSource::forRepository($this->index->repositoryRoot(), $settings)->archiveInstalled();
         } catch (\Throwable) {
             // Only the next upgrade needs the archive: this analysis goes on without it.
         }
+        $vendorChanges = new VendorChanges($this->index->repositoryRoot(), $settings);
+        $changes = $vendorChanges->extend($changes);
 
-        return (new VendorChanges($this->index->repositoryRoot(), $settings))->extend($changes);
+        return [$changes, $vendorChanges->uncompared()];
+    }
+
+    /**
+     * coverage.vendor_substituted, only when vendor.use_installed indexed a package at the installed
+     * version in place of the locked one: [{name, version, installed, side}].
+     *
+     * @return array<string, list<array{name: string, version: string, installed: string, side: string}>>
+     */
+    private static function substitutedCoverage(Snapshot $base, Snapshot $head): array
+    {
+        $rows = [];
+        foreach (['base' => $base, 'head' => $head] as $side => $snapshot) {
+            if ('head' === $side && $base === $head) {
+                break;
+            }
+            foreach ($snapshot->vendorSubstituted as $package) {
+                $rows[] = [...$package, 'side' => $side];
+            }
+        }
+
+        return [] === $rows ? [] : ['vendor_substituted' => $rows];
     }
 
     /**
@@ -451,7 +477,10 @@ final class ImpactAnalyzer
     {
         $hasVendor = static fn(Snapshot $s): bool => \in_array($s->vendorState, [SourceListing::VENDOR_INDEXED, SourceListing::VENDOR_PARTIAL, SourceListing::VENDOR_TRACKED], true);
         $partial = SourceListing::VENDOR_PARTIAL === $base->vendorState || SourceListing::VENDOR_PARTIAL === $head->vendorState;
-        $sameVendor = $hasVendor($base) === $hasVendor($head) && !($partial && self::lockChanged($changes));
+        // Packages left out of both sides alike (vendor/ installed from a third composer.lock) are missing from
+        // both configurations: comparing the rest still shows only what the range changed.
+        $sameSkipped = $base->vendorState === $head->vendorState && $base->vendorSkipped === $head->vendorSkipped;
+        $sameVendor = $hasVendor($base) === $hasVendor($head) && !($partial && self::lockChanged($changes) && !$sameSkipped);
         if ($sameVendor) {
             return [$base, $head, $hasVendor($head) ? 'with_vendor' : 'without_vendor'];
         }
@@ -472,11 +501,12 @@ final class ImpactAnalyzer
     }
 
     /**
-     * @param array{base: Snapshot, head: Snapshot} $snapshots
+     * @param array{base: Snapshot, head: Snapshot}                   $snapshots
+     * @param list<array{name: string, side: string, version: string}> $uncompared packages VendorChanges left out
      *
      * @return list<PartialReason>
      */
-    private function snapshotReasons(ChangeSet $changes, IndexReader $reader, array $snapshots): array
+    private function snapshotReasons(ChangeSet $changes, IndexReader $reader, array $snapshots, array $uncompared): array
     {
         $reasons = [];
         $lockChanged = self::lockChanged($changes);
@@ -492,8 +522,46 @@ final class ImpactAnalyzer
                 $reasons[$side . 'config'] = new PartialReason(PartialReason::MODULE_CONFIG_UNREADABLE, $issue->message, $issue->path, $snapshot->commit, $issue->line);
             }
         }
+        $reasons[] = $this->uncomparedReason($snapshots, $uncompared);
 
         return array_values(array_filter($reasons));
+    }
+
+    /**
+     * The upgrades whose code was not compared although vendor.use_installed indexed the side:
+     * the installed copy stands in for the new version only, so an old version that is nowhere on
+     * this machine leaves the upgrade uncompared. (A package the snapshot skipped is named there.)
+     *
+     * @param array{base: Snapshot, head: Snapshot}                   $snapshots
+     * @param list<array{name: string, side: string, version: string}> $uncompared
+     */
+    private function uncomparedReason(array $snapshots, array $uncompared): ?PartialReason
+    {
+        $settings = $this->index->settings();
+        $shown = [];
+        $commit = null;
+        foreach ($uncompared as $package) {
+            $skipped = array_column($snapshots[$package['side']]->vendorSkipped, 'name');
+            if (!$settings->usesInstalled($package['name']) || \in_array($package['name'], $skipped, true)) {
+                continue;
+            }
+            $shown[] = \sprintf('%s %s', $package['name'], $package['version']);
+            $commit ??= $snapshots[$package['side']]->commit;
+        }
+        if ([] === $shown) {
+            return null;
+        }
+
+        return new PartialReason(
+            PartialReason::VENDOR_PACKAGES_SKIPPED,
+            \sprintf(
+                'composer.lock moves %d package(s) from a version that is neither in the package archive nor in a Git clone in vendor/: %s. The code that changed in them was not compared. vendor.use_installed indexes the installed copy in place of the new version only; each run archives the installed version, so the next upgrade is compared.',
+                \count($shown),
+                implode(', ', $shown),
+            ),
+            'composer.lock',
+            $commit,
+        );
     }
 
     /**

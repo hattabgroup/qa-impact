@@ -96,7 +96,8 @@ The dashboard prints `Run a report: on, for hero-zgn, hero-tff.` when it starts,
 - the project folders, mounted **writable** at the same paths, because `git fetch` writes to their `.git`;
 - the user's `~/.ssh`, read-only and at the same path, with `/etc/passwd` and `/etc/group`: `ssh` then uses that user's own config, keys and known hosts. Without `/etc/passwd` it refuses to run for a user id it cannot name, and without `/etc/group` it refuses a `~/.ssh/config` that its group may write (`664`);
 - the same index cache as your CI jobs, so a run starts with a warm index;
-- the same settings as your CI jobs, such as `QA_IMPACT_VENDOR_DIFF_PACKAGES`.
+- the same settings as your CI jobs, such as `QA_IMPACT_VENDOR_DIFF_PACKAGES`;
+- on a server whose projects install your own packages from develop branches, `QA_IMPACT_VENDOR_USE_INSTALLED`, so those packages are indexed at the installed version rather than left out ([vendor-packages.md](vendor-packages.md#use-the-installed-develop-branch-vendoruse_installed)).
 
 Run it as the user that deploys the sites, so it owns their `.git`:
 
@@ -105,7 +106,7 @@ docker run -d --init --restart=unless-stopped --name qa-impact-dashboard \
   -u "$(id -u):$(id -g)" -p 5555:5555 \
   --env-file ~/.config/qa-impact/ai.env \
   -e QA_IMPACT_DASHBOARD_REPOS="hero-zgn=/var/www/hero-zgn,hero-tff=/var/www/hero-tff" \
-  -e QA_IMPACT_VENDOR_DIFF_PACKAGES='revton/*' \
+  -e QA_IMPACT_VENDOR_DIFF_PACKAGES='revton/*' -e QA_IMPACT_VENDOR_USE_INSTALLED='revton/*' \
   -v /etc/passwd:/etc/passwd:ro -v /etc/group:/etc/group:ro -v "$HOME/.ssh:$HOME/.ssh:ro" \
   -v /var/www/hero-zgn:/var/www/hero-zgn -v /var/www/hero-tff:/var/www/hero-tff \
   -v "$HOME/.qa-impact/reports:$HOME/.qa-impact/reports" \

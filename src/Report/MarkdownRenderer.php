@@ -711,6 +711,19 @@ final class MarkdownRenderer
             self::text($vendor['head'] ?? '?'),
             'without_vendor' === ($coverage['configuration_compared'] ?? null) && [] !== array_intersect([$vendor['base'] ?? null, $vendor['head'] ?? null], ['indexed', 'partial', 'tracked']) ? ' · configuration compared without vendor (the two sides do not hold the same vendor code)' : '',
         );
+        $substituted = [];
+        foreach (self::list($coverage['vendor_substituted'] ?? []) as $package) {
+            $key = \sprintf('`%s` %s (installed: %s)', self::text($package['name'] ?? '?'), self::text($package['version'] ?? '?'), self::text($package['installed'] ?? '?'));
+            $substituted[$key][] = self::text($package['side'] ?? '?');
+        }
+        if ([] !== $substituted) {
+            $out[] = '';
+            $out[] = 'Indexed at the installed version in place of the locked one (vendor.use_installed): ' . implode(', ', array_map(
+                static fn(string $key, array $sides): string => $key . ' at ' . implode(' and ', $sides),
+                array_keys($substituted),
+                $substituted,
+            )) . '. The report reflects the code installed on this machine.';
+        }
         $out[] = '';
         $out[] = \sprintf(
             'Catalog scenarios %d · matched %d · entry points without a scenario %d · linked tests %d',

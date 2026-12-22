@@ -48,13 +48,40 @@ To avoid the reason altogether, keep the analysed `vendor/` in step with the cod
 - Run `composer install` from the head revision's `composer.lock` before the analysis. In CI this is the job's normal install. On a dashboard server, run it in the project folder after the fetch.
 - Name your own packages in `vendor.diff_packages` (for example `revton/*`). Each run then archives their installed version, and a later report can read the version it needs even when `vendor/` has moved on.
 
+## Use the installed develop branch (vendor.use_installed)
+
+A development server often installs your own packages from their develop branch (`dev-2.4-develop`), while the branch being analysed locks a tag (`2.4.0`). The develop branch is that tag plus newer commits, and it is the code QA tests on that server. By default QA Impact still leaves the package out, because the installed code is not the locked code.
+
+`vendor.use_installed` lets the installed copy stand in for the packages you name:
+
+```yaml
+vendor:
+  diff_packages:
+    - revton/*
+  use_installed:
+    - revton/*
+```
+
+Or `QA_IMPACT_VENDOR_USE_INSTALLED='revton/*'`.
+
+For a named package that `vendor/` holds at another version, QA Impact first looks for the locked version as above: `vendor/`, the package archive, then the package's Git clone. Only when it is in none of them is the installed copy indexed in its place. The report is then not partial for that package. Its coverage lists the package, the locked version and the installed one (`coverage.vendor_substituted`), and so does the Coverage section.
+
+The installed copy stands in for the new code only:
+
+- **A package the branch installs** is listed as added, from the installed copy.
+- **A package at the same version on both sides** is indexed from the installed copy on both sides. Nothing in it counts as changed.
+- **A package the branch upgrades** is compared with the old version, which must be on this machine (archive or Git clone). Otherwise its changes are not compared, and the report stays partial and says so. Comparing the installed copy with itself would hide the upgrade.
+
+Commits the develop branch has beyond the tag are indexed too. They are in the code you test on that server, so they belong in its report. Leave the setting off where the analysed `vendor/` is installed from the branch's own `composer.lock`, as in CI.
+
 ## What the report shows
 
 - **What changed → Composer packages:** one line per package, with the number of files that differ.
 - **Changed symbols, configuration changes and evidence** cite the files as `vendor/<name>/<path>`. These paths are not in the project's Git.
 - **An installed package:** its files are listed as added. Its entry points are reported as added, and its plugins, preferences and observers are traced to the existing code they change.
 - **A removed package:** its files are listed as deleted, and its entry points as removed. The old version must be in the archive, since `vendor/` no longer has it.
-- **Coverage:** `vendor` is `indexed` on both sides, and configuration is compared `with_vendor`.
+- **Scripts and templates:** a package this setting names is read like your own code. Its scripts' dependencies and the scripts and Knockout templates its classes name in PHP (jsLayout) are traced to their pages, together with your themes' overrides of them. Other vendor scripts are only listed. `vendor.use_installed` has the same effect.
+- **Coverage:** `vendor` is `indexed` on both sides, and configuration is compared `with_vendor`. With `vendor.use_installed`, `vendor_substituted` lists the packages indexed at the installed version in place of the locked one.
 
 The JSON schema does not change (1.1). Package versions are not in the JSON yet.
 

@@ -14,6 +14,7 @@ use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhtmlBlockExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
 use QaImpact\Index\Extraction\ConfigFact;
+use QaImpact\Index\Extraction\ProjectCodeExtractor;
 
 final class PhpConfigExtractorsTest extends TestCase
 {
@@ -97,7 +98,7 @@ final class PhpConfigExtractorsTest extends TestCase
     {
         $extractor = new PhpJsLayoutExtractor();
         self::assertTrue($extractor->supports('app/code/A/B/Block/Look.php'));
-        self::assertFalse($extractor->supports('vendor/a/b/Block/Look.php'), 'vendor classes name vendor scripts');
+        self::assertInstanceOf(ProjectCodeExtractor::class, $extractor, 'other vendor classes name vendor scripts (IndexSettingsTest)');
 
         $facts = $extractor->extract(<<<'PHP'
             <?php

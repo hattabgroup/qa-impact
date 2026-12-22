@@ -9,8 +9,8 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeFinder;
 use QaImpact\Index\Extraction\ConfigFact;
-use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Index\Extraction\ProjectCodeExtractor;
 use QaImpact\Php\Ast\PhpAst;
 
 /**
@@ -22,9 +22,10 @@ use QaImpact\Php\Ast\PhpAst;
  *   ko_template    name "template", value = Knockout template id
  *
  * Only array items with a string key and a `Vendor_Module/…` string value count. Like
- * JsModuleExtractor, only project files are read: vendor classes name vendor scripts.
+ * JsModuleExtractor, only project code is read (ProjectCodeExtractor): other vendor classes name
+ * vendor scripts.
  */
-final class PhpJsLayoutExtractor implements FileExtractor
+final class PhpJsLayoutExtractor implements ProjectCodeExtractor
 {
     public function id(): string
     {
@@ -33,7 +34,7 @@ final class PhpJsLayoutExtractor implements FileExtractor
 
     public function supports(string $path): bool
     {
-        return 'php' === strtolower(pathinfo($path, \PATHINFO_EXTENSION)) && !str_starts_with($path, 'vendor/');
+        return 'php' === strtolower(pathinfo($path, \PATHINFO_EXTENSION));
     }
 
     public function extract(string $content, string $commit, string $path): FileFacts

@@ -36,6 +36,9 @@ final class ConfigSchema
             'index.max_file_kb' => ['type' => self::TYPE_INT, 'default' => 1024, 'min' => 1],
             // Composer packages (fnmatch on the package name, e.g. acme/*) whose code is compared when composer.lock moves them.
             'vendor.diff_packages' => ['type' => self::TYPE_LIST, 'default' => []],
+            // Composer packages (fnmatch) whose installed copy stands in for the version a revision locks when vendor/ holds
+            // another one and that version is nowhere on this machine (a dev server on a develop branch ahead of the tag).
+            'vendor.use_installed' => ['type' => self::TYPE_LIST, 'default' => []],
             'analysis.max_depth' => ['type' => self::TYPE_INT, 'default' => 8, 'min' => 1],
             'analysis.max_fanout' => ['type' => self::TYPE_INT, 'default' => 200, 'min' => 1],
             'scenarios.catalogs' => ['type' => self::TYPE_LIST, 'default' => []],

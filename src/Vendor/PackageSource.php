@@ -17,7 +17,9 @@ use QaImpact\Index\VendorPackages;
  *  1. vendor/<name>/ itself, when the installed composer.lock has that version;
  *  2. the package archive in the cache (a copy saved by an earlier run);
  *  3. the package's own Git clone (vendor/<name>/.git, Composer's source install), read at the
- *     locked commit with `git ls-tree` and `git cat-file` and saved to the archive.
+ *     locked commit with `git ls-tree` and `git cat-file` and saved to the archive;
+ *  4. when the caller allows it and vendor.use_installed names the package: vendor/<name>/ at
+ *     whatever version is installed (SUBSTITUTE), such as a develop branch ahead of the locked tag.
  *
  * Only the files the index reads are used.
  */
@@ -25,6 +27,8 @@ final class PackageSource
 {
     public const string INSTALLED = 'installed';
     public const string ARCHIVE = 'archive';
+    /** vendor/<name>/ at another version than the one asked for (vendor.use_installed) */
+    public const string SUBSTITUTE = 'substitute';
 
     /** @var array<string, array<string, string>> directory → relative path → absolute path */
     private array $listed = [];
@@ -54,16 +58,37 @@ final class PackageSource
      * nowhere on this machine.
      *
      * @param array{version: string, fingerprint: ?string, reference: ?string} $package
+     * @param bool                                                             $orInstalled whether the installed copy may
+     *                                                                                      stand in (vendor.use_installed)
      *
-     * @return ?array{string, string} directory, INSTALLED or ARCHIVE
+     * @return ?array{string, string} directory, INSTALLED, ARCHIVE or SUBSTITUTE
      */
-    public function locate(string $name, array $package): ?array
+    public function locate(string $name, array $package, bool $orInstalled = false): ?array
+    {
+        $installedDir = $this->repositoryRoot . '/' . $this->vendorDir . '/' . $name;
+        $exact = $this->exactly($name, $package, $installedDir);
+        if (null !== $exact) {
+            return $exact;
+        }
+        // The installed copy, at another version: only for a package installed by the composer.lock on disk.
+        if ($orInstalled && $this->settings->usesInstalled($name) && isset($this->installed->packages[$name]) && is_dir($installedDir)) {
+            return [$installedDir, self::SUBSTITUTE];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array{version: string, fingerprint: ?string, reference: ?string} $package
+     *
+     * @return ?array{string, string}
+     */
+    private function exactly(string $name, array $package, string $installedDir): ?array
     {
         $fingerprint = $package['fingerprint'];
         if (null === $fingerprint) {
             return null; // a dev version without a reference: nothing tells which content it had
         }
-        $installedDir = $this->repositoryRoot . '/' . $this->vendorDir . '/' . $name;
         if (($this->installed->packages[$name]['fingerprint'] ?? null) === $fingerprint && is_dir($installedDir)) {
             return [$installedDir, self::INSTALLED];
         }

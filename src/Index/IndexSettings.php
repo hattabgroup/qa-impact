@@ -11,6 +11,7 @@ use QaImpact\Adapter\FrameworkAdapter;
 use QaImpact\Config\Config;
 use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\PhpExtractor;
+use QaImpact\Index\Extraction\ProjectCodeExtractor;
 use QaImpact\Php\PhpAnalysisFeatures;
 use QaImpact\Php\PhpFileAnalyzer;
 use QaImpact\Php\PhpFiles;
@@ -48,6 +49,9 @@ final readonly class IndexSettings
      *                                                their Git clone or the package archive (not part of the input hash:
      *                                                the snapshot's content hash records the files they add)
      * @param ?string                 $packageArchive directory of the package archive; null disables it
+     * @param list<string>            $useInstalled   vendor.use_installed: packages whose installed copy stands in for the
+     *                                                locked version when that version is nowhere on this machine (not part
+     *                                                of the input hash, like $diffPackages)
      */
     public function __construct(
         ?array $exclude,
@@ -58,6 +62,7 @@ final readonly class IndexSettings
         public ?string $packageArchive = null,
         /** How the adapters were chosen, when they came from the configuration (fromConfig()) */
         public ?AdapterSelection $selection = null,
+        public array $useInstalled = [],
     ) {
         $this->files = array_map(static fn(FrameworkAdapter $adapter): AdapterFiles => $adapter->files(), $adapters);
         $this->exclude = $exclude ?? self::merged(array_map(static fn(AdapterFiles $f): array => $f->defaultExcludes(), $this->files));
@@ -84,7 +89,7 @@ final readonly class IndexSettings
      */
     public function withVendorMode(string $vendorMode): self
     {
-        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters, $this->diffPackages, $this->packageArchive, $this->selection);
+        return new self($this->exclude, $vendorMode, $this->maxFileBytes, $this->adapters, $this->diffPackages, $this->packageArchive, $this->selection, $this->useInstalled);
     }
 
     /**
@@ -97,7 +102,8 @@ final readonly class IndexSettings
         $vendor = $config->get('index.vendor');
         $maxKb = $config->get('index.max_file_kb');
         $diff = $config->get('vendor.diff_packages');
-        \assert((null === $exclude || \is_array($exclude)) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($diff));
+        $useInstalled = $config->get('vendor.use_installed');
+        \assert((null === $exclude || \is_array($exclude)) && \in_array($vendor, ['all', 'xml-only', 'none'], true) && \is_int($maxKb) && \is_array($diff) && \is_array($useInstalled));
         $selection = AdapterDetector::forConfig($config, $commit);
 
         return new self(
@@ -108,13 +114,26 @@ final readonly class IndexSettings
             array_values(array_map('strval', $diff)),
             $config->cacheDir() . '/packages',
             $selection,
+            array_values(array_map('strval', $useInstalled)),
         );
     }
 
     /** Whether vendor.diff_packages names this package (fnmatch, case-insensitive). */
     public function diffsPackage(string $name): bool
     {
-        foreach ($this->diffPackages as $pattern) {
+        return self::names($this->diffPackages, $name);
+    }
+
+    /** Whether vendor.use_installed names this package (fnmatch, case-insensitive). */
+    public function usesInstalled(string $name): bool
+    {
+        return self::names($this->useInstalled, $name);
+    }
+
+    /** @param list<string> $patterns */
+    private static function names(array $patterns, string $name): bool
+    {
+        foreach ($patterns as $pattern) {
             if (fnmatch(strtolower($pattern), strtolower($name))) {
                 return true;
             }
@@ -155,7 +174,18 @@ final readonly class IndexSettings
      */
     public function extractorsFor(string $path): array
     {
-        return array_values(array_filter($this->extractors, static fn(FileExtractor $e): bool => $e->supports($path)));
+        $projectCode = !str_starts_with($path, 'vendor/') || $this->ownsPackageOf($path);
+
+        return array_values(array_filter($this->extractors, static fn(FileExtractor $e): bool => ($projectCode || !$e instanceof ProjectCodeExtractor) && $e->supports($path)));
+    }
+
+    /**
+     * Whether the path is in one of the project's own packages: vendor/<name>/… for a package that
+     * vendor.diff_packages or vendor.use_installed names.
+     */
+    public function ownsPackageOf(string $path): bool
+    {
+        return 1 === preg_match('#^vendor/([^/]+/[^/]+)/#', $path, $m) && ($this->diffsPackage($m[1]) || $this->usesInstalled($m[1]));
     }
 
     /** Combined extractor identity of a file ("php@3+magento-registration@1"), null when none applies. */
@@ -199,6 +229,8 @@ final readonly class IndexSettings
             'exclude' => $this->exclude,
             'vendor' => $this->vendorMode,
             'max_file_bytes' => $this->maxFileBytes,
+            // Own packages are read like project code (ProjectCodeExtractor); unset, the hash stays as before.
+            ...([] === $this->diffPackages && [] === $this->useInstalled ? [] : ['own_packages' => [$this->diffPackages, $this->useInstalled]]),
         ], \JSON_THROW_ON_ERROR));
     }
 }

@@ -28,12 +28,14 @@ final readonly class SourceListing
     /**
      * @param list<SourceEntry>                                                  $entries
      * @param list<array{name: string, version: string, installed: ?string, inert: bool}> $vendorSkipped packages this revision locks that vendor/ does not hold at the same version (VENDOR_PARTIAL)
+     * @param list<array{name: string, version: string, installed: string}>              $vendorSubstituted packages indexed at the installed version in place of the locked one (vendor.use_installed)
      */
     public function __construct(
         array $entries,
         public string $vendorState,
         public string $vendorDir,
         public array $vendorSkipped = [],
+        public array $vendorSubstituted = [],
     ) {
         usort($entries, static fn(SourceEntry $a, SourceEntry $b): int => strcmp($a->path, $b->path));
         $this->entries = $entries;
@@ -48,6 +50,9 @@ final readonly class SourceListing
         // The packages left out are part of what the snapshot says about vendor/.
         if ([] !== $this->vendorSkipped) {
             hash_update($context, "vendor_skipped\0" . json_encode($this->vendorSkipped, \JSON_THROW_ON_ERROR));
+        }
+        if ([] !== $this->vendorSubstituted) {
+            hash_update($context, "vendor_substituted\0" . json_encode($this->vendorSubstituted, \JSON_THROW_ON_ERROR));
         }
 
         return hash_final($context);

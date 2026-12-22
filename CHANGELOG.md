@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`vendor.use_installed`: index your own packages at the version installed on a development server.** A development server often installs your packages from their develop branch (`dev-2.4-develop`), while the branch being analysed locks a tag (`2.4.0`). Before, QA Impact left such a package out, and the report was partial. A package moved from `app/code` into a Composer package then lost all its code. For the packages the setting names (for example `QA_IMPACT_VENDOR_USE_INSTALLED='revton/*'`), the installed copy is indexed when the locked version is neither in `vendor/`, the package archive nor the package's Git clone. A package the branch installs is listed as added from it. An upgrade is still compared with the old version only, and stays partial when that version is not on the machine. `coverage.vendor_substituted` and the Coverage section list each package indexed this way. See [docs/vendor-packages.md](docs/vendor-packages.md#use-the-installed-develop-branch-vendoruse_installed).
+
+- **Your own packages' scripts reach their pages.** Scripts and the PHP classes that name scripts were read only outside `vendor/`. A module moved into a Composer package then lost the pages of its scripts, its Knockout templates and the theme overrides of them, and each one became an `untraced_view_file`. The packages that `vendor.diff_packages` or `vendor.use_installed` names are now read like project code. Other vendor scripts are still only listed. Setting either option rebuilds the index cache once.
+
+### Fixed
+
+- **Configuration in packages is compared when `vendor/` misses the same packages on both sides.** When `composer.lock` changed and `vendor/` was installed from a third lock, configuration was compared without vendor code. A module moved into a Composer package then lost its plugins, preferences and observers from the report. When both revisions leave out the same packages, the configuration is now compared with the rest of the vendor code, as when nothing is left out.
+
 ## [0.2.4] - 2026-12-22
 
 Fewer Magento reports are partial, and a partial report says what it may be missing. The causes came from four partial reports of real merge requests. Use `ghcr.io/hattabgroup/qa-impact:0.2.4`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
