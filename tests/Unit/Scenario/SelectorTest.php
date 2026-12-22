@@ -87,7 +87,7 @@ final class SelectorTest extends TestCase
 
     public function testEntryPointSelectorsAreTheAdaptersKinds(): void
     {
-        self::assertSame(['rest', 'route', 'route_group', 'soap', 'filament', 'graphql', 'livewire', 'http', 'layout', 'command', 'consumer', 'job', 'cron', 'schedule', 'entry_point', 'event', 'symbol', 'view', 'module'], Selector::kinds());
+        self::assertSame(['rest', 'route', 'route_group', 'soap', 'filament', 'graphql', 'livewire', 'http', 'layout', 'command', 'consumer', 'job', 'cron', 'schedule', 'cli', 'entry_point', 'event', 'symbol', 'view', 'module'], Selector::kinds());
 
         $kinds = new KindRegistry([new AdapterDescriptor('shop', [
             new EntryPointKind('route', 'route', 10, true, SelectorSyntax::MethodPath, '"METHOD /path", e.g. "GET /orders"'),

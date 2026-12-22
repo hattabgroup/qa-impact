@@ -24,6 +24,8 @@ use QaImpact\Index\Extraction\ConfigFact;
  *   js_component   value = a jsLayout `<item name="component" xsi:type="string">` (a UI component script).
  *   ko_template    value = a jsLayout `<item name="template" xsi:type="string">` (a Knockout template).
  *   page_asset     name = css, link or script, value = its `src` in `<head>` (not a URL).
+ *   layout_ui_component value = the name of a `<uiComponent name>`: the page loads
+ *                  `ui_component/<name>.xml` (LayoutDerivation finds the files).
  *
  * The area of a module file comes from its path (frontend, adminhtml, base); a theme file records
  * area "theme", and the theme's registered name ("frontend/Vendor/theme") gives the area later.
@@ -48,7 +50,7 @@ final class LayoutXmlExtractor extends XmlConfigExtractor
 
     protected function version(): string
     {
-        return '3';
+        return '4';
     }
 
     protected function areaScoped(): bool
@@ -132,6 +134,12 @@ final class LayoutXmlExtractor extends XmlConfigExtractor
             $src = self::attribute($asset, 'src');
             if ('' !== $src && !str_contains($src, '://') && 'url' !== self::attribute($asset, 'src_type')) {
                 $facts[] = new ConfigFact('page_asset', $area, '', $asset->tagName, $src, [], self::line($asset));
+            }
+        }
+        foreach (self::descendants($root, ['uiComponent']) as $component) {
+            $name = self::attribute($component, 'name');
+            if (1 === preg_match('/^[A-Za-z0-9_.-]+$/', $name)) {
+                $facts[] = new ConfigFact('layout_ui_component', $area, '', '', $name, [], self::line($component));
             }
         }
         foreach (self::descendants($root, ['update']) as $update) {

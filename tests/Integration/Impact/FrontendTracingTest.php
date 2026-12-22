@@ -107,6 +107,57 @@ final class FrontendTracingTest extends TestCase
         ], self::steps($doc['entry_points'][0], 'file:' . self::MENU . '/view/frontend/web/template/summary.html@head'));
     }
 
+    public function testScriptsADataMageInitWithPhpOrABlockClassNamesReachTheirPage(): void
+    {
+        $repo = FrontendFixture::create();
+        $repo->write(self::MENU . '/Block/Look.php', <<<'PHP'
+            <?php
+
+            namespace Acme\Menu\Block;
+
+            class Look extends \Magento\Framework\View\Element\Template
+            {
+                public function getJsLayout(): string
+                {
+                    return json_encode(['components' => ['look' => ['component' => 'Acme_Menu/js/view/look', 'config' => ['template' => 'Acme_Menu/look']]]]);
+                }
+            }
+
+            PHP)
+            ->write(self::MENU . '/view/frontend/layout/acme_look_view.xml', FrontendFixture::layout("    <body>\n        <block class=\"Acme\\Menu\\Block\\Look\" name=\"look\" template=\"Acme_Menu::look.phtml\"/>\n    </body>\n"))
+            ->write(self::MENU . '/view/frontend/templates/look.phtml', "<ul data-mage-init='{\"Acme_Menu/js/load-more\": {\"pageSize\": <?= (int) \$pageSize ?>}}'></ul>\n")
+            ->write(self::MENU . '/view/frontend/web/js/load-more.js', "define(['Acme_Menu/js/tracker'], function (tracker) {\n    return tracker;\n});\n")
+            ->write(self::MENU . '/view/frontend/web/js/tracker.js', "define([], function () {\n    return 'v1';\n});\n")
+            ->write(self::MENU . '/view/frontend/web/js/view/look.js', "define(['uiComponent'], function (Component) {\n    return Component.extend({v: 'v1'});\n});\n")
+            ->write(self::MENU . '/view/frontend/web/template/look.html', "<div>v1</div>\n");
+        $base = $repo->commit('look page');
+        foreach (['web/js/tracker.js', 'web/js/view/look.js', 'web/template/look.html'] as $file) {
+            $repo->write(self::MENU . '/view/frontend/' . $file, str_replace('v1', 'v2', $repo->read(self::MENU . '/view/frontend/' . $file)));
+        }
+        $head = $repo->commit('look scripts');
+
+        $doc = self::analyze($repo, $base, $head);
+
+        self::assertSame('complete', $doc['status'], 'no untraced_view_file');
+        self::assertSame(['ep:layout:frontend:acme_look_view'], array_column($doc['entry_points'], 'id'));
+        $page = $doc['entry_points'][0];
+        self::assertSame([
+            'entry_point ep:layout:frontend:acme_look_view → layout handle acme_look_view',
+            'layout_file layout handle acme_look_view → app/code/Acme/Menu/view/frontend/layout/acme_look_view.xml proven (module Acme_Menu layout file of handle acme_look_view)',
+            'template app/code/Acme/Menu/view/frontend/layout/acme_look_view.xml → app/code/Acme/Menu/view/frontend/templates/look.phtml proven (block "look" template Acme_Menu::look.phtml)',
+            'js_component app/code/Acme/Menu/view/frontend/templates/look.phtml → app/code/Acme/Menu/view/frontend/web/js/load-more.js proven (template data-mage-init Acme_Menu/js/load-more)',
+            'js_dependency app/code/Acme/Menu/view/frontend/web/js/load-more.js → app/code/Acme/Menu/view/frontend/web/js/tracker.js proven (script requires Acme_Menu/js/tracker)',
+        ], self::steps($page, 'file:' . self::MENU . '/view/frontend/web/js/tracker.js@head'));
+        self::assertSame([
+            'entry_point ep:layout:frontend:acme_look_view → Acme\Menu\Block\Look',
+            'js_component Acme\Menu\Block\Look → app/code/Acme/Menu/view/frontend/web/js/view/look.js inferred (class Acme\Menu\Block\Look names component Acme_Menu/js/view/look)',
+        ], self::steps($page, 'file:' . self::MENU . '/view/frontend/web/js/view/look.js@head'));
+        self::assertSame([
+            'entry_point ep:layout:frontend:acme_look_view → Acme\Menu\Block\Look',
+            'ko_template Acme\Menu\Block\Look → app/code/Acme/Menu/view/frontend/web/template/look.html inferred (class Acme\Menu\Block\Look names Knockout template Acme_Menu/look)',
+        ], self::steps($page, 'file:' . self::MENU . '/view/frontend/web/template/look.html@head'));
+    }
+
     public function testAWidgetTemplateAndItsScriptNameTheWidgetUntilLayoutPlacesIt(): void
     {
         $repo = FrontendFixture::create();

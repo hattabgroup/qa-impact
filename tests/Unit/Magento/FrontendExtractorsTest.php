@@ -10,6 +10,7 @@ use QaImpact\Adapter\Magento\Extractor\FrontendComponentExtractor;
 use QaImpact\Adapter\Magento\Extractor\JsModuleExtractor;
 use QaImpact\Adapter\Magento\Extractor\LayoutXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\RequireJsConfigExtractor;
+use QaImpact\Adapter\Magento\Extractor\UiComponentXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WidgetXmlExtractor;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\Extraction\FileFacts;
@@ -112,6 +113,22 @@ final class FrontendExtractorsTest extends TestCase
         self::assertSame([], (new FrontendComponentExtractor())->extract("<p>Hello</p>\n", 'c', 'x.phtml')->config);
     }
 
+    public function testDataMageInitWithPhpInIt(): void
+    {
+        $facts = (new FrontendComponentExtractor())->extract(<<<'PHTML'
+            <ul data-mage-init='{"Acme_Menu/js/load-more": {"pageSize": <?= (int) $pageSize ?>, "url": "<?= $block->escapeUrl($block->getUrl('x')) ?>"}}'></ul>
+            <div class="gallery" data-mage-init='<?= $escaper->escapeHtmlAttr($block->encodeJson([
+                'Acme_Menu/js/gallery' => ['items' => $block->getItems(), 'label' => 'Acme_Menu/js/not-a-key'],
+            ])) ?>'></div>
+            <div data-mage-init="<?= $block->escapeHtmlAttr($block->getInit()) ?>"></div>
+            PHTML, 'c', 'app/code/Acme/Menu/view/frontend/templates/look.phtml');
+
+        self::assertSame([
+            'js_component  data-mage-init Acme_Menu/js/load-more :1',
+            'js_component  data-mage-init Acme_Menu/js/gallery :3',
+        ], self::rows($facts), 'a value, not a key, names no component; PHP that only calls a method says nothing');
+    }
+
     public function testProjectScriptDependenciesAndComponents(): void
     {
         $extractor = new JsModuleExtractor();
@@ -176,6 +193,40 @@ final class FrontendExtractorsTest extends TestCase
             'js_component   Acme_Menu/js/view/summary :12',
             'ko_template   Acme_Menu/summary :13',
         ], self::rows($facts, ['page_asset', 'js_component', 'ko_template']));
+    }
+
+    #[RequiresPhpExtension('dom')]
+    public function testUiComponentDataProviders(): void
+    {
+        $extractor = new UiComponentXmlExtractor();
+        self::assertTrue($extractor->supports('app/code/Acme/Menu/view/adminhtml/ui_component/acme_menu_form.xml'));
+        self::assertTrue($extractor->supports('app/design/adminhtml/Acme/backend/Magento_Sales/ui_component/sales_order_grid.xml'));
+        self::assertFalse($extractor->supports('app/code/Acme/Menu/view/adminhtml/layout/acme_menu_index.xml'));
+        self::assertSame('Magento_Sales', UiComponentXmlExtractor::themeModuleOf('app/design/adminhtml/Acme/backend/Magento_Sales/ui_component/sales_order_grid.xml'));
+
+        $facts = $extractor->extract(<<<'XML'
+            <?xml version="1.0"?>
+            <form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+                <dataSource name="acme_menu_form_data_source">
+                    <dataProvider class="\Acme\Menu\Ui\ItemDataProvider" name="acme_menu_form_data_source"/>
+                </dataSource>
+                <dataSource name="legacy">
+                    <argument name="dataProvider" xsi:type="configurableObject">
+                        <argument name="class" xsi:type="string">AcmeMenuLegacyProvider</argument>
+                        <argument name="name" xsi:type="string">legacy</argument>
+                    </argument>
+                </dataSource>
+                <dataSource name="broken">
+                    <dataProvider class="not a class" name="broken"/>
+                </dataSource>
+            </form>
+            XML, 'c', 'app/code/Acme/Menu/view/adminhtml/ui_component/acme_menu_form.xml');
+
+        self::assertSame([
+            'ui_data_provider  acme_menu_form_data_source Acme\Menu\Ui\ItemDataProvider :4',
+            'ui_data_provider   AcmeMenuLegacyProvider :8',
+        ], self::rows($facts));
+        self::assertSame(['adminhtml', 'adminhtml'], array_map(static fn(ConfigFact $f): string => $f->area, $facts->config));
     }
 
     #[RequiresPhpExtension('dom')]

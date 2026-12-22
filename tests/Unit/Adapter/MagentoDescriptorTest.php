@@ -36,7 +36,7 @@ final class MagentoDescriptorTest extends TestCase
         $registry = new KindRegistry([$this->descriptor]);
 
         self::assertSame(
-            ['rest' => 'REST', 'soap' => 'SOAP', 'graphql' => 'GraphQL', 'http' => 'HTTP', 'layout' => 'page layout', 'consumer' => 'consumer', 'cron' => 'cron'],
+            ['rest' => 'REST', 'soap' => 'SOAP', 'graphql' => 'GraphQL', 'http' => 'HTTP', 'layout' => 'page layout', 'consumer' => 'consumer', 'cron' => 'cron', 'cli' => 'bin/magento command'],
             array_column(array_map(static fn(EntryPointKind $k): array => [$k->id, $k->label], $registry->entryPointKinds()), 1, 0),
         );
         self::assertSame(['rest', 'http', 'layout'], array_keys(array_filter($this->descriptor->entryPointKinds, static fn(EntryPointKind $k): bool => $k->twoPartName)));
@@ -45,7 +45,8 @@ final class MagentoDescriptorTest extends TestCase
 
     public function testEntryPointKindsAreTheResultSchemaKinds(): void
     {
-        $ids = array_keys($this->descriptor->entryPointKinds);
+        // The 1.1 kinds, and cli (0.2.4), which a 1.2 document may use (ADR 0005).
+        $ids = array_values(array_diff(array_keys($this->descriptor->entryPointKinds), ['cli']));
         sort($ids);
 
         $schema = json_decode((string) file_get_contents(self::RESULT_SCHEMA), true, flags: \JSON_THROW_ON_ERROR);
@@ -83,7 +84,7 @@ final class MagentoDescriptorTest extends TestCase
         self::assertSame(['di_preference'], $registry->edgeKindsWith(EdgeRole::Binding));
         self::assertSame(['plugin'], $registry->edgeKindsWith(EdgeRole::Interception));
         self::assertSame(['observer'], $registry->edgeKindsWith(EdgeRole::Subscription));
-        self::assertSame(['creates_block'], $registry->edgeKindsWith(EdgeRole::Creates));
+        self::assertSame(['creates_block', 'ui_data_provider'], $registry->edgeKindsWith(EdgeRole::Creates));
         self::assertSame(['di_preference', 'observer', 'plugin', 'virtual_type'], $registry->configurationEdgeKinds());
     }
 

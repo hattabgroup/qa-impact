@@ -105,6 +105,62 @@ final class LayoutTracingTest extends TestCase
         self::assertSame([2, 2, 3], array_column($doc['entry_points'], 'hops'));
     }
 
+    public function testAChangedUiComponentReachesThePagesWhoseLayoutLoadsIt(): void
+    {
+        $repo = LayoutFixture::create();
+        $listing = self::MENU . '/view/adminhtml/ui_component/acme_menu_item_listing.xml';
+        $orphan = self::MENU . '/view/adminhtml/ui_component/acme_menu_orphan_form.xml';
+        $repo->write(self::MENU . '/view/adminhtml/layout/acme_menu_item_index.xml', "<?xml version=\"1.0\"?>\n<page>\n    <body>\n        <referenceContainer name=\"content\">\n            <uiComponent name=\"acme_menu_item_listing\"/>\n        </referenceContainer>\n    </body>\n</page>\n")
+            ->write($listing, "<?xml version=\"1.0\"?>\n<listing>\n    <columns name=\"columns\"/>\n</listing>\n")
+            ->write($orphan, "<?xml version=\"1.0\"?>\n<form/>\n");
+        $base = $repo->commit('admin listing');
+        $head = $repo->write($listing, str_replace('<columns name="columns"/>', '<columns name="columns"><column name="title"/></columns>', $repo->read($listing)))
+            ->write($orphan, "<?xml version=\"1.0\"?>\n<form><fieldset name=\"general\"/></form>\n")
+            ->commit('a column');
+
+        $doc = self::analyze($repo, $base, $head);
+
+        SchemaAssert::valid(SchemaAssert::RESULT, (string) json_encode($doc));
+        $hops = array_combine(array_column($doc['entry_points'], 'id'), array_map(self::steps(...), $doc['entry_points']));
+        self::assertSame([
+            'ep:layout:adminhtml:acme_menu_item_index' => [
+                'entry_point ep:layout:adminhtml:acme_menu_item_index → layout handle acme_menu_item_index',
+                'layout_file layout handle acme_menu_item_index → app/code/Acme/Menu/view/adminhtml/layout/acme_menu_item_index.xml proven (module Acme_Menu layout file of handle acme_menu_item_index)',
+                'ui_component app/code/Acme/Menu/view/adminhtml/layout/acme_menu_item_index.xml → ' . $listing . ' proven (uiComponent "acme_menu_item_listing")',
+            ],
+        ], $hops);
+        self::assertSame([[
+            'untraced_view_file',
+            $orphan,
+            'Changed view file reaches no entry point: no layout file the index knows loads this UI component (<uiComponent name="acme_menu_orphan_form"/>); one loaded by another UI component or by PHP is not traced. Find the pages or admin screens that show it and test them by hand.',
+        ]], array_map(static fn(array $r): array => [$r['code'], $r['path'], $r['message']], $doc['partial_reasons']), 'only the component no layout loads stays untraced');
+    }
+
+    public function testADataProviderReachesThePagesThatLoadItsUiComponent(): void
+    {
+        $repo = LayoutFixture::create();
+        $provider = self::MENU . '/Ui/ItemDataProvider.php';
+        $repo->write(self::MENU . '/view/adminhtml/layout/acme_menu_item_edit.xml', "<?xml version=\"1.0\"?>\n<page>\n    <body>\n        <referenceContainer name=\"content\">\n            <uiComponent name=\"acme_menu_item_form\"/>\n        </referenceContainer>\n    </body>\n</page>\n")
+            ->write(self::MENU . '/view/adminhtml/ui_component/acme_menu_item_form.xml', "<?xml version=\"1.0\"?>\n<form>\n    <dataSource name=\"acme_menu_item_form_data_source\">\n        <dataProvider class=\"Acme\\Menu\\Ui\\ItemDataProvider\" name=\"acme_menu_item_form_data_source\"/>\n    </dataSource>\n</form>\n")
+            ->write($provider, "<?php\nnamespace Acme\\Menu\\Ui;\n\nclass ItemDataProvider\n{\n    public function getData(): array\n    {\n        return [];\n    }\n}\n");
+        $base = $repo->commit('item form');
+        $head = $repo->write($provider, str_replace('return [];', "return ['title' => ''];", $repo->read($provider)))->commit('a title');
+
+        $doc = self::analyze($repo, $base, $head);
+
+        SchemaAssert::valid(SchemaAssert::RESULT, (string) json_encode($doc));
+        $hops = array_combine(array_column($doc['entry_points'], 'id'), array_map(self::steps(...), $doc['entry_points']));
+        self::assertSame([
+            'ep:layout:adminhtml:acme_menu_item_edit' => [
+                'entry_point ep:layout:adminhtml:acme_menu_item_edit → layout handle acme_menu_item_edit',
+                'layout_file layout handle acme_menu_item_edit → app/code/Acme/Menu/view/adminhtml/layout/acme_menu_item_edit.xml proven (module Acme_Menu layout file of handle acme_menu_item_edit)',
+                'ui_component app/code/Acme/Menu/view/adminhtml/layout/acme_menu_item_edit.xml → app/code/Acme/Menu/view/adminhtml/ui_component/acme_menu_item_form.xml proven (uiComponent "acme_menu_item_form")',
+                'ui_data_provider app/code/Acme/Menu/view/adminhtml/ui_component/acme_menu_item_form.xml → Acme\Menu\Ui\ItemDataProvider::getData() proven (UI component acme_menu_item_form: dataProvider class Acme\Menu\Ui\ItemDataProvider)',
+            ],
+        ], $hops);
+        self::assertSame('complete', $doc['status']);
+    }
+
     public function testADeletedLayoutFileIsTracedInTheBaseRevision(): void
     {
         $repo = LayoutFixture::create();

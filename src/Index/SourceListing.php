@@ -27,7 +27,7 @@ final readonly class SourceListing
 
     /**
      * @param list<SourceEntry>                                                  $entries
-     * @param list<array{name: string, version: string, installed: ?string}> $vendorSkipped packages this revision locks that vendor/ does not hold at the same version (VENDOR_PARTIAL)
+     * @param list<array{name: string, version: string, installed: ?string, inert: bool}> $vendorSkipped packages this revision locks that vendor/ does not hold at the same version (VENDOR_PARTIAL)
      */
     public function __construct(
         array $entries,

@@ -45,6 +45,9 @@ final class ImpactAnalyzer
     /** Beyond this many stopped traces, "truncated" lists each place once (collapseTruncations()). */
     public const int MAX_TRUNCATIONS = 2000;
 
+    /** The "truncated" partial reason names this many of the entry points beyond max_depth. */
+    private const int MISSED_SHOWN = 10;
+
     public function __construct(
         private readonly IndexService $index,
         private readonly int $maxDepth = 8,
@@ -61,6 +64,10 @@ final class ImpactAnalyzer
         $blobs = new BlobReader($this->index->repositoryRoot(), $changes->outsideGit);
         try {
             $symbols = (new ChangedSymbolMapper($blobs, $this->index->settings()->php, $this->index->settings()->phpAnalyzer()))->map($changes);
+            $devCode = [];
+            foreach (['base' => $changes->base->commit, 'head' => $changes->head->commit] as $side => $commit) {
+                $devCode[$side] = DevCode::fromComposer($blobs->read($commit . ':composer.json'), $blobs->read($commit . ':composer.lock'));
+            }
         } finally {
             $blobs->close();
         }
@@ -72,13 +79,13 @@ final class ImpactAnalyzer
         $dispatched = array_merge([], ...array_map(static fn(FrameworkAdapter $a): array => $a->frameworkDispatchedMethods(), $this->index->settings()->adapters));
         $kinds = KindRegistry::of($this->index->settings()->adapters);
         $components = ['base' => new ComponentMap($reader->components($base)), 'head' => new ComponentMap($reader->components($head))];
-        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched, $components['base']), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched, $components['head'])];
+        $graphs = ['base' => new ImpactGraph($reader, $base, 'base', $kinds, $dispatched, $components['base'], $devCode['base']), 'head' => new ImpactGraph($reader, $head, 'head', $kinds, $dispatched, $components['head'], $devCode['head'])];
 
         $builder = new SeedBuilder($kinds, $this->index->settings()->php);
         [$compareBase, $compareHead, $configurationCompared] = $this->comparableSnapshots($base, $head, $changes, $lockTimeout);
         $seeds = [
             ...$builder->fromSymbols($symbols, static fn(string $side, SymbolId $node): bool => [] !== $graphs[$side]->notesFor($node)),
-            ...$builder->fromConfiguration($reader, $compareBase, $compareHead, $symbols->moves),
+            ...$builder->fromConfiguration($reader, $compareBase, $compareHead, $symbols->moves, self::changedPaths($changes)),
             ...$builder->fromFiles($changes, static fn(string $side, SymbolId $node): bool => $graphs[$side]->isLinked($node), $symbols->moves),
         ];
 
@@ -139,17 +146,27 @@ final class ImpactAnalyzer
         foreach ($symbols->parseErrors as $error) {
             $partial[] = new PartialReason(PartialReason::PARSE_ERROR, $error['message'], $error['location']->path, $error['location']->rev, $error['location']->startLine);
         }
+        // A cut that only hides entry points another trace reached loses nothing.
+        $reachedIds = array_fill_keys(array_map(static fn(ReachedEntryPoint $r): string => $r->entryPoint->id, $reached), true);
+        $truncations = array_values(array_filter($truncations, static fn(Truncation $t): bool => $t->hides($reachedIds)));
         usort($truncations, static fn(Truncation $a, Truncation $b): int => [$a->seed, $a->symbol, $a->reason] <=> [$b->seed, $b->symbol, $b->reason]);
         if ([] !== $truncations) {
             $stopped = \count($truncations);
+            $missed = self::missedEntryPoints($truncations, $reachedIds);
             $truncations = self::collapseTruncations($truncations);
             $partial[] = new PartialReason(PartialReason::TRUNCATED, \sprintf(
-                '%d trace(s) stopped at analysis.max_depth=%d, analysis.max_fanout=%d or %d states per trace; see "truncated"%s.',
+                '%d trace(s) stopped at analysis.max_depth=%d, analysis.max_fanout=%d or %d states per trace; see "truncated"%s.%s',
                 $stopped,
                 $this->maxDepth,
                 $this->maxFanout,
                 ImpactTracer::MAX_STATES,
                 \count($truncations) === $stopped ? '' : \sprintf(', which lists each of the %d places once', \count($truncations)),
+                [] === $missed ? '' : \sprintf(
+                    ' Beyond analysis.max_depth they reach %d entry point(s) this report does not list: %s%s. Raise analysis.max_depth to trace them.',
+                    \count($missed),
+                    implode(', ', \array_slice($missed, 0, self::MISSED_SHOWN)),
+                    \count($missed) > self::MISSED_SHOWN ? \sprintf(' and %d more', \count($missed) - self::MISSED_SHOWN) : '',
+                ),
             ));
         }
         if (AnalysisResult::pathsCapped(\count($reached))) {
@@ -204,6 +221,49 @@ final class ImpactAnalyzer
             $catalog->files,
             warnings: $this->index->settings()->selection?->reportWarnings() ?? [],
         );
+    }
+
+    /**
+     * Every path the range touches, on either side.
+     *
+     * @return array<string, true>
+     */
+    private static function changedPaths(ChangeSet $changes): array
+    {
+        $paths = [];
+        foreach ($changes->files as $file) {
+            foreach ([$file->oldPath, $file->newPath] as $path) {
+                if (null !== $path) {
+                    $paths[$path] = true;
+                }
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * The entry points the probes found beyond max_depth that no trace reached, sorted.
+     *
+     * @param list<Truncation>    $truncations
+     * @param array<string, true> $reachedIds
+     *
+     * @return list<string>
+     */
+    private static function missedEntryPoints(array $truncations, array $reachedIds): array
+    {
+        $missed = [];
+        foreach ($truncations as $truncation) {
+            foreach ($truncation->beyond ?? [] as $id) {
+                if (!isset($reachedIds[$id])) {
+                    $missed[$id] = true;
+                }
+            }
+        }
+        $ids = array_keys($missed);
+        sort($ids, \SORT_STRING);
+
+        return $ids;
     }
 
     /**
@@ -453,21 +513,29 @@ final class ImpactAnalyzer
         if ($both && 'head' === $side) {
             return null;
         }
+        // Libraries, plugins and language packs add no module, theme or provider: no entry point is
+        // missing because of them (VendorPackages, "inert"). The coverage still says vendor: partial.
+        $relevant = array_values(array_filter($skipped, static fn(array $p): bool => !$p['inert']));
+        if ([] === $relevant) {
+            return null;
+        }
+        $inert = \count($skipped) - \count($relevant);
         $shown = array_map(
             static fn(array $p): string => \sprintf('%s %s (%s)', $p['name'], $p['version'], null === $p['installed'] ? 'not installed' : 'installed: ' . $p['installed']),
-            \array_slice($skipped, 0, 20),
+            \array_slice($relevant, 0, 20),
         );
-        $more = \count($skipped) - \count($shown);
+        $more = \count($relevant) - \count($shown);
         $diffed = array_values(array_filter(array_column($skipped, 'name'), $settings->diffsPackage(...)));
 
         return new PartialReason(
             PartialReason::VENDOR_PACKAGES_SKIPPED,
             \sprintf(
-                'The installed vendor/ was built from another composer.lock than the %s. Packages at the same version were indexed; %d package(s) differ and were not: %s%s.%s',
+                'The installed vendor/ was built from another composer.lock than the %s. Packages at the same version were indexed; %d package(s) that can add modules, themes or providers differ and were not: %s%s.%s%s',
                 $both ? 'base and head revisions' : $side . ' revision',
-                \count($skipped),
+                \count($relevant),
                 implode(', ', $shown),
                 $more > 0 ? \sprintf(' and %d more', $more) : '',
+                0 === $inert ? '' : \sprintf(' %d other package(s) differ too (libraries, Composer plugins, language packs): they add no entry point.', $inert),
                 [] === $diffed ? '' : \sprintf(
                     ' vendor.diff_packages names %s, but %s version is neither in the package archive nor in a Git clone in vendor/. Each run archives the installed version, so the next upgrade of %s is compared.',
                     implode(', ', \array_slice($diffed, 0, 5)) . (\count($diffed) > 5 ? \sprintf(' and %d more', \count($diffed) - 5) : ''),

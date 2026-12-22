@@ -46,7 +46,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class Application extends ConsoleApplication
 {
     public const string NAME = 'QA Impact';
-    public const string VERSION = '0.2.3';
+    public const string VERSION = '0.2.4-dev';
 
     public function __construct(private readonly string $toolRoot)
     {

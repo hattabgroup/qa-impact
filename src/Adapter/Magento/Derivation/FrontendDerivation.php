@@ -19,6 +19,9 @@ use QaImpact\Php\SymbolId;
  *   file:<script> → file:<script>                  js_dependency  define([...]) / require([...]) of a
  *                                                                 project script
  *   file:<layout or script> → file:<.html>         ko_template    jsLayout or script `template`
+ *   Class → file:<script or .html>                 js_component / ko_template  a project class names
+ *                                                                 it in PHP (a block's jsLayout); the
+ *                                                                 pages that create the class load it
  *   file:<layout> → file:<css, less or js>         page_asset     `<head>` css, link, script
  *   layout:<area>:default → file:<requirejs-config.js>  requirejs_config  merged into the
  *                                                                 requirejs-config.js every page loads
@@ -51,6 +54,7 @@ final class FrontendDerivation
         foreach ($this->view->configFacts(['js_component', 'ko_template', 'js_dependency', 'page_asset']) as ['path' => $path, 'fact' => $fact]) {
             [$areas, $from, $where] = match (true) {
                 str_ends_with($path, '.phtml') => [$this->templateAreas($path), null, 'template'],
+                str_ends_with($path, '.php') => ['' === $fact->subject ? [] : RequireJsResolver::AREAS, null, 'class'],
                 str_ends_with($path, '.xml') => [$this->layout->areasOf($path), null, 'layout'],
                 default => [$this->scripts->areasOf($path), $this->scripts->idOf($path), 'script'],
             };
@@ -61,14 +65,16 @@ final class FrontendDerivation
                     default => $this->scripts->scripts($area, $fact->value, $from),
                 };
                 $what = match (true) {
+                    'class' === $where => \sprintf('class %s names %s %s', $fact->subject, 'ko_template' === $fact->type ? 'Knockout template' : 'component', $fact->value),
                     'page_asset' === $fact->type => \sprintf('<head> %s src %s', $fact->name, $fact->value),
                     'ko_template' === $fact->type => \sprintf('%s Knockout template %s', $where, $fact->value),
                     'js_dependency' === $fact->type => \sprintf('script requires %s', $fact->value),
                     'layout' === $where => \sprintf('jsLayout component %s', $fact->value),
                     default => \sprintf('%s %s %s', $where, '' === $fact->name || 'component' === $fact->name ? 'component' : $fact->name, $fact->value),
                 };
+                $source = 'class' === $where ? SymbolId::classLike($fact->subject) : SymbolId::file($path);
                 foreach ($files as $file) {
-                    $this->edge(SymbolId::file($path), SymbolId::file($file['path']), $fact->type, self::strength($file), self::via($what, $file), $area, $path, $fact->line);
+                    $this->edge($source, SymbolId::file($file['path']), $fact->type, 'class' === $where ? Strength::Inferred : self::strength($file), self::via($what, $file), $area, $path, $fact->line);
                 }
             }
         }

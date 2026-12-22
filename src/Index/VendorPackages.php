@@ -14,15 +14,23 @@ namespace QaImpact\Index;
  *
  * A dev version without a reference (typically a Composer path repository, whose files are a
  * symlink to whatever is checked out now) is never the same: nothing proves its content.
+ *
+ * A package is inert when its lock entry shows it cannot add framework components: a plain
+ * library, Composer plugin or coding standard that registers no Magento component (no
+ * registration.php among its autoload files) and no Laravel provider (no extra.laravel), or a
+ * Magento language pack (translations only). Leaving one out of the index hides no entry point.
  */
 final readonly class VendorPackages
 {
     /**
-     * @param array<string, array{version: string, fingerprint: ?string, reference: ?string}> $packages lowercase name → version,
-     *                                                                                          fingerprint (null: content unknown) and the
+     * @param array<string, array{version: string, fingerprint: ?string, reference: ?string, inert: bool}> $packages lowercase name → version,
+     *                                                                                          fingerprint (null: content unknown), the
      *                                                                                          source reference (the Git commit, when installed from Git)
+     *                                                                                          and whether the package is inert
      */
     private function __construct(public array $packages) {}
+
+    private const array INERT_TYPES = ['library', 'composer-plugin', 'composer-installer', 'phpcodesniffer-standard'];
 
     /**
      * Null when the content is not a composer.lock with package objects.
@@ -48,6 +56,7 @@ final readonly class VendorPackages
                 'version' => $version,
                 'fingerprint' => null === $reference && $dev ? null : $version . '#' . ($reference ?? ''),
                 'reference' => self::reference($package['source'] ?? null),
+                'inert' => self::inert($package),
             ];
         }
         ksort($packages);
@@ -59,7 +68,7 @@ final readonly class VendorPackages
      * Splits this revision's packages into those installed at the same version and those that
      * are not (a different version, or not installed at all).
      *
-     * @return array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>}
+     * @return array{same: list<string>, different: list<array{name: string, version: string, installed: ?string, inert: bool}>}
      */
     public function compareWith(self $installed): array
     {
@@ -70,11 +79,32 @@ final readonly class VendorPackages
             if (null !== $package['fingerprint'] && null !== $other && $package['fingerprint'] === $other['fingerprint']) {
                 $same[] = $name;
             } else {
-                $different[] = ['name' => $name, 'version' => $package['version'], 'installed' => $other['version'] ?? null];
+                $different[] = ['name' => $name, 'version' => $package['version'], 'installed' => $other['version'] ?? null, 'inert' => $package['inert']];
             }
         }
 
         return ['same' => $same, 'different' => $different];
+    }
+
+    /**
+     * @param array<mixed> $package a composer.lock package entry
+     */
+    private static function inert(array $package): bool
+    {
+        $type = \is_string($package['type'] ?? null) ? $package['type'] : 'library';
+        if ('magento2-language' === $type) {
+            return true;
+        }
+        if (!\in_array($type, self::INERT_TYPES, true) || isset($package['extra']['laravel'])) {
+            return false;
+        }
+        foreach ((array) ($package['autoload']['files'] ?? []) as $file) {
+            if (\is_string($file) && 'registration.php' === basename($file)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function reference(mixed $source): ?string

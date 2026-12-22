@@ -112,6 +112,8 @@ final class ImpactGraph
         array $frameworkDispatched = [],
         /** The snapshot's components; without them (or for code outside every component) no trace is scoped */
         private readonly ?ComponentMap $components = null,
+        /** Code no production request runs; ImpactTracer's probe beyond max_depth does not enter it */
+        public readonly DevCode $devCode = new DevCode(),
     ) {
         $this->frameworkDispatched = array_fill_keys($frameworkDispatched, true);
         $this->bindings = $kinds->edgeKindsWith(EdgeRole::Binding);

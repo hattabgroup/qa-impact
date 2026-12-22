@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Fewer Magento reports are partial, and a partial report says what it may be missing. The causes came from four partial reports of real merge requests.
+
+### Added
+
+- **`bin/magento` commands are entry points** (kind `cli`, label "bin/magento command", id `ep:cli:<name>`). Each item of the `commands` argument of `Magento\Framework\Console\CommandListInterface` in a global `di.xml` runs its class's `execute()`. The name comes from the class: `setName()` in `configure()` (a string or a constant of the class), `protected static $defaultName`, or `#[AsCommand]`. When the class doesn't name itself, the item name is used. Scenarios select them with `cli: indexer:reindex`. A result that reaches one is written as schema `1.2` ([ADR 0005](docs/adr/0005-result-schema-1-2.md)). Before, a change that only a command runs had no entry point, and its trace climbed into Symfony Console and every tool built on it (Composer, PsySH, php-cs-fixer, Codeception).
+- **UI component files reach their pages.** `<uiComponent name="x"/>` in a layout file links it to every `ui_component/x.xml` of the area: the module's `base` and area files (proven), and themes of the area (inferred). Before, every changed form or listing was an `untraced_view_file`. A UI component that no layout file loads is still one, and its message names the `<uiComponent>` it needs.
+- **A UI component's data provider reaches the component's pages.** `<dataProvider class="X">` in `ui_component/*.xml`, or the older `configurableObject` argument `dataProvider` with a `class`, links the file to class X (`ui_data_provider`, after a di.xml preference or virtual type of the area). Any member of exactly X then reaches the pages whose layout loads the component, as for a block a template creates. Before, a changed data provider reached its admin form and listing pages only by chance.
+- **Scripts a block names in PHP reach their pages.** A project class whose PHP names `'component' => 'Vendor_Module/js/…'` or `'template' => 'Vendor_Module/…'` (typically the jsLayout a block builds) is linked to those scripts and Knockout templates (inferred). The pages that create the block reach them.
+
+### Fixed
+
+- **A trace stopped at `analysis.max_depth` makes the report partial only when it hides an entry point.** The tracer follows the callers beyond the cut, up to twice `analysis.max_depth` and within a state budget, and drops the cut when they reach no entry point the report lacks. Most cuts were above a controller already reached (front controller, application bootstrap). It does not follow callers in development code: packages that composer.lock installs only for development (PHPUnit, PsySH, PHP CS Fixer) and `Test/`, `Tests/` or `tests/` directories. When the cut does hide entry points, the `truncated` message names up to ten of them and says to raise `analysis.max_depth`.
+- **A trace through a generic base class stays in the changed class's module** after it climbs into the base class's code ([ADR 0006](docs/adr/0006-generic-supertype-scope.md)). When that code called a method on `$this`, and the method resolved on a subclass other than the changed class (`Field::prepare()` calling `$this->prepareChildComponent()` in Magento's UI components), the scope ended. The trace then followed every caller in every module. A change to one data provider reached every admin mass action, and the `truncated` message listed dozens of them.
+- **`data-mage-init` with PHP in it is read.** An attribute such as `data-mage-init='{"Vendor_Module/js/x": {"size": <?= (int) $size ?>}}'` names its component, with the PHP read as a neutral value. The `Vendor_Module/js/…` keys of an array that PHP encodes into the attribute (`$block->encodeJson([…])`) count too. Before, such an attribute was skipped, and the script and the scripts it requires were `untraced_view_file`s.
+- **Library packages at another version no longer make a report partial.** `vendor_packages_skipped` now names only the packages that can add modules, themes or providers. Libraries, Composer plugins, coding standards and Magento language packs that register no component are counted in the message. When they are the only packages that differ, the report is complete, and its coverage still says `vendor: partial`.
+- **A new class no longer seeds the plugins it inherits.** Magento's plugins on `ActionInterface` and similar types apply to every new controller. Each one was listed as an added plugin, declared in `vendor/magento/…/di.xml`, and traced. A plugin of a class added or removed in the range is a configuration change only when the range changes the file that declares it. The class's own code is traced as before.
+
+### Changed
+
+- Index caches are rebuilt on first use: the Magento adapter has new extractors, and the vendor package comparison records each package's kind.
+
 ## [0.2.3] - 2026-12-16
 
 QA can run a report for a branch from the dashboard, before it is merged. Reports don't change. Use `ghcr.io/hattabgroup/qa-impact:0.2.3`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.

@@ -1,23 +1,23 @@
 snapshot 65958e8854b967e3780783c3ac7168a2f1ecf062 vendor=none files=20
-file	app/code/Acme/Shapes/Cron/CircleArea.php	e0e69eb4c501b458413b013be78597a1cf830907	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/CircleDescribe.php	3bccde5e37bf57954c28637e04ad88261fc8185d	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/NewShape.php	d1dfaf35931ccf03c0e65cb1487aace41228edfd	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/NewSquare.php	3c1b072bace7692624eb404a4e358ec8ba508c56	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/ReportBuild.php	65e5eb13e17a852019b2051079853e7bce4477c6	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/ReportTitle.php	a6d2371ad5d6f87a256848b5553b5edf3fd4d631	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/ShapeArea.php	0e4fbedbc79b3a20e6a9f14a09d22c59ff17f6ce	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/SquareArea.php	11772636d6159bf0990d762763b80e64892acad0	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Cron/SquareDescribe.php	db974d8d0193f4cb03bf7ef25824d1c3570ece0d	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Model/Circle.php	f860b88aef3d3355e9a1b7b94cce751b55e99175	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Model/Report.php	2bf5e9dbec6bda6ff09555e8a7fa22cfb9a9cd8e	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Model/Shape.php	e29288c2ba290529c4952ddc15d2565cb94408ec	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Model/Square.php	230bb6a94ba2654ec8fd54dd5279538b5c3e201f	git	php@3+magento-php-template@1	ok
-file	app/code/Acme/Shapes/Plugin/ReportLogger.php	c7ffe35db2ba2dce832b7b56199039a314bbe38b	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Shapes/Cron/CircleArea.php	e0e69eb4c501b458413b013be78597a1cf830907	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/CircleDescribe.php	3bccde5e37bf57954c28637e04ad88261fc8185d	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/NewShape.php	d1dfaf35931ccf03c0e65cb1487aace41228edfd	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/NewSquare.php	3c1b072bace7692624eb404a4e358ec8ba508c56	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/ReportBuild.php	65e5eb13e17a852019b2051079853e7bce4477c6	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/ReportTitle.php	a6d2371ad5d6f87a256848b5553b5edf3fd4d631	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/ShapeArea.php	0e4fbedbc79b3a20e6a9f14a09d22c59ff17f6ce	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/SquareArea.php	11772636d6159bf0990d762763b80e64892acad0	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Cron/SquareDescribe.php	db974d8d0193f4cb03bf7ef25824d1c3570ece0d	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Model/Circle.php	f860b88aef3d3355e9a1b7b94cce751b55e99175	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Model/Report.php	2bf5e9dbec6bda6ff09555e8a7fa22cfb9a9cd8e	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Model/Shape.php	e29288c2ba290529c4952ddc15d2565cb94408ec	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Model/Square.php	230bb6a94ba2654ec8fd54dd5279538b5c3e201f	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Shapes/Plugin/ReportLogger.php	c7ffe35db2ba2dce832b7b56199039a314bbe38b	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
 file	app/code/Acme/Shapes/etc/crontab.xml	667dce77386b39032eb773de150efbe171d248d2	git	magento-crontab@1	ok
 file	app/code/Acme/Shapes/etc/di.xml	d6aad2db44c31a29c67d8e18aee3de3db865b8c0	git	magento-di@1	ok
 file	app/code/Acme/Shapes/etc/module.xml	44f231939c27773ba7cef92b004e998fdffc3f74	git	magento-module@1	ok
-file	app/code/Acme/Shapes/registration.php	838d237d7f856f70f471b413416a031a2b3ba7d4	git	php@3+magento-registration@1+magento-php-template@1	ok
-file	app/etc/config.php	70f86ce8c0a1f37d8b5a60411d419b751fa96886	git	php@3+magento-config@1+magento-php-template@1	ok
+file	app/code/Acme/Shapes/registration.php	838d237d7f856f70f471b413416a031a2b3ba7d4	git	php@3+magento-registration@1+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/etc/config.php	70f86ce8c0a1f37d8b5a60411d419b751fa96886	git	php@3+magento-config@1+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
 file	composer.json	0967ef424bce6791893e9a57bb952f80fd536e93	git	-	-
 symbol	app/code/Acme/Shapes/Cron/CircleArea.php	file:app/code/Acme/Shapes/Cron/CircleArea.php	app/code/Acme/Shapes/Cron/CircleArea.php	file	-	1-15		d91c0f4f8a05ff0c2cac25dd2425393b90181a2b	
 symbol	app/code/Acme/Shapes/Cron/CircleArea.php	acme\\shapes\\cron\\circlearea	Acme\\Shapes\\Cron\\CircleArea	class	-	5-15	81f56cc67a44563485bef297b23669fccdc26c25	4ffdd84ce2a1acb8e2e5ba5a3576dbfc34959675	

@@ -145,9 +145,17 @@ final class SeedBuilder
      * Relationships of code moved to another namespace (ModuleMoves) are compared under its head
      * names: a moved observer still subscribed to the same event is no change.
      *
+     * An interception of a class added (or removed) in the range, declared in a file the range does
+     * not change, is no change either: the class inherits a plugin declared on a type it extends or
+     * implements (Magento's plugins on ActionInterface reach every new controller). The new class's
+     * own code is seeded already. Leaving it out needs the changed paths; without them (null) every
+     * interception counts.
+     *
+     * @param array<string, true>|null $changedPaths path → true, both sides of the range
+     *
      * @return list<Seed>
      */
-    public function fromConfiguration(IndexReader $reader, Snapshot $base, Snapshot $head, ModuleMoves $moves = new ModuleMoves()): array
+    public function fromConfiguration(IndexReader $reader, Snapshot $base, Snapshot $head, ModuleMoves $moves = new ModuleMoves(), ?array $changedPaths = null): array
     {
         $kinds = $this->kinds->configurationEdgeKinds();
         // The reader reads an empty list as "any kind".
@@ -178,6 +186,9 @@ final class SeedBuilder
 
         $seeds = [];
         $interceptions = $this->kinds->edgeKindsWith(EdgeRole::Interception);
+        if (null !== $changedPaths) {
+            $groups = array_filter($groups, fn(array $group): bool => !self::inherited($group, $interceptions, $changedPaths, $reader, ['added' => $base, 'removed' => $head]));
+        }
         $subscriptions = $this->kinds->edgeKindsWith(EdgeRole::Subscription);
         $methodLevelPlugins = [];
         foreach ($groups as $group) {
@@ -209,6 +220,27 @@ final class SeedBuilder
         ksort($seeds, \SORT_STRING);
 
         return array_values($seeds);
+    }
+
+    /**
+     * An interception that only appears because its class appears (or only disappears because it
+     * goes): the plugin is declared elsewhere, in a file this range does not touch.
+     *
+     * @param array{change: string, edge: IndexedEdge} $group
+     * @param list<string>                             $interceptions
+     * @param array<string, true>                      $changedPaths
+     * @param array{added: Snapshot, removed: Snapshot} $otherSide where the class must be missing
+     */
+    private static function inherited(array $group, array $interceptions, array $changedPaths, IndexReader $reader, array $otherSide): bool
+    {
+        $edge = $group['edge'];
+        if (!\in_array($edge->kind, $interceptions, true) || !isset($otherSide[$group['change']]) || isset($changedPaths[$edge->location->path])) {
+            return false;
+        }
+        $separator = strpos($edge->source->display, '::');
+        $class = false === $separator ? $edge->source->display : substr($edge->source->display, 0, $separator);
+
+        return !$reader->declares($otherSide[$group['change']], SymbolId::classLike($class)->key);
     }
 
     /**

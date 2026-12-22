@@ -12,8 +12,9 @@ use QaImpact\Adapter\Magento\Derivation\WidgetDerivation;
 use QaImpact\Adapter\SelectorSyntax;
 
 /**
- * Magento's entry point kinds, edge kinds and areas, exactly as the core handled them in v0.1.
- * Tests\Unit\Adapter\MagentoDescriptorTest checks this against the parity goldens.
+ * Magento's entry point kinds, edge kinds and areas, as the core handled them in v0.1, plus the
+ * bin/magento commands (0.2.4). Tests\Unit\Adapter\MagentoDescriptorTest checks this against the
+ * parity goldens.
  */
 final class MagentoDescriptor
 {
@@ -29,6 +30,8 @@ final class MagentoDescriptor
                 new EntryPointKind('layout', 'page layout', 50, true, SelectorSyntax::AreaHandle, '"[area:]handle", e.g. "frontend:catalog_product_view" or "default"', specialNames: ['default' => 'every page'], targetsClass: true),
                 new EntryPointKind('consumer', 'consumer', 60, false, SelectorSyntax::Name, 'async.operations.all'),
                 new EntryPointKind('cron', 'cron', 70, false, SelectorSyntax::Name, 'sales_clean_quotes'),
+                // Since 0.2.4 (schema 1.2): a result that reaches one is written as 1.2.
+                new EntryPointKind('cli', 'bin/magento command', 80, false, SelectorSyntax::Name, 'indexer:reindex'),
             ],
             edgeKinds: [
                 new EdgeKind('di_preference', EdgeRole::Binding, comparedAsConfiguration: true),
@@ -36,6 +39,7 @@ final class MagentoDescriptor
                 new EdgeKind('plugin', EdgeRole::Interception, comparedAsConfiguration: true),
                 new EdgeKind('observer', EdgeRole::Subscription, comparedAsConfiguration: true),
                 new EdgeKind('creates_block', EdgeRole::Creates),
+                new EdgeKind('ui_data_provider', EdgeRole::Creates),
                 // Generated classes (factories, proxies) and views: followed like calls.
                 new EdgeKind('generated', EdgeRole::Call),
                 new EdgeKind('layout_file', EdgeRole::Call),
@@ -51,6 +55,7 @@ final class MagentoDescriptor
                 new EdgeKind('requirejs_deps', EdgeRole::Call),
                 new EdgeKind('requirejs_mixin', EdgeRole::Call),
                 new EdgeKind('theme_style', EdgeRole::Call),
+                new EdgeKind('ui_component', EdgeRole::Call),
             ],
             areas: Area::AREAS,
             componentNoun: 'module',

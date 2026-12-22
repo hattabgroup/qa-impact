@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QaImpact\Adapter\Magento\Derivation;
 
 use QaImpact\Adapter\Magento\Extractor\LayoutXmlExtractor;
+use QaImpact\Adapter\Magento\Extractor\UiComponentXmlExtractor;
 use QaImpact\Index\Derived\DerivedEdge;
 use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\SnapshotView;
@@ -35,6 +36,14 @@ use QaImpact\Php\SymbolId;
  *   layout:<area>:h → layout:<area>:x                      layout_update: h includes x
  *   layout:<area>:<handle> → file:<layout file>             layout_file: the page loads the file
  *   file:<layout file> → file:<template>                    template: a block of the file renders it
+ *   file:<layout file> → file:<ui_component file>           ui_component: `<uiComponent name="x"/>`
+ *                                                          loads every `ui_component/x.xml` of the
+ *                                                          area (modules: base and the area; themes
+ *                                                          of the area, inferred), merged by name
+ *   file:<ui_component file> → Class                        ui_data_provider: the component's
+ *                                                          `<dataProvider class>`; the tracer lets
+ *                                                          every member of the class reach it, as
+ *                                                          for creates_block
  *
  *   file:<layout file> → Class::$_template                  block_template: a block that sets no
  *                                                          template renders its class's `$_template`
@@ -75,7 +84,8 @@ final class LayoutDerivation
         $includedBy = [];
         $templates = [];
         $templated = [];
-        foreach ($this->view->configFacts(['layout_block', 'layout_update', 'layout_template']) as ['path' => $path, 'fact' => $fact]) {
+        $components = [];
+        foreach ($this->view->configFacts(['layout_block', 'layout_update', 'layout_template', 'layout_ui_component']) as ['path' => $path, 'fact' => $fact]) {
             $source = $this->source($path, $fact->area);
             if (null === $source) {
                 continue;
@@ -85,6 +95,8 @@ final class LayoutDerivation
                 if ('layout_update' === $fact->type) {
                     $includedBy[$area][strtolower($fact->value)][$handle] = true;
                     $this->edge(SymbolId::layoutHandle($area, $handle), SymbolId::layoutHandle($area, $fact->value), 'layout_update', Strength::Proven, \sprintf('handle %s includes %s', $handle, $fact->value), $area, $path, $fact->line);
+                } elseif ('layout_ui_component' === $fact->type) {
+                    $components[] = ['area' => $area, 'path' => $path, 'fact' => $fact];
                 } elseif ('layout_template' === $fact->type) {
                     $templates[] = ['area' => $area, 'path' => $path, 'fact' => $fact];
                     $templated[$path . "\0" . $fact->name] = true;
@@ -96,6 +108,7 @@ final class LayoutDerivation
         $this->pages();
         $this->templates($templates);
         $this->templateBlocks();
+        $this->uiComponents($components);
 
         // One entry point per (page, class): the first declaration is the evidence, the others are named.
         $found = [];
@@ -187,6 +200,68 @@ final class LayoutDerivation
             foreach ($this->templateFiles->files($id[0], $id[1], [$area]) as $file) {
                 $via = \sprintf('%s %s::%s', $what, $id[0], $id[1]) . (null === $file['theme'] ? '' : \sprintf('; theme %s overrides it', $file['theme']));
                 $this->edge(SymbolId::file($path), SymbolId::file($file['path']), 'template', null === $file['theme'] ? Strength::Proven : Strength::Inferred, $via, $area, $path, $fact->line);
+            }
+        }
+    }
+
+    /**
+     * Edges from a layout file to the UI component files its `<uiComponent name>` loads.
+     *
+     * @param list<array{area: string, path: string, fact: \QaImpact\Index\Extraction\ConfigFact}> $components
+     */
+    private function uiComponents(array $components): void
+    {
+        $this->dataProviders();
+        if ([] === $components) {
+            return;
+        }
+        $files = [];
+        foreach ($this->view->paths() as $path) {
+            if (1 === preg_match('#(?:^|/)view/(frontend|adminhtml|base)/ui_component/([^/]+)\.xml$#', $path, $m)) {
+                $owner = $this->modules->ownerOf($path);
+                if (null !== $owner && 'module' === $owner->type && $owner->isActive()) {
+                    foreach ('base' === $m[1] ? self::AREAS : [$m[1]] as $area) {
+                        $files[$area][strtolower($m[2])][] = ['path' => $path, 'theme' => null];
+                    }
+                }
+            } elseif (1 === preg_match('#(?:^|/)([A-Z][A-Za-z0-9]*_[A-Za-z0-9]+)/ui_component/([^/]+)\.xml$#', $path, $m)) {
+                $owner = $this->modules->ownerOf($path);
+                if (null !== $owner && 'theme' === $owner->type && $owner->isActive() && $this->modules->isEnabled($m[1])) {
+                    $files[explode('/', $owner->name)[0]][strtolower($m[2])][] = ['path' => $path, 'theme' => $owner->name];
+                }
+            }
+        }
+        foreach ($components as ['area' => $area, 'path' => $path, 'fact' => $fact]) {
+            foreach ($files[$area][strtolower($fact->value)] ?? [] as $file) {
+                $via = \sprintf('uiComponent "%s"', $fact->value) . (null === $file['theme'] ? '' : \sprintf('; theme %s extends it', $file['theme']));
+                $this->edge(SymbolId::file($path), SymbolId::file($file['path']), 'ui_component', null === $file['theme'] ? Strength::Proven : Strength::Inferred, $via, $area, $path, $fact->line);
+            }
+        }
+    }
+
+    /**
+     * Edges from a UI component file to the data provider class it names (`ui_data_provider` facts),
+     * in each area the file applies to: the object manager creates the class, after a di.xml
+     * preference or virtual type of that area.
+     */
+    private function dataProviders(): void
+    {
+        foreach ($this->view->configFacts(['ui_data_provider']) as ['path' => $path, 'fact' => $fact]) {
+            $owner = $this->modules->ownerOf($path);
+            if (null === $owner || !$owner->isActive()) {
+                continue;
+            }
+            if ('module' === $owner->type) {
+                $areas = 'base' === $fact->area ? self::AREAS : array_intersect([$fact->area], self::AREAS);
+            } elseif ('theme' === $owner->type && null !== ($module = UiComponentXmlExtractor::themeModuleOf($path)) && $this->modules->isEnabled($module)) {
+                $areas = array_intersect([explode('/', $owner->name)[0]], self::AREAS);
+            } else {
+                continue;
+            }
+            foreach ($areas as $area) {
+                [$class, $created] = $this->di->createdClass($fact->value, $area);
+                $via = \sprintf('UI component %s: dataProvider class %s', basename($path, '.xml'), $fact->value) . (null === $created ? '' : '; ' . $created);
+                $this->edge(SymbolId::file($path), SymbolId::classLike($class), 'ui_data_provider', 'module' === $owner->type ? Strength::Proven : Strength::Inferred, $via, $area, $path, $fact->line);
             }
         }
     }

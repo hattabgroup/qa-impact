@@ -107,9 +107,9 @@ final class SourceLister
      * than this revision's, from the package archive or the package's Git clone. A package found
      * there is no longer "different".
      *
-     * @param array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>, revision: VendorPackages, installed: VendorPackages} $comparison
+     * @param array{same: list<string>, different: list<array{name: string, version: string, installed: ?string, inert: bool}>, revision: VendorPackages, installed: VendorPackages} $comparison
      *
-     * @return array{list<SourceEntry>, list<array{name: string, version: string, installed: ?string}>} the files, and the packages still different
+     * @return array{list<SourceEntry>, list<array{name: string, version: string, installed: ?string, inert: bool}>} the files, and the packages still different
      */
     private function otherVersions(array $comparison, string $vendorDir, IndexSettings $settings): array
     {
@@ -143,7 +143,7 @@ final class SourceLister
      *
      * @param list<array{path: string, blob: string, mode: string}> $files
      *
-     * @return ?array{same: list<string>, different: list<array{name: string, version: string, installed: ?string}>, revision: VendorPackages, installed: VendorPackages}
+     * @return ?array{same: list<string>, different: list<array{name: string, version: string, installed: ?string, inert: bool}>, revision: VendorPackages, installed: VendorPackages}
      */
     private function comparePackages(array $files, string $vendorPath): ?array
     {
@@ -164,7 +164,7 @@ final class SourceLister
         foreach ($comparison['same'] as $i => $name) {
             if (!is_dir($vendorPath . '/' . $name)) {
                 unset($comparison['same'][$i]);
-                $comparison['different'][] = ['name' => $name, 'version' => $revision->packages[$name]['version'], 'installed' => null];
+                $comparison['different'][] = ['name' => $name, 'version' => $revision->packages[$name]['version'], 'installed' => null, 'inert' => $revision->packages[$name]['inert']];
             }
         }
         usort($comparison['different'], static fn(array $a, array $b): int => strcmp($a['name'], $b['name']));

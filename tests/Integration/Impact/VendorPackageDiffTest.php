@@ -271,6 +271,8 @@ final class VendorPackageDiffTest extends TestCase
         $packages = null === $promo ? $packages : [...$packages, [
             'name' => 'acme/module-promo',
             'version' => $promo[0],
+            'type' => 'magento2-module',
+            'autoload' => ['files' => ['registration.php']],
             'source' => ['type' => 'git', 'url' => 'https://git.example.com/acme/module-promo.git', 'reference' => $promo[1]],
             'dist' => ['type' => 'zip', 'url' => 'https://git.example.com/acme/module-promo.zip', 'reference' => $promo[1]],
         ]];

@@ -240,9 +240,9 @@ final class IndexBuilderTest extends TestCase
 
         self::assertSame(SourceListing::VENDOR_PARTIAL, $partial->snapshot->vendorState);
         self::assertSame([
-            ['name' => 'acme/other', 'version' => '1.0.0', 'installed' => '2.0.0'],
-            ['name' => 'acme/removed', 'version' => '1.0.0', 'installed' => null],
-        ], $partial->snapshot->vendorSkipped);
+            ['name' => 'acme/other', 'version' => '1.0.0', 'installed' => '2.0.0', 'inert' => true],
+            ['name' => 'acme/removed', 'version' => '1.0.0', 'installed' => null, 'inert' => true],
+        ], $partial->snapshot->vendorSkipped, 'untyped packages are libraries');
         $callers = array_map(static fn(IndexedEdge $e): string => $e->location->path, $service->reader()->callersOf($partial->snapshot, 'acme\pricing\calculator::total()'));
         self::assertContains('vendor/acme/lib/src/Helper.php', $callers);
         self::assertNotContains('vendor/acme/other/src/Other.php', $callers, 'a package at another version is not this revision\'s code');
