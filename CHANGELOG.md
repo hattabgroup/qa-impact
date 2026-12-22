@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Fewer Magento reports are partial, and a partial report says what it may be missing. The causes came from four partial reports of real merge requests.
+## [0.2.4] - 2026-12-22
+
+Fewer Magento reports are partial, and a partial report says what it may be missing. The causes came from four partial reports of real merge requests. Use `ghcr.io/hattabgroup/qa-impact:0.2.4`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
 
 ### Added
 
@@ -208,7 +210,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/hattabgroup/qa-impact/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/hattabgroup/qa-impact/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/hattabgroup/qa-impact/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/hattabgroup/qa-impact/compare/v0.2.0...v0.2.1
