@@ -46,4 +46,24 @@ final class IndexSettingsTest extends TestCase
         self::assertSame([], $settings->exclude);
         self::assertFalse($settings->isIndexed('etc/di.xml'));
     }
+
+    public function testProjectCodeExtractorsReadTheProjectsOwnPackagesOnly(): void
+    {
+        $ids = static fn(IndexSettings $s, string $path): ?string => $s->extractorIdFor($path);
+        $plain = new IndexSettings(null, 'all', 1024, [new MagentoAdapter()]);
+        $own = new IndexSettings(null, 'all', 1024, [new MagentoAdapter()], ['acme/*']);
+        $installed = new IndexSettings(null, 'all', 1024, [new MagentoAdapter()], useInstalled: ['acme/*']);
+        $script = 'view/frontend/web/js/menu.js';
+
+        self::assertSame('magento-js-module@1', $ids($plain, 'app/code/Acme/Menu/' . $script));
+        self::assertNull($ids($plain, 'vendor/acme/module-menu/' . $script), 'vendor scripts are listed, not read');
+        self::assertSame('magento-js-module@1', $ids($own, 'vendor/acme/module-menu/' . $script), 'a package vendor.diff_packages names');
+        self::assertSame('magento-js-module@1', $ids($installed, 'vendor/acme/module-menu/' . $script), 'a package vendor.use_installed names');
+        self::assertNull($ids($own, 'vendor/other/module-menu/' . $script));
+        self::assertStringNotContainsString('magento-php-js-layout', (string) $ids($plain, 'vendor/acme/module-menu/Block/Look.php'));
+        self::assertStringContainsString('magento-php-js-layout', (string) $ids($own, 'vendor/acme/module-menu/Block/Look.php'));
+
+        self::assertSame($plain->inputHash(), (new IndexSettings(null, 'all', 1024, [new MagentoAdapter()]))->inputHash());
+        self::assertNotSame($plain->inputHash(), $own->inputHash(), 'own packages change what is extracted');
+    }
 }

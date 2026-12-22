@@ -12,6 +12,7 @@ use QaImpact\Impact\ImpactAnalyzer;
 use QaImpact\Index\IndexService;
 use QaImpact\Index\IndexSettings;
 use QaImpact\Result\JsonWriter;
+use QaImpact\Tests\Support\AcmeGreetingFixture;
 use QaImpact\Tests\Support\FrontendFixture;
 use QaImpact\Tests\Support\SchemaAssert;
 use QaImpact\Tests\Support\TempDirectory;
@@ -158,6 +159,46 @@ final class FrontendTracingTest extends TestCase
         ], self::steps($page, 'file:' . self::MENU . '/view/frontend/web/template/look.html@head'));
     }
 
+    public function testTheScriptsOfTheProjectsOwnPackageAndTheirThemeOverridesReachTheirPage(): void
+    {
+        $looks = 'vendor/acme/module-looks';
+        $override = FrontendFixture::THEME . '/Acme_Looks/web/js/view/look.js';
+        $repo = FrontendFixture::create();
+        $repo->write('app/etc/config.php', "<?php\nreturn ['modules' => ['Acme_Menu' => 1, 'Acme_Products' => 1, 'Acme_Looks' => 1]];\n")
+            ->write('vendor/autoload.php', "<?php\n")
+            ->write("{$looks}/registration.php", AcmeGreetingFixture::registration('MODULE', 'Acme_Looks'))
+            ->write("{$looks}/etc/module.xml", AcmeGreetingFixture::module('Acme_Looks'))
+            ->write("{$looks}/Block/Look.php", "<?php\n\nnamespace Acme\\Looks\\Block;\n\nclass Look extends \\Magento\\Framework\\View\\Element\\Template\n{\n    public function getJsLayout(): string\n    {\n        return json_encode(['components' => ['look' => ['component' => 'Acme_Looks/js/view/look']]]);\n    }\n}\n")
+            ->write("{$looks}/view/frontend/layout/acme_look_view.xml", FrontendFixture::layout("    <body>\n        <block class=\"Acme\\Looks\\Block\\Look\" name=\"look\" template=\"Acme_Looks::look.phtml\"/>\n    </body>\n"))
+            ->write("{$looks}/view/frontend/templates/look.phtml", "<ul data-mage-init='{\"Acme_Looks/js/load-more\": {}}'></ul>\n")
+            ->write("{$looks}/view/frontend/web/js/load-more.js", "define(['Acme_Looks/js/tracker'], function (tracker) {\n    return tracker;\n});\n")
+            ->write("{$looks}/view/frontend/web/js/tracker.js", "define([], function () {\n    return 'v1';\n});\n")
+            ->write("{$looks}/view/frontend/web/js/view/look.js", "define(['uiComponent'], function (Component) {\n    return Component.extend({});\n});\n")
+            ->write($override, "define(['uiComponent'], function (Component) {\n    return Component.extend({v: 'v1'});\n});\n");
+        $base = $repo->commit('looks package');
+        foreach (["{$looks}/view/frontend/web/js/tracker.js", $override] as $file) {
+            $repo->write($file, str_replace('v1', 'v2', $repo->read($file)));
+        }
+        $head = $repo->commit('looks scripts');
+
+        $listedOnly = self::analyze($repo, $base, $head);
+        self::assertSame([$override, $looks . '/view/frontend/web/js/tracker.js'], array_column(array_filter($listedOnly['partial_reasons'], static fn(array $r): bool => 'untraced_view_file' === $r['code']), 'path'), 'other vendor scripts are listed, not read');
+
+        $doc = self::analyze($repo, $base, $head, ['acme/*']);
+
+        self::assertSame('complete', $doc['status'], 'no untraced_view_file');
+        self::assertSame(['ep:layout:frontend:acme_look_view'], array_column($doc['entry_points'], 'id'));
+        $page = $doc['entry_points'][0];
+        self::assertSame(
+            'js_dependency vendor/acme/module-looks/view/frontend/web/js/load-more.js → vendor/acme/module-looks/view/frontend/web/js/tracker.js proven (script requires Acme_Looks/js/tracker)',
+            \array_slice(self::steps($page, 'file:' . $looks . '/view/frontend/web/js/tracker.js@head'), -1)[0],
+        );
+        self::assertSame([
+            'entry_point ep:layout:frontend:acme_look_view → Acme\Looks\Block\Look',
+            'js_component Acme\Looks\Block\Look → app/design/frontend/Acme/shop/Acme_Looks/web/js/view/look.js inferred (class Acme\Looks\Block\Look names component Acme_Looks/js/view/look; theme frontend/Acme/shop overrides it)',
+        ], self::steps($page, 'file:' . $override . '@head'));
+    }
+
     public function testAWidgetTemplateAndItsScriptNameTheWidgetUntilLayoutPlacesIt(): void
     {
         $repo = FrontendFixture::create();
@@ -256,18 +297,20 @@ final class FrontendTracingTest extends TestCase
         ));
     }
 
-    private static function service(TempGitRepo $repo): IndexService
+    /** @param list<string> $diffPackages */
+    private static function service(TempGitRepo $repo, array $diffPackages = []): IndexService
     {
-
-        return new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()]));
+        return new IndexService($repo->path, TempDirectory::create('qa-impact-cache-'), new IndexSettings(null, 'all', 1024 * 1024, [new MagentoAdapter()], $diffPackages));
     }
 
     /**
+     * @param list<string> $diffPackages
+     *
      * @return array<string, mixed>
      */
-    private static function analyze(TempGitRepo $repo, string $base, string $head): array
+    private static function analyze(TempGitRepo $repo, string $base, string $head, array $diffPackages = []): array
     {
-        $result = (new ImpactAnalyzer(self::service($repo)))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
+        $result = (new ImpactAnalyzer(self::service($repo, $diffPackages)))->analyze(ChangeDetector::forRepository($repo->path)->explicit($base, $head), generatedAt: 0);
         $doc = json_decode(JsonWriter::encode($result), true);
         \assert(\is_array($doc));
 

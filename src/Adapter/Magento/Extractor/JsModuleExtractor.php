@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace QaImpact\Adapter\Magento\Extractor;
 
 use QaImpact\Index\Extraction\ConfigFact;
-use QaImpact\Index\Extraction\FileExtractor;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Index\Extraction\ProjectCodeExtractor;
 
 /**
  * What a project script under `web/` loads, read with patterns, not parsed. Facts:
@@ -15,10 +15,11 @@ use QaImpact\Index\Extraction\FileFacts;
  *   js_component    value = a `component: '…'` string (UI components)
  *   ko_template     value = a `template: '…'` string (Knockout templates)
  *
- * Only scripts outside vendor/ are read: the scripts a project writes, and its theme overrides.
- * Vendor scripts are listed, so they can be resolved, but not read.
+ * Only the scripts a project writes are read (ProjectCodeExtractor): its own modules, themes and
+ * packages, and its theme overrides. Other vendor scripts are listed, so they can be resolved, but
+ * not read.
  */
-final class JsModuleExtractor implements FileExtractor
+final class JsModuleExtractor implements ProjectCodeExtractor
 {
     public function id(): string
     {
@@ -27,7 +28,7 @@ final class JsModuleExtractor implements FileExtractor
 
     public function supports(string $path): bool
     {
-        return str_ends_with(strtolower($path), '.js') && !str_starts_with($path, 'vendor/')
+        return str_ends_with(strtolower($path), '.js')
             && str_contains($path, '/web/') && RequireJsConfigExtractor::FILE !== basename($path)
             && !str_ends_with(strtolower($path), '.min.js');
     }

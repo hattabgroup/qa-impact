@@ -18,8 +18,9 @@ use QaImpact\Vendor\PackageSource;
  *       that vendor/ was installed from): vendor "indexed";
  *     - otherwise only the packages whose version and reference are the same in both lock files
  *       (`vendor/<name>/`), plus the packages vendor.diff_packages names at this revision's version
- *       when PackageSource finds them (package archive or Git clone), and the snapshot records the
- *       others: vendor "partial";
+ *       when PackageSource finds them (package archive or Git clone), plus the packages
+ *       vendor.use_installed names at the version vendor/ holds (the snapshot records them as
+ *       substituted), and the snapshot records the others: vendor "partial";
  *     - none when no package matches or a lock file cannot be read: vendor "unavailable".
  */
 final class SourceLister
@@ -77,7 +78,7 @@ final class SourceLister
         if (null === $comparison) {
             return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
         }
-        [$other, $comparison['different']] = $this->otherVersions($comparison, $vendorDir, $settings);
+        [$other, $comparison['different'], $substituted] = $this->otherVersions($comparison, $vendorDir, $settings);
         $complete = [] === $comparison['different'];
         if (!$complete && [] === $comparison['same'] && [] === $other) {
             return new SourceListing($tracked, SourceListing::VENDOR_UNAVAILABLE, $vendorDir);
@@ -96,34 +97,41 @@ final class SourceLister
         // the lock's content-hash changed after a composer.json edit, or packages were added since): the
         // installed vendor/ holds all of this revision's vendor code.
         if ($complete) {
-            return new SourceListing([...$tracked, ...$installed, ...$other], SourceListing::VENDOR_INDEXED, $vendorDir);
+            return new SourceListing([...$tracked, ...$installed, ...$other], SourceListing::VENDOR_INDEXED, $vendorDir, [], $substituted);
         }
 
-        return new SourceListing([...$tracked, ...$installed, ...$other], SourceListing::VENDOR_PARTIAL, $vendorDir, $comparison['different']);
+        return new SourceListing([...$tracked, ...$installed, ...$other], SourceListing::VENDOR_PARTIAL, $vendorDir, $comparison['different'], $substituted);
     }
 
     /**
-     * The files of the packages vendor.diff_packages names that vendor/ holds at another version
-     * than this revision's, from the package archive or the package's Git clone. A package found
-     * there is no longer "different".
+     * The files of the packages vendor.diff_packages or vendor.use_installed names that vendor/
+     * holds at another version than this revision's: from the package archive or the package's Git
+     * clone, or else (vendor.use_installed) the installed copy. A package found there is no longer
+     * "different"; an installed copy is recorded as substituted.
      *
      * @param array{same: list<string>, different: list<array{name: string, version: string, installed: ?string, inert: bool}>, revision: VendorPackages, installed: VendorPackages} $comparison
      *
-     * @return array{list<SourceEntry>, list<array{name: string, version: string, installed: ?string, inert: bool}>} the files, and the packages still different
+     * @return array{list<SourceEntry>, list<array{name: string, version: string, installed: ?string, inert: bool}>, list<array{name: string, version: string, installed: string}>} the files, the packages still different, the packages substituted
      */
     private function otherVersions(array $comparison, string $vendorDir, IndexSettings $settings): array
     {
         $different = $comparison['different'];
-        if ([] === $settings->diffPackages || [] === $different) {
-            return [[], $different];
+        if (([] === $settings->diffPackages && [] === $settings->useInstalled) || [] === $different) {
+            return [[], $different, []];
         }
         $source = new PackageSource($this->repositoryRoot, $vendorDir, $comparison['installed'], $settings);
         $entries = [];
+        $substituted = [];
         foreach ($different as $i => $package) {
             $name = $package['name'];
-            $located = $settings->diffsPackage($name) ? $source->locate($name, $comparison['revision']->packages[$name]) : null;
-            if (null === $located || PackageSource::ARCHIVE !== $located[1]) {
+            $located = $settings->diffsPackage($name) || $settings->usesInstalled($name)
+                ? $source->locate($name, $comparison['revision']->packages[$name], $settings->usesInstalled($name))
+                : null;
+            if (null === $located || !\in_array($located[1], [PackageSource::ARCHIVE, PackageSource::SUBSTITUTE], true)) {
                 continue;
+            }
+            if (PackageSource::SUBSTITUTE === $located[1]) {
+                $substituted[] = ['name' => $name, 'version' => $package['version'], 'installed' => $package['installed'] ?? ''];
             }
             foreach ($source->files($located[0], $name) as $relative => $absolute) {
                 $content = file_get_contents($absolute);
@@ -134,7 +142,7 @@ final class SourceLister
             unset($different[$i]);
         }
 
-        return [$entries, array_values($different)];
+        return [$entries, array_values($different), $substituted];
     }
 
     /**

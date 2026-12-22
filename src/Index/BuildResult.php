@@ -42,6 +42,7 @@ final readonly class BuildResult implements \JsonSerializable
             'reused_snapshot' => $this->reusedSnapshot,
             'vendor' => $this->snapshot->vendorState,
             'vendor_skipped' => $this->snapshot->vendorSkipped,
+            'vendor_substituted' => $this->snapshot->vendorSubstituted,
             'files' => $this->files,
             'extracted' => $this->extracted,
             'parsed' => $this->parsed,

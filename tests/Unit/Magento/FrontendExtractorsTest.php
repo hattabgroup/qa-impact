@@ -14,6 +14,7 @@ use QaImpact\Adapter\Magento\Extractor\UiComponentXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WidgetXmlExtractor;
 use QaImpact\Index\Extraction\ConfigFact;
 use QaImpact\Index\Extraction\FileFacts;
+use QaImpact\Index\Extraction\ProjectCodeExtractor;
 
 final class FrontendExtractorsTest extends TestCase
 {
@@ -133,7 +134,7 @@ final class FrontendExtractorsTest extends TestCase
     {
         $extractor = new JsModuleExtractor();
         self::assertTrue($extractor->supports('app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js'));
-        self::assertFalse($extractor->supports('vendor/acme/module-menu/view/frontend/web/js/menu.js'), 'vendor scripts are listed, not read');
+        self::assertInstanceOf(ProjectCodeExtractor::class, $extractor, 'other vendor scripts are listed, not read (IndexSettingsTest)');
         self::assertFalse($extractor->supports('app/design/frontend/Acme/shop/requirejs-config.js'));
         self::assertFalse($extractor->supports('app/code/Acme/Menu/view/frontend/web/js/lib.min.js'));
 
