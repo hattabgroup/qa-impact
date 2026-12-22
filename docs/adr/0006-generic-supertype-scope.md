@@ -51,3 +51,11 @@ The counts in that store separate the two kinds of type:
 - An extension point with 50 or more subtypes, whose dispatcher sits in a module that declares none of `C`'s supertypes, is no longer followed through that dispatcher. The `dispatch_scoped` note names the method, so a tester can check its callers.
 - Reports of ordinary Magento changes lose the same kind of over-reach. On another store's deploy (a removed payment module, two new modules and a plugin on the admin order view: 392 changed symbols), the entry points went from 1,520 to 562. None was added. Each of the 958 that were dropped was reached only through a lift into a generic supertype: 851 through `AbstractModel` methods of the removed model, and the others through `Form\Container::setLayout()` (bundle and downloadable product pages, for the order view plugin), a config field's `_getElementHtml()` (frontend checkout layouts) and `AbstractCollection::addFieldToFilter()`. The removed module's own admin route is still reached. The JSON went from 217 MB to 21 MB, and the run on a warm index from 65 s to 34 s.
 - The parity fixtures are unchanged, since none of them has a generic supertype.
+
+## Addendum (0.2.4): the scope through another hierarchy
+
+A scoped trace keeps climbing in the supertypes' code, and there it can lift through another class hierarchy. In Magento's UI components, `Field::prepare()` is lifted to `UiComponentInterface::prepare()`, and `AbstractComponent` calls `$this->prepareChildComponent()`. The tracer resolves such a `$this` call on the class it lifted from, here `Field`. Until 0.2.4 it ended the scope there, as if `Field` were `C`, and followed every caller in every module.
+
+Now a `$this` call resolved on a subclass ends the scope only when that subclass is `C`. In any other case it is the supertypes' code handling the object, and the scope continues.
+
+On a store's merge request that adds a module with admin forms (816 seeds), one data provider had reached 89 entry points within 22 calls, including every admin mass action. Its trace stopped at the 50,000-state limit. With this change it reached 7 entry points in 2,502 states. The whole report kept its entry points, lost all 97 `truncated` places (12,896 stopped traces), and no longer listed 86 entry points "beyond max_depth".

@@ -18,6 +18,7 @@ use QaImpact\Adapter\Magento\Derivation\RequireJsResolver;
 use QaImpact\Adapter\Magento\Derivation\TemplateDerivation;
 use QaImpact\Adapter\Magento\Derivation\TemplateResolver;
 use QaImpact\Adapter\Magento\Derivation\WidgetDerivation;
+use QaImpact\Adapter\Magento\Extractor\ConsoleCommandExtractor;
 use QaImpact\Adapter\Magento\Extractor\CrontabXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\DiXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\EventsXmlExtractor;
@@ -27,12 +28,14 @@ use QaImpact\Adapter\Magento\Extractor\JsModuleExtractor;
 use QaImpact\Adapter\Magento\Extractor\LayoutXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleXmlExtractor;
+use QaImpact\Adapter\Magento\Extractor\PhpJsLayoutExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhtmlBlockExtractor;
 use QaImpact\Adapter\Magento\Extractor\QueueConsumerXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
 use QaImpact\Adapter\Magento\Extractor\RequireJsConfigExtractor;
 use QaImpact\Adapter\Magento\Extractor\RoutesXmlExtractor;
+use QaImpact\Adapter\Magento\Extractor\UiComponentXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WebapiXmlExtractor;
 use QaImpact\Adapter\Magento\Extractor\WidgetXmlExtractor;
 use QaImpact\Adapter\RepositoryTree;
@@ -98,7 +101,10 @@ final class MagentoAdapter implements FrameworkAdapter
             new QueueConsumerXmlExtractor(),
             new GraphqlSchemaExtractor(),
             new LayoutXmlExtractor(),
+            new UiComponentXmlExtractor(),
             new PhpTemplateExtractor(),
+            new ConsoleCommandExtractor(),
+            new PhpJsLayoutExtractor(),
             new PhtmlBlockExtractor(),
             new FrontendComponentExtractor(),
             new RequireJsConfigExtractor(),

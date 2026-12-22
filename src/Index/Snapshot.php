@@ -19,7 +19,7 @@ final readonly class Snapshot
         public int $fileCount,
         public int $createdAt,
         public int $lastUsedAt,
-        /** @var list<array{name: string, version: string, installed: ?string}> packages left out of a 'partial' vendor */
+        /** @var list<array{name: string, version: string, installed: ?string, inert: bool}> packages left out of a 'partial' vendor */
         public array $vendorSkipped = [],
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class Snapshot
     }
 
     /**
-     * @return list<array{name: string, version: string, installed: ?string}>
+     * @return list<array{name: string, version: string, installed: ?string, inert: bool}>
      */
     private static function skipped(mixed $json): array
     {
@@ -51,7 +51,7 @@ final readonly class Snapshot
         $skipped = [];
         foreach (\is_array($rows) ? $rows : [] as $row) {
             if (\is_array($row) && \is_string($row['name'] ?? null) && \is_string($row['version'] ?? null)) {
-                $skipped[] = ['name' => $row['name'], 'version' => $row['version'], 'installed' => \is_string($row['installed'] ?? null) ? $row['installed'] : null];
+                $skipped[] = ['name' => $row['name'], 'version' => $row['version'], 'installed' => \is_string($row['installed'] ?? null) ? $row['installed'] : null, 'inert' => true === ($row['inert'] ?? null)];
             }
         }
 

@@ -91,7 +91,7 @@ A kind no adapter in use declares is still reported, labelled with the kind itse
 | `Alias` | Another name for a type. | Doesn't follow it as a caller; resolves it like a binding. | Magento's `virtual_type` |
 | `Interception` | Code that wraps a method of another class. | Follows it. A class-level edge stands for the method-level ones and is used only when those are unknown. | Magento's `plugin` |
 | `Subscription` | A handler subscribed to an event. | Follows it. | Magento's `observer`, Laravel's `listener` |
-| `Creates` | A view creates an object of a class. | Follows it only in "runs" mode: the view may run any member of the class. | Magento's `creates_block` |
+| `Creates` | A view creates an object of a class. | Follows it only in "runs" mode: the view may run any member of the class. | Magento's `creates_block`, `ui_data_provider` |
 
 The tracer follows every edge in the index except those whose role says not to: `Binding`, `Alias` and the PHP structure edges (`extends`, `implements`, `uses_trait`).
 

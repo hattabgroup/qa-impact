@@ -107,7 +107,7 @@ final class MagentoFiles implements AdapterFiles
             !$owner->isActive() => \sprintf('it belongs to %s, which is not enabled or not in use', $owner->name),
             'phtml' === $extension => 'no layout file, block class or other template the index knows renders this template',
             str_contains($relative, '/layout/') && 'xml' === $extension => 'no page loads this layout file',
-            str_contains($relative, '/ui_component/') => 'UI components are not traced to pages',
+            str_contains($relative, '/ui_component/') => \sprintf('no layout file the index knows loads this UI component (<uiComponent name="%s"/>); one loaded by another UI component or by PHP is not traced', basename($path, '.xml')),
             \in_array($extension, ['less', 'css'], true) && 1 === preg_match('#(^|/)_?email[^/]*$#', $path) => 'e-mail styles are compiled into transactional e-mails, not pages. Send the e-mails that use them',
             'js' === $extension => 'no template, layout file or RequireJS configuration the index knows loads this script',
             'html' === $extension => 'no layout file or script the index knows uses this Knockout template',

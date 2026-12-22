@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace QaImpact\Adapter\Magento\Derivation;
 
+use QaImpact\Adapter\Magento\Area;
+use QaImpact\Adapter\Magento\Extractor\ConsoleCommandExtractor;
 use QaImpact\Index\Derived\EntryPoint;
 use QaImpact\Index\Derived\Issue;
 use QaImpact\Index\SnapshotView;
@@ -20,10 +22,14 @@ use QaImpact\Php\SymbolId;
  *   ep:cron:<job>                     crontab.xml job → instance::method                 proven
  *   ep:consumer:<name>                queue_consumer.xml handler                         proven (inferred without a handler)
  *   ep:graphql:<Type>.<field>         schema.graphqls @resolver class → resolve()         inferred
+ *   ep:cli:<name>                     di.xml CommandListInterface "commands" item → execute() inferred
  */
 final class EntryPointDerivation
 {
     private const array ROUTER_AREAS = ['standard' => 'frontend', 'admin' => 'adminhtml'];
+
+    /** The types whose "commands" argument lists the commands of bin/magento. */
+    private const array COMMAND_LISTS = ['magento\\framework\\console\\commandlistinterface', 'magento\\framework\\console\\commandlist'];
 
     /** @var list<EntryPoint> */
     public array $entryPoints = [];
@@ -44,6 +50,7 @@ final class EntryPointDerivation
         $this->consumers();
         $this->graphql();
         $this->controllers();
+        $this->commands();
         usort($this->entryPoints, static fn(EntryPoint $a, EntryPoint $b): int => [$a->id, $a->target->key] <=> [$b->id, $b->target->key]);
     }
 
@@ -161,6 +168,33 @@ final class EntryPointDerivation
                     );
                 }
             }
+        }
+    }
+
+    /**
+     * bin/magento commands: the items of the "commands" argument of CommandListInterface in a global
+     * di.xml, named by the class (ConsoleCommandExtractor), or by the item when the class does not
+     * say. Each runs its execute() (Symfony's Command::run() calls it).
+     */
+    private function commands(): void
+    {
+        $names = [];
+        foreach ($this->view->configFacts([ConsoleCommandExtractor::FACT]) as ['fact' => $fact]) {
+            $names[strtolower($fact->subject)] ??= $fact->value;
+        }
+        $items = [];
+        foreach (Declaration::inMergeOrder($this->view->configFacts(['argument']), $this->modules, 'di.xml') as $d) {
+            if (Area::GLOBAL !== $d->fact->area || !\in_array(strtolower(ltrim($d->fact->subject, '\\')), self::COMMAND_LISTS, true) || !str_starts_with($d->fact->name, 'commands/')) {
+                continue;
+            }
+            $items[substr($d->fact->name, \strlen('commands/'))] = $d; // a later module replaces an item of the same name
+        }
+        ksort($items, \SORT_STRING);
+        foreach ($items as $item => $d) {
+            [$class, $virtual] = $this->di->resolveClass($d->fact->value, Area::GLOBAL);
+            $name = $names[strtolower(ltrim($class, '\\'))] ?? null;
+            $via = \sprintf('bin/magento command list item "%s"', $item) . (null === $virtual ? '' : ' (' . $virtual . ')') . (null === $name ? '; the class names no command, so the item name stands in' : '');
+            $this->add('ep:cli:' . ($name ?? $item), 'cli', Area::GLOBAL, SymbolId::method($class, 'execute'), Strength::Inferred, $via, $d);
         }
     }
 

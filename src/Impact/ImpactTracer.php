@@ -48,6 +48,11 @@ use QaImpact\Php\SymbolId;
  *
  * Depth counts calls, not moves within the type hierarchy (member, inherited, implements, extends).
  * A trace stops after max_states states (a guard; it makes the result partial like the other limits).
+ * A state at max_depth is not expanded, but a probe then checks whether its callers, up to
+ * PROBE_DEPTH_FACTOR times max_depth, reach an entry point the trace has not: most cuts are above
+ * a controller already reached (front controller, application bootstrap), where nothing is lost.
+ * The probe does not enter development code (ImpactGraph::$devCode: dev-only Composer packages and
+ * test directories), which no production request runs.
  * Breadth-first order gives shortest paths; ties keep the lexically smallest hop sequence because
  * hops are expanded in sorted order. Cycles end at already-visited states.
  */
@@ -57,9 +62,16 @@ final class ImpactTracer
         private readonly int $maxDepth = 8,
         private readonly int $maxFanout = 200,
         private readonly int $maxStates = self::MAX_STATES,
+        private readonly int $maxProbeStates = self::MAX_PROBE_STATES,
     ) {}
 
     public const int MAX_STATES = 50000;
+
+    /** States one trace may spend checking what lies beyond its max_depth cuts (see probe()). */
+    public const int MAX_PROBE_STATES = 20000;
+
+    /** How far the probe looks: callers up to this many times max_depth away from the seed. */
+    public const int PROBE_DEPTH_FACTOR = 2;
 
     /** PHP hops that lift a method to a type its callers may be typed against; bindings do too. */
     private const array LIFTS = ['implements', 'extends'];
@@ -92,24 +104,15 @@ final class ImpactTracer
         /** @var array<string, array{member: string, calls: array{total: int, sites: list<\QaImpact\Index\IndexedUnresolved>}, methods: array<string, true>}> $possible */
         $possible = [];
 
+        /** @var list<array{string, int}> $deep state key, callers: states at max_depth with callers left */
+        $deep = [];
+
         for ($i = 0; $i < \count($queue); ++$i) {
             $key = $queue[$i];
             $state = $states[$key];
-            $scope = $state['scope'];
-            $outside = 0;
-
-            foreach ($graph->entryPointsAt($state['node']) as $ep) {
-                // An entry point that targets a class (a page creating it) runs that class's code, not a subclass's.
-                if ('runs' !== $state['mode'] && true === $graph->kinds->entryPointKind($ep->kind)?->targetsClass) {
-                    continue;
-                }
-                if (null !== $scope && ImpactGraph::SCOPE_OUTSIDE === $graph->scopeWhere($scope, $ep->location->path)) {
-                    ++$outside;
-                    continue;
-                }
-                if (self::compatible($state['area'], $ep->area) && !isset($reached[$ep->id . "\0" . $ep->target->key])) {
-                    $reached[$ep->id . "\0" . $ep->target->key] = [$ep, $key];
-                }
+            [$entries, $outside] = self::entryPointsOf($state, $graph);
+            foreach ($entries as $ep) {
+                $reached[$ep->id . "\0" . $ep->target->key] ??= [$ep, $key];
             }
             foreach ($graph->notesFor($state['node']) as $note) {
                 $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
@@ -122,17 +125,8 @@ final class ImpactTracer
                 $possible[strtolower($member)]['methods'][$state['node']->display] = true;
             }
 
-            $hops = array_values(array_filter(
-                $graph->predecessors($state['node']),
-                // A view creates exactly its object's class, as a page does: never through a lifted method.
-                static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !\in_array($h->kind, $creates, true) && !self::isNonVirtualCall($h, $graph))),
-            ));
-            if (null !== $scope) {
-                $inScope = array_values(array_filter($hops, static fn(Hop $h): bool => ImpactGraph::SCOPE_OUTSIDE !== $graph->scopeWhere($scope, $h->location->path)));
-                $outside += \count($hops) - \count($inScope);
-                $hops = $inScope;
-            }
-            if ($outside > 0) {
+            [$hops, $hopsOutside] = self::callersOf($state, $graph, $creates);
+            if ($outside + $hopsOutside > 0) {
                 $note = self::scopedNote($state, $graph, $seed);
                 $notes[$note->sortKey() . "\0" . $note->symbol] = $note;
             }
@@ -140,7 +134,7 @@ final class ImpactTracer
                 continue;
             }
             if ($state['depth'] >= $this->maxDepth) {
-                $truncations[] = new Truncation($state['node']->display, 'max_depth', \count($hops), 0, $seed->id, $seed->side);
+                $deep[] = [$key, \count($hops)];
                 continue;
             }
             if (\count($hops) > $this->maxFanout) {
@@ -154,43 +148,30 @@ final class ImpactTracer
             }
 
             foreach ($hops as $hop) {
-                $nextScope = $scope;
-                if (null !== $state['context'] && self::isSelfCall($hop)) {
-                    $original = $hop;
-                    $hop = self::onSubclass($hop, $state['context'], $graph);
-                    if (null === $hop) {
-                        continue;
-                    }
-                    if ($hop !== $original) {
-                        $nextScope = null; // the subclass's own code: back in its component
-                    }
+                $followedHop = self::follow($state, $key, $hop, $graph, $lifts);
+                if (null === $followedHop) {
+                    continue;
                 }
-                if (null !== $nextScope && ImpactGraph::SCOPE_HOME === $graph->scopeWhere($nextScope, $hop->location->path)) {
-                    $nextScope = null;
-                }
-                $area = '*' === $state['area'] ? $hop->area : $state['area'];
-                [$mode, $context] = match (true) {
-                    \in_array($hop->kind, $lifts, true) => ['dispatch', $state['context'] ?? self::classOf($state['node']->display)],
-                    'member' === $hop->kind => [$state['mode'], $state['context']],
-                    default => ['runs', null],
-                };
-                if (null === $nextScope && null !== $context && \in_array($hop->kind, self::LIFTS, true)) {
-                    $nextScope = $graph->dispatchScope($context, self::classOf($hop->from->display));
-                }
-                $next = self::state($hop->from->key, $area, $mode, $context, $nextScope);
+                [$next, $nextState] = $followedHop;
                 if (isset($states[$next])) {
-                    if ($states[$next]['parent'] !== $key || $states[$next]['hop'] !== $hop) {
+                    if ($states[$next]['parent'] !== $key || $states[$next]['hop'] !== $nextState['hop']) {
                         $alternatives[$next] = ($alternatives[$next] ?? 0) + 1;
                     }
                     continue;
                 }
-                // Moving within the type hierarchy is not a call: it does not use up the depth budget.
-                $depth = $state['depth'] + (\in_array($hop->kind, ImpactGraph::HIERARCHY_HOPS, true) ? 0 : 1);
-                $strength = Strength::Inferred === $hop->strength ? Strength::Inferred : $state['strength'];
-                $states[$next] = ['node' => $hop->from, 'area' => $area, 'mode' => $mode, 'context' => $context, 'scope' => $nextScope, 'depth' => $depth, 'length' => $state['length'] + 1, 'strength' => $strength, 'parent' => $key, 'hop' => $hop];
+                $states[$next] = $nextState;
                 $queue[] = $next;
-                $followed[] = $hop;
+                $followed[] = $nextState['hop'];
             }
+        }
+
+        // A cut at max_depth matters only when the callers beyond it reach an entry point the trace
+        // has not: above a controller there is only the front controller and the application.
+        $probed = [];
+        $budget = $this->maxProbeStates;
+        foreach ($deep as [$key, $callers]) {
+            $beyond = $this->probe($key, $states, $reached, $probed, $budget, $graph, $creates, $lifts);
+            $truncations[] = new Truncation($states[$key]['node']->display, 'max_depth', $callers, 0, $seed->id, $seed->side, $beyond);
         }
 
         $entryPoints = [];
@@ -228,6 +209,167 @@ final class ImpactTracer
         }
 
         return new TraceOutcome(array_values($entryPoints), $followed, array_values($notes), $truncations, \count($states), $possibleCallers, $symbols);
+    }
+
+    /**
+     * The entry points of a state's symbol that count for it, and how many a dispatch scope left out.
+     *
+     * @param array{node: SymbolId, area: string, mode: string, scope: ?string} $state
+     *
+     * @return array{list<EntryPoint>, int}
+     */
+    private static function entryPointsOf(array $state, ImpactGraph $graph): array
+    {
+        $entries = [];
+        $outside = 0;
+        foreach ($graph->entryPointsAt($state['node']) as $ep) {
+            // An entry point that targets a class (a page creating it) runs that class's code, not a subclass's.
+            if ('runs' !== $state['mode'] && true === $graph->kinds->entryPointKind($ep->kind)?->targetsClass) {
+                continue;
+            }
+            if (null !== $state['scope'] && ImpactGraph::SCOPE_OUTSIDE === $graph->scopeWhere($state['scope'], $ep->location->path)) {
+                ++$outside;
+                continue;
+            }
+            if (self::compatible($state['area'], $ep->area)) {
+                $entries[] = $ep;
+            }
+        }
+
+        return [$entries, $outside];
+    }
+
+    /**
+     * The hops to a state's callers the trace may follow, and how many a dispatch scope left out.
+     *
+     * @param array{node: SymbolId, area: string, mode: string, scope: ?string} $state
+     * @param list<string>                                                     $creates
+     *
+     * @return array{list<Hop>, int}
+     */
+    private static function callersOf(array $state, ImpactGraph $graph, array $creates): array
+    {
+        $hops = array_values(array_filter(
+            $graph->predecessors($state['node']),
+            // A view creates exactly its object's class, as a page does: never through a lifted method.
+            static fn(Hop $h): bool => self::compatible($state['area'], $h->area) && ('runs' === $state['mode'] || ('inherited' !== $h->kind && !\in_array($h->kind, $creates, true) && !self::isNonVirtualCall($h, $graph))),
+        ));
+        if (null === $state['scope']) {
+            return [$hops, 0];
+        }
+        $scope = $state['scope'];
+        $inScope = array_values(array_filter($hops, static fn(Hop $h): bool => ImpactGraph::SCOPE_OUTSIDE !== $graph->scopeWhere($scope, $h->location->path)));
+
+        return [$inScope, \count($hops) - \count($inScope)];
+    }
+
+    /**
+     * The state a hop leads to from a state, or null when the hop does not run the traced code.
+     *
+     * @param array{node: SymbolId, area: string, mode: string, context: ?string, scope: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: ?Hop} $state
+     * @param list<string> $lifts
+     *
+     * @return array{string, array{node: SymbolId, area: string, mode: string, context: ?string, scope: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: Hop}}|null
+     */
+    private static function follow(array $state, string $key, Hop $hop, ImpactGraph $graph, array $lifts): ?array
+    {
+        $nextScope = $state['scope'];
+        if (null !== $state['context'] && self::isSelfCall($hop)) {
+            $original = $hop;
+            $hop = self::onSubclass($hop, $state['context'], $graph);
+            if (null === $hop) {
+                return null;
+            }
+            // The object is a scope class C: x() called on it is C::x(), which C's own component
+            // calls. When a later lift set the context to another class (code of a supertype's
+            // component handling the scoped object), the scope stays.
+            if ($hop !== $original && null !== $nextScope && strtolower($state['context']) === strtolower($nextScope)) {
+                $nextScope = null;
+            }
+        }
+        if (null !== $nextScope && ImpactGraph::SCOPE_HOME === $graph->scopeWhere($nextScope, $hop->location->path)) {
+            $nextScope = null;
+        }
+        $area = '*' === $state['area'] ? $hop->area : $state['area'];
+        [$mode, $context] = match (true) {
+            \in_array($hop->kind, $lifts, true) => ['dispatch', $state['context'] ?? self::classOf($state['node']->display)],
+            'member' === $hop->kind => [$state['mode'], $state['context']],
+            default => ['runs', null],
+        };
+        if (null === $nextScope && null !== $context && \in_array($hop->kind, self::LIFTS, true)) {
+            $nextScope = $graph->dispatchScope($context, self::classOf($hop->from->display));
+        }
+        // Moving within the type hierarchy is not a call: it does not use up the depth budget.
+        $depth = $state['depth'] + (\in_array($hop->kind, ImpactGraph::HIERARCHY_HOPS, true) ? 0 : 1);
+        $strength = Strength::Inferred === $hop->strength ? Strength::Inferred : $state['strength'];
+
+        return [
+            self::state($hop->from->key, $area, $mode, $context, $nextScope),
+            ['node' => $hop->from, 'area' => $area, 'mode' => $mode, 'context' => $context, 'scope' => $nextScope, 'depth' => $depth, 'length' => $state['length'] + 1, 'strength' => $strength, 'parent' => $key, 'hop' => $hop],
+        ];
+    }
+
+    /**
+     * Follows the callers of a state the trace stopped at max_depth, up to PROBE_DEPTH_FACTOR times
+     * max_depth, and returns the ids of the entry points they reach that the trace did not; null
+     * when the probe ran out of states. Callers in development code are not followed, and a cut in
+     * development code hides nothing. States the trace or an earlier probe of the same trace already
+     * visited are not visited again: what lies above them is already known (or already reported).
+     *
+     * @param array<string, array{node: SymbolId, area: string, mode: string, context: ?string, scope: ?string, depth: int, length: int, strength: Strength, parent: ?string, hop: ?Hop}> $states
+     * @param array<string, array{EntryPoint, string}> $reached
+     * @param array<string, true>                      $probed
+     * @param list<string>                             $creates
+     * @param list<string>                             $lifts
+     *
+     * @return list<string>|null
+     */
+    private function probe(string $start, array $states, array $reached, array &$probed, int &$budget, ImpactGraph $graph, array $creates, array $lifts): ?array
+    {
+        $beyond = [];
+        $arrival = $states[$start]['hop'];
+        if (null !== $arrival && $graph->devCode->contains($arrival->location->path)) {
+            return [];
+        }
+        $queue = [$start];
+        $seen = [$start => $states[$start]];
+        $horizon = $this->maxDepth * self::PROBE_DEPTH_FACTOR;
+        for ($i = 0; $i < \count($queue); ++$i) {
+            $state = $seen[$queue[$i]];
+            if ($i > 0) {
+                foreach (self::entryPointsOf($state, $graph)[0] as $ep) {
+                    if (!isset($reached[$ep->id . "\0" . $ep->target->key])) {
+                        $beyond[$ep->id] = true;
+                    }
+                }
+            }
+            if ($state['depth'] >= $horizon) {
+                continue;
+            }
+            foreach (self::callersOf($state, $graph, $creates)[0] as $hop) {
+                if ($graph->devCode->contains($hop->location->path)) {
+                    continue;
+                }
+                $followedHop = self::follow($state, $queue[$i], $hop, $graph, $lifts);
+                if (null === $followedHop) {
+                    continue;
+                }
+                [$next, $nextState] = $followedHop;
+                if (isset($states[$next]) || isset($probed[$next]) || isset($seen[$next])) {
+                    continue;
+                }
+                if (--$budget < 0) {
+                    return null;
+                }
+                $probed[$next] = true;
+                $seen[$next] = $nextState;
+                $queue[] = $next;
+            }
+        }
+        $ids = array_keys($beyond);
+        sort($ids, \SORT_STRING);
+
+        return $ids;
     }
 
     /** "*" is compatible with every area; two specific areas only with themselves. */

@@ -165,7 +165,8 @@ final class ImpactPrecisionTest extends TestCase
     {
         $lock = static fn(string $otherVersion): string => json_encode(['packages' => [
             ['name' => 'acme/module-vendored', 'version' => '1.0.0', 'dist' => ['reference' => 'aaa']],
-            ['name' => 'acme/other', 'version' => $otherVersion, 'dist' => ['reference' => 'ref-' . $otherVersion]],
+            ['name' => 'acme/other', 'version' => $otherVersion, 'type' => 'magento2-module', 'autoload' => ['files' => ['registration.php']], 'dist' => ['reference' => 'ref-' . $otherVersion]],
+            ['name' => 'acme/sdk', 'version' => $otherVersion, 'type' => 'library', 'dist' => ['reference' => 'sdk-' . $otherVersion]],
         ]], \JSON_PRETTY_PRINT) . "\n";
         $repo = ShapesFixture::create();
         $repo->write('composer.lock', $lock('1.0.0'))->write('.gitignore', "/vendor/\n");
@@ -190,9 +191,34 @@ final class ImpactPrecisionTest extends TestCase
         self::assertSame(['ep:cron:report_title', 'ep:cron:vendored_title'], array_column($doc['entry_points'], 'id'));
         self::assertSame([[
             'code' => 'vendor_packages_skipped',
-            'message' => 'The installed vendor/ was built from another composer.lock than the base and head revisions. Packages at the same version were indexed; 1 package(s) differ and were not: acme/other 1.0.0 (installed: 2.0.0).',
+            'message' => 'The installed vendor/ was built from another composer.lock than the base and head revisions. Packages at the same version were indexed; 1 package(s) that can add modules, themes or providers differ and were not: acme/other 1.0.0 (installed: 2.0.0). 1 other package(s) differ too (libraries, Composer plugins, language packs): they add no entry point.',
             'path' => 'composer.lock',
         ]], array_map(static fn(array $r): array => array_intersect_key($r, ['code' => 1, 'message' => 1, 'path' => 1]), $doc['partial_reasons']));
+    }
+
+    public function testOnlyLibrariesAtAnotherVersionLeaveTheResultComplete(): void
+    {
+        $lock = static fn(string $sdkVersion): string => json_encode(['packages' => [
+            ['name' => 'acme/module-vendored', 'version' => '1.0.0', 'type' => 'magento2-module', 'autoload' => ['files' => ['registration.php']], 'dist' => ['reference' => 'aaa']],
+            ['name' => 'acme/sdk', 'version' => $sdkVersion, 'type' => 'library', 'autoload' => ['files' => ['src/functions.php']], 'dist' => ['reference' => 'sdk-' . $sdkVersion]],
+            ['name' => 'acme/plugin', 'version' => $sdkVersion, 'type' => 'composer-plugin', 'dist' => ['reference' => 'plugin-' . $sdkVersion]],
+            ['name' => 'acme/language-fr_fr', 'version' => $sdkVersion, 'type' => 'magento2-language', 'autoload' => ['files' => ['registration.php']], 'dist' => ['reference' => 'fr-' . $sdkVersion]],
+        ]], \JSON_PRETTY_PRINT) . "\n";
+        $repo = ShapesFixture::create();
+        $repo->write('composer.lock', $lock('1.0.0'))->write('.gitignore', "/vendor/\n");
+        $repo->commit('composer.lock');
+        $repo->tag('v2');
+        $report = self::MODULE . '/Model/Report.php';
+        $repo->write($report, str_replace("return 'Report';", "return 'Daily report';", $repo->read($report)));
+        $repo->commit('report title');
+        $repo->tag('v3');
+        $repo->write('composer.lock', $lock('2.0.0'));
+        self::installVendored($repo);
+
+        $doc = self::analyze($repo, 'v2', 'v3');
+
+        self::assertSame(['partial', 'partial'], [$doc['coverage']['vendor']['base'], $doc['coverage']['vendor']['head']], 'the coverage still says what was left out');
+        self::assertSame(['complete', []], [$doc['status'], $doc['partial_reasons']], 'a library, a Composer plugin and a language pack add no entry point');
     }
 
     public function testAComposerJsonEditThatOnlyChangesTheLocksContentHashIsComplete(): void

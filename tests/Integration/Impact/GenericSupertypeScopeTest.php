@@ -54,6 +54,26 @@ final class GenericSupertypeScopeTest extends TestCase
         SchemaAssert::valid(SchemaAssert::RESULT, $json);
     }
 
+    /**
+     * The scoped trace reaches framework code that handles the Look (Loader::loadOne()) and climbs
+     * through another class hierarchy there: ListWidget::build() lifted to Widget::build(), called
+     * as $this->build() in Widget::show(). That call resolves on ListWidget, not on Look: the trace
+     * stays scoped, and Acme_Catalog's widget cron (its own widget, its own models) is not reached.
+     */
+    public function testAScopeSurvivesASelfCallResolvedOnAnotherClass(): void
+    {
+        [$doc] = self::analyze(self::fixture(ImpactGraph::GENERIC_SUBTYPES, widgets: true));
+
+        self::assertSame(['ep:cron:looks_load', 'ep:cron:looks_loader', 'ep:cron:looks_widget'], array_column($doc['entry_points'], 'id'));
+        $widget = array_values(array_filter($doc['entry_points'], static fn(array $ep): bool => 'ep:cron:looks_widget' === $ep['id']))[0];
+        self::assertSame(
+            ['Acme\Looks\Cron\LooksWidget::execute()', 'Acme\Framework\Model\ListWidget::show()', 'Acme\Framework\Model\Widget::build()', 'Acme\Framework\Model\ListWidget::build()', 'Acme\Framework\Model\Loader::loadOne()', 'Acme\Framework\Model\AbstractModel::load()', 'Acme\Looks\Model\Look::load()', 'Acme\Framework\Model\AbstractModel::afterLoad()', 'Acme\Looks\Model\Look::afterLoad()'],
+            array_column($widget['paths'][0]['steps'], 'to'),
+        );
+        // Where the trace left Acme_Catalog's call out: catalog_widget calls show() on its own ListWidget.
+        self::assertContains('Acme\Framework\Model\ListWidget::show()', array_column(array_values(array_filter($doc['unresolved'], static fn(array $n): bool => 'dispatch_scoped' === $n['reason'])), 'symbol'));
+    }
+
     public function testATraceThroughASpecificBaseClassFollowsEveryCaller(): void
     {
         [$doc] = self::analyze(self::fixture(3));
@@ -62,8 +82,12 @@ final class GenericSupertypeScopeTest extends TestCase
         self::assertNotContains('dispatch_scoped', array_column($doc['unresolved'], 'reason'));
     }
 
-    /** The fixture at v1, and v2 changing Look::afterLoad(). */
-    private static function fixture(int $catalogModels): TempGitRepo
+    /**
+     * The fixture at v1, and v2 changing Look::afterLoad(). With $widgets, the framework also has
+     * Widget::show() calling $this->build(), and ListWidget::build() loading the widget's model;
+     * crons catalog_widget and looks_widget show one.
+     */
+    private static function fixture(int $catalogModels, bool $widgets = false): TempGitRepo
     {
         $repo = TempGitRepo::create();
         $framework = 'lib/acme-framework';
@@ -117,6 +141,36 @@ final class GenericSupertypeScopeTest extends TestCase
         self::cron($repo, 'Catalog', 'catalog_loader', '\Acme\Framework\Model\Loader $loader, private \Acme\Catalog\Model\Thing1 $model', '$this->loader->loadOne($this->model);');
         self::cron($repo, 'Looks', 'looks_load', '\Acme\Looks\Model\Look $model', '$this->model->load(1);');
         self::cron($repo, 'Looks', 'looks_loader', '\Acme\Framework\Model\Loader $loader, private \Acme\Looks\Model\Look $model', '$this->loader->loadOne($this->model);');
+        if ($widgets) {
+            $repo->write("{$framework}/Model/Widget.php", self::php('Acme\Framework\Model', <<<'PHP'
+                abstract class Widget
+                {
+                    public function show(): void
+                    {
+                        $this->build();
+                    }
+
+                    protected function build(): void
+                    {
+                    }
+                }
+                PHP))
+                ->write("{$framework}/Model/ListWidget.php", self::php('Acme\Framework\Model', <<<'PHP'
+                    class ListWidget extends Widget
+                    {
+                        public function __construct(private Loader $loader, private AbstractModel $model)
+                        {
+                        }
+
+                        protected function build(): void
+                        {
+                            $this->loader->loadOne($this->model);
+                        }
+                    }
+                    PHP));
+            self::cron($repo, 'Catalog', 'catalog_widget', '\Acme\Framework\Model\ListWidget $widget', '$this->widget->show();');
+            self::cron($repo, 'Looks', 'looks_widget', '\Acme\Framework\Model\ListWidget $widget', '$this->widget->show();');
+        }
         $repo->commit('v1');
         $repo->tag('v1');
 

@@ -37,6 +37,17 @@ Nothing is downloaded and no credentials are needed. The installed `vendor/` hol
 
 When the version is in none of them, the report stays partial. The reason names the package and says that its next upgrade will be compared. This happens the first time, for a package installed as a zip that the archive does not have yet.
 
+## When vendor/ was installed from another composer.lock
+
+This is about the `vendor/` the analysis reads, not about a package the merge request upgrades. A runner or dashboard server often holds a `vendor/` installed weeks earlier, or from another branch. QA Impact indexes only the packages whose installed version is the one each revision locks. The others are left out, because their code would be the wrong code.
+
+Since 0.2.4, only packages that can add modules, themes or providers make the report partial (`vendor_packages_skipped`). These are Magento modules, themes and libraries such as `magento/framework`, any package with a `registration.php` among its autoload files, and Laravel packages with `extra.laravel`. Plain libraries (an SDK, Guzzle, Laminas), Composer plugins, coding standards and Magento language packs are counted in the message, but on their own they leave the report complete. The coverage line still says `vendor: partial`.
+
+To avoid the reason altogether, keep the analysed `vendor/` in step with the code:
+
+- Run `composer install` from the head revision's `composer.lock` before the analysis. In CI this is the job's normal install. On a dashboard server, run it in the project folder after the fetch.
+- Name your own packages in `vendor.diff_packages` (for example `revton/*`). Each run then archives their installed version, and a later report can read the version it needs even when `vendor/` has moved on.
+
 ## What the report shows
 
 - **What changed → Composer packages:** one line per package, with the number of files that differ.

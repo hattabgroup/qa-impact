@@ -6,8 +6,10 @@ namespace QaImpact\Tests\Unit\Magento;
 
 use PHPUnit\Framework\TestCase;
 use QaImpact\Adapter\Magento\Derivation\ModuleDiscovery;
+use QaImpact\Adapter\Magento\Extractor\ConsoleCommandExtractor;
 use QaImpact\Adapter\Magento\Extractor\GraphqlSchemaExtractor;
 use QaImpact\Adapter\Magento\Extractor\ModuleConfigExtractor;
+use QaImpact\Adapter\Magento\Extractor\PhpJsLayoutExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhpTemplateExtractor;
 use QaImpact\Adapter\Magento\Extractor\PhtmlBlockExtractor;
 use QaImpact\Adapter\Magento\Extractor\RegistrationExtractor;
@@ -33,6 +35,92 @@ final class PhpConfigExtractorsTest extends TestCase
 
         self::assertTrue((new RegistrationExtractor())->supports('vendor/a/b/registration.php'));
         self::assertFalse((new RegistrationExtractor())->supports('vendor/a/b/Registration.php.dist'));
+    }
+
+    public function testConsoleCommandNames(): void
+    {
+        $extract = static fn(string $code): array => array_map(
+            static fn(ConfigFact $f): string => \sprintf('%s|%s|%s|%d', $f->subject, $f->value, $f->data['source'], $f->line),
+            (new ConsoleCommandExtractor())->extract($code, self::REV, 'app/code/A/B/Console/X.php')->config,
+        );
+
+        self::assertSame([
+            'A\B\Console\Literal|a:literal|method|11',
+            'A\B\Console\Constant|a:constant|method|23',
+            'A\B\Console\Property|a:property|property|28',
+            'A\B\Console\Attribute|a:attribute|attribute|31',
+        ], $extract(<<<'PHP'
+            <?php
+            namespace A\B\Console;
+
+            use Symfony\Component\Console\Attribute\AsCommand;
+            use Symfony\Component\Console\Command\Command;
+
+            class Literal extends Command
+            {
+                protected function configure()
+                {
+                    $this->setName('a:literal')->setDescription('x');
+                }
+
+                protected function execute($input, $output)
+                {
+                    $row->setName('not the command');
+                }
+            }
+
+            class Constant extends Command
+            {
+                private const NAME = 'a:constant';
+                protected function configure() { $this->setName(self::NAME); }
+            }
+
+            class Property extends Command
+            {
+                protected static $defaultName = 'a:property|alias';
+            }
+
+            #[AsCommand(name: 'a:attribute')]
+            class Attribute extends Command
+            {
+            }
+
+            class Dynamic extends Command
+            {
+                protected function configure() { $this->setName($this->commandName); }
+            }
+            PHP));
+        self::assertSame([], $extract("<?php\nclass Product { public function setName(\$n) { \$this->data['name'] = \$n; } }\n"));
+    }
+
+    public function testComponentsAndKnockoutTemplatesNamedInPhp(): void
+    {
+        $extractor = new PhpJsLayoutExtractor();
+        self::assertTrue($extractor->supports('app/code/A/B/Block/Look.php'));
+        self::assertFalse($extractor->supports('vendor/a/b/Block/Look.php'), 'vendor classes name vendor scripts');
+
+        $facts = $extractor->extract(<<<'PHP'
+            <?php
+            namespace A\B\Block;
+
+            class Look
+            {
+                public function getJsLayout(): array
+                {
+                    return [
+                        'component' => 'A_B/js/view/look',
+                        'config' => ['template' => 'A_B/look', 'label' => 'A_B/js/not-named'],
+                        'block' => ['template' => 'A_B::look.phtml', 'component' => 'uiComponent'],
+                    ];
+                }
+            }
+            PHP, self::REV, 'app/code/A/B/Block/Look.php')->config;
+
+        self::assertSame(
+            ['js_component|A\B\Block\Look|component|A_B/js/view/look|9', 'ko_template|A\B\Block\Look|template|A_B/look|10'],
+            array_map(static fn(ConfigFact $f): string => \sprintf('%s|%s|%s|%s|%d', $f->type, $f->subject, $f->name, $f->value, $f->line), $facts),
+            'a phtml template and a bare alias are not module scripts',
+        );
     }
 
     public function testTemplatesSetInPhp(): void

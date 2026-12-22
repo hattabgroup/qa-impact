@@ -1,30 +1,30 @@
 snapshot 0162168312535e847a92ae80e8275558b4d81c0d vendor=none files=26
 file	app/code/Acme/Menu/etc/module.xml	0adc24571535d221f6e96079d4693e9ee5179c15	git	magento-module@1	ok
-file	app/code/Acme/Menu/registration.php	bff90cb855cb2fb587ed19624dcb203555748674	git	php@3+magento-registration@1+magento-php-template@1	ok
-file	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	588bcdbb491c7567f8b18dcc6562e7bc67680a98	git	magento-layout@3	ok
-file	app/code/Acme/Menu/view/frontend/layout/default.xml	c44c9b3e462fea89ce16d273709e7f40c15c8ab5	git	magento-layout@3	ok
+file	app/code/Acme/Menu/registration.php	bff90cb855cb2fb587ed19624dcb203555748674	git	php@3+magento-registration@1+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Menu/view/frontend/layout/checkout_index_index.xml	588bcdbb491c7567f8b18dcc6562e7bc67680a98	git	magento-layout@4	ok
+file	app/code/Acme/Menu/view/frontend/layout/default.xml	c44c9b3e462fea89ce16d273709e7f40c15c8ab5	git	magento-layout@4	ok
 file	app/code/Acme/Menu/view/frontend/requirejs-config.js	0dded1e032758b34c7d2f0aaa015d3cac22ab86a	git	magento-requirejs-config@1	ok
-file	app/code/Acme/Menu/view/frontend/templates/init.phtml	d4328d96891caa644bdf4a8db6ed3fa9c25ae7f1	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Menu/view/frontend/templates/init.phtml	d4328d96891caa644bdf4a8db6ed3fa9c25ae7f1	git	magento-phtml-block@1+magento-frontend-component@2	ok
 file	app/code/Acme/Menu/view/frontend/web/css/source/_module.less	392f7ac253bb59b66a1ff0fd07e6ba650123189c	git	-	-
 file	app/code/Acme/Menu/view/frontend/web/js/menu.js	05c1ab3a96cbdf80bdb4e5d8cc3818d279cbedb2	git	magento-js-module@1	ok
 file	app/code/Acme/Menu/view/frontend/web/js/model/totals.js	6f35fd73870b1227abc640cc9be187a138718efe	git	magento-js-module@1	ok
 file	app/code/Acme/Menu/view/frontend/web/js/view/summary.js	8c913e05d70095dbc4f2657afe5b99a1f4e6d646	git	magento-js-module@1	ok
 file	app/code/Acme/Menu/view/frontend/web/template/summary.html	81ea620927ccd05cc4dfd675a10b481982c60061	git	-	-
-file	app/code/Acme/Products/Block/ProductsList.php	f7c1f992689c1cd0e2d7727dd35f4793a2439fa9	git	php@3+magento-php-template@1	ok
+file	app/code/Acme/Products/Block/ProductsList.php	f7c1f992689c1cd0e2d7727dd35f4793a2439fa9	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
 file	app/code/Acme/Products/etc/module.xml	956afbf17b3312d3eeb8a6be256385096daaa442	git	magento-module@1	ok
 file	app/code/Acme/Products/etc/widget.xml	37b4438e2b8106d4f5ab5c7a4fd0bacbf210b775	git	magento-widget@1	ok
-file	app/code/Acme/Products/registration.php	f99ba517f937fda6d8832f056c01f391c76f8c43	git	php@3+magento-registration@1+magento-php-template@1	ok
-file	app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml	b916919ee506dcace75b246b384783c620919963	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/code/Acme/Products/registration.php	f99ba517f937fda6d8832f056c01f391c76f8c43	git	php@3+magento-registration@1+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	app/code/Acme/Products/view/frontend/templates/product/widget/grid.phtml	b916919ee506dcace75b246b384783c620919963	git	magento-phtml-block@1+magento-frontend-component@2	ok
 file	app/design/frontend/Acme/shop/Acme_Menu/web/js/menu-mixin.js	f90427bef288fe198e1a7b6867b0712f6aef694e	git	magento-js-module@1	ok
-file	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	f11bbffef5c48204ed263aa7cf0a858078896421	git	magento-phtml-block@1+magento-frontend-component@1	ok
+file	app/design/frontend/Acme/shop/Acme_Products/templates/product/widget/grid.phtml	f11bbffef5c48204ed263aa7cf0a858078896421	git	magento-phtml-block@1+magento-frontend-component@2	ok
 file	app/design/frontend/Acme/shop/Acme_Products/web/js/product-grid.js	e39ffdf796ecb5bf30b090bfebed34c15eea0a29	git	magento-js-module@1	ok
-file	app/design/frontend/Acme/shop/registration.php	628c75c3da571bae410b008e4174936d30534644	git	php@3+magento-registration@1+magento-php-template@1	ok
+file	app/design/frontend/Acme/shop/registration.php	628c75c3da571bae410b008e4174936d30534644	git	php@3+magento-registration@1+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
 file	app/design/frontend/Acme/shop/requirejs-config.js	4286fef886fdc8853e888ad877c8054e009fbacd	git	magento-requirejs-config@1	ok
 file	app/design/frontend/Acme/shop/web/css/source/_email-extend.less	fb7edc31452b07efc4fea0786bb2f675e483b7aa	git	-	-
 file	app/design/frontend/Acme/shop/web/css/source/_extend.less	8cb063c5a72f12508bff8493ef20403c99ce106c	git	-	-
 file	app/design/frontend/Acme/shop/web/js/theme.js	7cb8e123de00154d50bc9dcfda79c20ffc6d8658	git	magento-js-module@1	ok
-file	app/etc/config.php	ff768728f5b07185d877eb79bc301c6c9c9d4588	git	php@3+magento-config@1+magento-php-template@1	ok
-file	lib/internal/Magento/Framework/View/Element/Template.php	05d79aea634ba0e99106ab750161b164c7485c66	git	php@3+magento-php-template@1	ok
+file	app/etc/config.php	ff768728f5b07185d877eb79bc301c6c9c9d4588	git	php@3+magento-config@1+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	lib/internal/Magento/Framework/View/Element/Template.php	05d79aea634ba0e99106ab750161b164c7485c66	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
 symbol	app/code/Acme/Menu/registration.php	file:app/code/Acme/Menu/registration.php	app/code/Acme/Menu/registration.php	file	-	1-5		eff60f0623322970b6beb56e3333cae702dc4f8f	
 symbol	app/code/Acme/Products/Block/ProductsList.php	file:app/code/Acme/Products/Block/ProductsList.php	app/code/Acme/Products/Block/ProductsList.php	file	-	1-8		cfa645676295436b22dea24d78e6f07294435c37	
 symbol	app/code/Acme/Products/Block/ProductsList.php	acme\\products\\block\\productslist	Acme\\Products\\Block\\ProductsList	class	-	5-8	466fdf2358602bd4ed86bb9f244ba02ffd286366	06c1885f7ea1e736da5c949b29817fa7106fc5d3	

@@ -1,6 +1,6 @@
 snapshot 844629b85cb1a6b41a4fe7ab24c25f4aeacb05ad vendor=none files=2
-file	src/Pricing/Calculator.php	9fd7304e3d21780268b316315a72dbddb1517558	git	php@3+magento-php-template@1	ok
-file	src/Pricing/Cart.php	164a944742e4bf4ccecfb005378eaa13c7679747	git	php@3+magento-php-template@1	ok
+file	src/Pricing/Calculator.php	9fd7304e3d21780268b316315a72dbddb1517558	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
+file	src/Pricing/Cart.php	164a944742e4bf4ccecfb005378eaa13c7679747	git	php@3+magento-php-template@1+magento-console-command@1+magento-php-js-layout@1	ok
 symbol	src/Pricing/Calculator.php	file:src/Pricing/Calculator.php	src/Pricing/Calculator.php	file	-	1-25		53530b8f607433318c00350c4439f1d26cfaabc8	
 symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator	Acme\\Pricing\\Calculator	class	-	7-25	de24963d8c4a89ea4de8024179f3d437adc8a2a4	51ba05024732390ab73f83f9df7c4a7ba777a514	final
 symbol	src/Pricing/Calculator.php	acme\\pricing\\calculator::SCALE	Acme\\Pricing\\Calculator::SCALE	constant	acme\\pricing\\calculator	9-9		541a92f5bad5375282ee6af3fade495dc0bb9744	

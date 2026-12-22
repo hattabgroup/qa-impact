@@ -102,7 +102,7 @@ final class MagentoCommandsTest extends TestCase
         self::assertSame(['id' => 'rest', 'label' => 'REST'], $json['kinds'][0]);
 
         $unknown = $this->cli(['entry-points', '--kind=route', ...self::$common], ExitCode::InvalidInput->value);
-        self::assertStringContainsString('Unknown --kind "route". The adapters in use (magento) declare: rest, soap, graphql, http, layout, consumer, cron.', $unknown->getErrorOutput());
+        self::assertStringContainsString('Unknown --kind "route". The adapters in use (magento) declare: rest, soap, graphql, http, layout, consumer, cron, cli.', $unknown->getErrorOutput());
     }
 
     public function testInvalidOptionsExit2(): void

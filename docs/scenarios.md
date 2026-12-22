@@ -72,6 +72,7 @@ Each `entry_points` item has exactly one key. In a value, `*` matches any charac
 | `graphql` | `"Query.products"`, `"Mutation.placeOrder"` | A GraphQL field with a resolver |
 | `cron` | `"sales_clean_quotes"` | A cron job |
 | `consumer` | `"async.operations.all"` | A message-queue consumer |
+| `cli` | `"indexer:reindex"`, `"acme:*"` | A `bin/magento` command by its name |
 | **Laravel** ([laravel.md](laravel.md)) | | |
 | `route` | `"GET /users/{user}"`, `"/users/*"` (any method) | A route: `METHOD /uri`, with its parameters as written (`{user}`, `{post?}`). `PUT` stands for `PUT\|PATCH`, and `ANY` for `Route::any()`. |
 | `route_group` | `"web"`, `"api"`, `"global"` | Every route of a middleware group, reached through the group's middleware (`global`: the global middleware) |
