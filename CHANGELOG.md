@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-22
+
+Magento reports read your own Composer packages on a development server: a module moved from `app/code` into a package is analysed as before, its scripts included. Set `QA_IMPACT_VENDOR_USE_INSTALLED` (for example to `revton/*`) on a server whose `vendor/` installs your packages from develop branches. Use `ghcr.io/hattabgroup/qa-impact:0.2.5`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
+
 ### Added
 
 - **`vendor.use_installed`: index your own packages at the version installed on a development server.** A development server often installs your packages from their develop branch (`dev-2.4-develop`), while the branch being analysed locks a tag (`2.4.0`). Before, QA Impact left such a package out, and the report was partial. A package moved from `app/code` into a Composer package then lost all its code. For the packages the setting names (for example `QA_IMPACT_VENDOR_USE_INSTALLED='revton/*'`), the installed copy is indexed when the locked version is neither in `vendor/`, the package archive nor the package's Git clone. A package the branch installs is listed as added from it. An upgrade is still compared with the old version only, and stays partial when that version is not on the machine. `coverage.vendor_substituted` and the Coverage section list each package indexed this way. See [docs/vendor-packages.md](docs/vendor-packages.md#use-the-installed-develop-branch-vendoruse_installed).
@@ -220,7 +224,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/hattabgroup/qa-impact/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/hattabgroup/qa-impact/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/hattabgroup/qa-impact/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/hattabgroup/qa-impact/compare/v0.2.1...v0.2.2
