@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Tests\Support\AcmeShopFixture;
+use QaImpact\Tests\Support\PhpunitXmlCoverageFixture;
 use QaImpact\Tests\Support\SchemaAssert;
 use QaImpact\Tests\Support\TempDirectory;
 use Symfony\Component\Process\Process;
@@ -71,6 +72,25 @@ final class AnalyzeCommandTest extends TestCase
     {
         self::assertStringContainsString('Unsupported --format "text"', $this->cli(['analyze', ...self::$common, '--format=text'], ExitCode::InvalidInput->value)->getErrorOutput());
         self::assertStringContainsString('Pass --base', $this->cli(['analyze', '--repo=' . substr(self::$common[0], 7)], ExitCode::InvalidInput->value)->getErrorOutput());
+    }
+
+    public function testTestCoverageLinksTheTestsThatRanTheChange(): void
+    {
+        $repo = substr(self::$common[0], 7);
+        $head = (string) file_get_contents($repo . '/' . AcmeShopFixture::DEFAULT_GREETER);
+        $lines = array_fill_keys(range(1, substr_count($head, "\n") + 1), ['Acme\Greeting\Test\Api\GreetingApiTest::testGreets']);
+        $coverage = PhpunitXmlCoverageFixture::write(TempDirectory::create() . '/coverage-xml', '/ci/app/code', [
+            substr(AcmeShopFixture::DEFAULT_GREETER, \strlen('app/code/')) => ['sha1' => sha1($head), 'lines' => $lines],
+        ]);
+
+        $json = $this->cli(['analyze', ...self::$common, '--set', 'tests.coverage_xml=' . $coverage, '--format=json'])->getOutput();
+        SchemaAssert::valid(SchemaAssert::RESULT, $json);
+        $doc = json_decode($json, true);
+        self::assertSame('1.3', $doc['schema_version']);
+        self::assertSame(['test:phpunit:Acme\Greeting\Test\Api\GreetingApiTest'], array_column($doc['tests'], 'id'));
+
+        $error = $this->cli(['analyze', ...self::$common, '--set', 'tests.coverage_xml=' . TempDirectory::create()], ExitCode::InvalidInput->value)->getErrorOutput();
+        self::assertStringContainsString('Test coverage', $error);
     }
 
     public function testAMergeRequestResultMatchesTheSchema(): void

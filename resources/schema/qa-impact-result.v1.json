@@ -22,6 +22,23 @@
             }
         }
     },
+    "allOf": [
+        {
+            "if": {"properties": {"schema_version": {"enum": ["1.0", "1.1", "1.2"]}}},
+            "then": {
+                "description": "Before 1.3 there is no test coverage: no coverage.test_coverage, no covers_change link and no executions.",
+                "properties": {
+                    "coverage": {"not": {"required": ["test_coverage"]}},
+                    "tests": {
+                        "items": {
+                            "properties": {"link": {"enum": ["references_change", "declared"]}},
+                            "not": {"anyOf": [{"required": ["executions"]}, {"required": ["execution_count"]}]}
+                        }
+                    }
+                }
+            }
+        }
+    ],
     "$defs": {
         "sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
         "revision": {
@@ -62,7 +79,7 @@
         }
     },
     "properties": {
-        "schema_version": {"enum": ["1.0", "1.1", "1.2"], "description": "1.1 added deployment and the modes deploy and rollback. 1.2 opened the entry point kinds and added the file kind view and the partial code untraced_file; a document says 1.2 only when it uses one of them."},
+        "schema_version": {"enum": ["1.0", "1.1", "1.2", "1.3"], "description": "1.1 added deployment and the modes deploy and rollback. 1.2 opened the entry point kinds and added the file kind view and the partial code untraced_file; a document says 1.2 only when it uses one of them. 1.3 added test coverage: coverage.test_coverage, the test link covers_change and the test fields executions and execution_count; a document says 1.3 only when the analysis used test coverage."},
         "tool": {
             "type": "object",
             "required": ["name", "version", "adapters"],
@@ -116,7 +133,18 @@
                 "catalog_scenarios": {"type": "integer", "minimum": 0},
                 "scenarios_matched": {"type": "integer", "minimum": 0},
                 "uncovered_entry_points": {"type": "integer", "minimum": 0},
-                "linked_tests": {"type": "integer", "minimum": 0}
+                "linked_tests": {"type": "integer", "minimum": 0},
+                "test_coverage": {
+                    "description": "Only with test coverage (tests.coverage_xml): the changed PHP files at the head whose coverage matched by path and SHA-1, was measured on other contents (stale, see input.warnings), or that no test executed.",
+                    "type": "object",
+                    "required": ["files_matched", "files_stale", "files_not_covered"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "files_matched": {"type": "integer", "minimum": 0},
+                        "files_stale": {"type": "integer", "minimum": 0},
+                        "files_not_covered": {"type": "integer", "minimum": 0}
+                    }
+                }
             }
         },
         "changes": {
@@ -303,7 +331,7 @@
             }
         },
         "tests": {
-            "description": "Automated tests linked to the change: a static reference to the changed code, or declared by a matched scenario.",
+            "description": "Automated tests linked to the change: a static reference to the changed code, declared by a matched scenario, or (1.3) a test that executed a changed symbol according to test coverage.",
             "type": "array",
             "items": {
                 "type": "object",
@@ -313,7 +341,7 @@
                     "id": {"type": "string", "pattern": "^test:"},
                     "type": {"type": "string"},
                     "ref": {"type": "string"},
-                    "link": {"enum": ["references_change", "declared"]},
+                    "link": {"enum": ["references_change", "declared", "covers_change"]},
                     "strength": {"oneOf": [{"$ref": "#/$defs/strength"}, {"type": "null"}]},
                     "indexed": {"type": ["boolean", "null"]},
                     "path": {"type": ["string", "null"]},
@@ -335,8 +363,27 @@
                             }
                         }
                     },
-                    "declared_by": {"type": "array", "items": {"type": "string", "pattern": "^scn:"}}
-                }
+                    "declared_by": {"type": "array", "items": {"type": "string", "pattern": "^scn:"}},
+                    "execution_count": {"description": "1.3: how many (test, changed symbol) executions the coverage shows; present only with coverage evidence.", "type": "integer", "minimum": 1},
+                    "executions": {
+                        "description": "1.3: the first executions, sorted by path, symbol and test. lines is the changed symbol's range at the head revision.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "required": ["test", "symbol", "rev", "path", "lines"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "test": {"type": "string"},
+                                "symbol": {"type": "string"},
+                                "rev": {"$ref": "#/$defs/sha"},
+                                "path": {"type": "string"},
+                                "lines": {"type": "string", "pattern": "^\\d+(-\\d+)?$"}
+                            }
+                        }
+                    }
+                },
+                "dependentRequired": {"executions": ["execution_count"], "execution_count": ["executions"]}
             }
         },
         "affected_modules": {

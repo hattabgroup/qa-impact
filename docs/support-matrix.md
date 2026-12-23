@@ -162,7 +162,8 @@ Laravel has no areas: every relationship applies everywhere (`*`). An app's own 
 | `view` selectors | **Resolved** | They match a view file the trace passes through (Laravel: a Blade dot name or Inertia page; any framework: a path), with the shortest path's strength |
 | `module` selectors | Module-level | Evidence `module`. A module a trace only passes through does not match. |
 | Linked tests | **Resolved** for static references from `Test/` and `tests/` classes, and for declared tests | `references_change` with the reference's strength, or `declared`. No guesses from names. |
-| Tests that use only `X::class`, mocks or the object manager | Not linked | Nothing is reported. The index does not record `X::class` as a reference. |
+| Tests that use only `X::class`, mocks or the object manager | Not linked statically | Nothing is reported without test coverage. With it, a test that executed the changed code is linked (next row). |
+| Tests linked by test coverage (`tests.coverage_xml`) | **Resolved** for changed symbols at the head revision, from a PHPUnit XML coverage report of the head commit | `covers_change`, `proven`, with `executions` (test method, changed symbol, file and lines). A test linked another way keeps its link and gets the executions as evidence. A changed file whose coverage was measured on other contents (SHA-1 differs) links nothing and gets a warning in `input.warnings`; `coverage.test_coverage` counts matched, stale and uncovered files. Removed code (base side) is not looked up. Clover reports are not read: they don't say which test ran a line. Since 0.2.6; a result that uses test coverage is schema `1.3`. See [test-coverage.md](test-coverage.md). |
 | Catalog errors | **Resolved** | Exit code 2, every error as `file:line` |
 
 ## Notes

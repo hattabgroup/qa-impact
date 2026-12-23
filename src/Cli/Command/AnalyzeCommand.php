@@ -9,6 +9,7 @@ use QaImpact\Ci\Deployment;
 use QaImpact\Ci\MrAttribution;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Config\Config;
+use QaImpact\Coverage\PhpunitXmlCoverage;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Git\ChangeDetector;
 use QaImpact\Git\GitRunner;
@@ -63,6 +64,10 @@ final class AnalyzeCommand extends ComparisonCommand
             turn the result into a QA checklist: scenarios to run, and a question for every reached
             entry point no scenario covers. Without a catalog every entry point gets a question.
 
+            Test coverage of the head commit (tests.coverage_xml, a phpunit --coverage-xml directory;
+            --set tests.coverage_xml=build/coverage-xml) also links the tests that executed changed
+            code, including code the static trace cannot follow. See docs/test-coverage.md.
+
             Without --out, the report is printed (--format=markdown, the default, or json).
             Exit code 3: the result is partial (see "partial_reasons"); the files are still written.
 
@@ -93,6 +98,9 @@ final class AnalyzeCommand extends ComparisonCommand
         $config = $this->loadConfig($input);
         // An invalid catalog fails before any analysis work (exit 2, every error as file:line).
         $catalog = CatalogLoader::fromConfig($config);
+        // So does an unreadable test coverage report.
+        $coverageXml = $config->get('tests.coverage_xml');
+        $testCoverage = \is_string($coverageXml) ? PhpunitXmlCoverage::load($coverageXml) : null;
         $deployed = true === $input->getOption('deployed');
         $stateFile = $this->stringOption($input, 'state-file');
         $environment = $this->stringOption($input, 'environment');
@@ -113,7 +121,7 @@ final class AnalyzeCommand extends ComparisonCommand
         $fanout = $config->get('analysis.max_fanout');
         \assert(\is_int($depth) && \is_int($fanout));
 
-        $result = (new ImpactAnalyzer($this->indexService($config, $output, $changes->head->commit), $depth, $fanout))->analyze($changes, $timeout, catalog: $catalog);
+        $result = (new ImpactAnalyzer($this->indexService($config, $output, $changes->head->commit), $depth, $fanout))->analyze($changes, $timeout, catalog: $catalog, testCoverage: $testCoverage);
         if ($deployed) {
             $result = $result->withDeployment(new Deployment($environment, (new MrAttribution(new GitRunner($config->repository->root)))->attribute($result->changeSet)));
         }

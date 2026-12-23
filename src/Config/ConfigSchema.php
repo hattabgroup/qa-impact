@@ -42,6 +42,8 @@ final class ConfigSchema
             'analysis.max_depth' => ['type' => self::TYPE_INT, 'default' => 8, 'min' => 1],
             'analysis.max_fanout' => ['type' => self::TYPE_INT, 'default' => 200, 'min' => 1],
             'scenarios.catalogs' => ['type' => self::TYPE_LIST, 'default' => []],
+            // A PHPUnit XML coverage report of the head commit (phpunit --coverage-xml <dir>): links the tests that executed changed code.
+            'tests.coverage_xml' => ['type' => self::TYPE_PATH, 'default' => null],
         ];
     }
 
