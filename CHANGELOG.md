@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Tests linked by test coverage.** Give `analyze` a PHPUnit XML coverage report of the head commit (`phpunit --coverage-xml build/coverage-xml`, then `--set tests.coverage_xml=build/coverage-xml` or `tests.coverage_xml` in `qa-impact.yml`), and every test that executed a changed line of a symbol is linked, `covers_change`, `proven` (it ran the code; that is not proof it checks it). Pest tests are linked by file with their readable names. Needs PHPUnit 12.5 or later. This finds the tests static analysis cannot: a feature test that only calls a route, a class picked from configuration at runtime, a mock-heavy unit test. A test linked by a reference or a scenario keeps that link and lists the executions as evidence. The Markdown report shows the first 20 tests linked only by coverage; the JSON keeps all. Coverage is used only for a changed file whose SHA-1 matches its head contents; a stale report links nothing for that file and says so in `input.warnings`. A result that uses test coverage is schema `1.3` ([ADR 0007](docs/adr/0007-test-coverage-links.md)); without it, the result is unchanged byte for byte. See [docs/test-coverage.md](docs/test-coverage.md).
+
 ## [0.2.5] - 2026-12-22
 
 Magento reports read your own Composer packages on a development server: a module moved from `app/code` into a package is analysed as before, its scripts included. Set `QA_IMPACT_VENDOR_USE_INSTALLED` (for example to `revton/*`) on a server whose `vendor/` installs your packages from develop branches. Use `ghcr.io/hattabgroup/qa-impact:0.2.5`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.

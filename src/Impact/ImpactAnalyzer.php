@@ -10,6 +10,8 @@ use QaImpact\Adapter\KindRegistry;
 use QaImpact\Change\ChangeSet;
 use QaImpact\Change\FileChange;
 use QaImpact\Cli\Application;
+use QaImpact\Coverage\CoverageMap;
+use QaImpact\Coverage\PhpunitXmlCoverage;
 use QaImpact\Git\BlobReader;
 use QaImpact\Index\Derived\Component;
 use QaImpact\Index\Derived\ComponentMap;
@@ -57,9 +59,10 @@ final class ImpactAnalyzer
     /** @var list<AdapterFiles>|null */
     private ?array $adapterFiles = null;
 
-    public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null, ?Catalog $catalog = null): AnalysisResult
+    public function analyze(ChangeSet $changes, float $lockTimeout = IndexService::DEFAULT_LOCK_TIMEOUT, ?int $generatedAt = null, ?Catalog $catalog = null, ?PhpunitXmlCoverage $testCoverage = null): AnalysisResult
     {
         $catalog ??= Catalog::empty();
+        $coverageMap = CoverageMap::empty();
         [$changes, $uncompared] = $this->withPackageChanges($changes);
         $blobs = new BlobReader($this->index->repositoryRoot(), $changes->outsideGit);
         try {
@@ -67,6 +70,9 @@ final class ImpactAnalyzer
             $devCode = [];
             foreach (['base' => $changes->base->commit, 'head' => $changes->head->commit] as $side => $commit) {
                 $devCode[$side] = DevCode::fromComposer($blobs->read($commit . ':composer.json'), $blobs->read($commit . ':composer.lock'));
+            }
+            if (null !== $testCoverage) {
+                $coverageMap = CoverageMap::resolve($testCoverage, self::headPhpFiles($changes, $blobs));
             }
         } finally {
             $blobs->close();
@@ -182,7 +188,7 @@ final class ImpactAnalyzer
         usort($seeds, static fn(Seed $a, Seed $b): int => strcmp($a->id, $b->id));
 
         $affected = $this->affectedModules($files, $followed, $reached, $seeds, $components);
-        $qa = (new ScenarioMapper($reader, $snapshots))->map($catalog, AnalysisResult::entryPointRows($reached), $symbolsReached, $affected, $seeds);
+        $qa = (new ScenarioMapper($reader, $snapshots, $coverageMap))->map($catalog, AnalysisResult::entryPointRows($reached), $symbolsReached, $affected, $seeds);
 
         return new AnalysisResult(
             Application::VERSION,
@@ -213,6 +219,7 @@ final class ImpactAnalyzer
                 'scenarios_matched' => \count($qa['scenarios']),
                 'uncovered_entry_points' => \count($qa['uncovered']),
                 'linked_tests' => \count($qa['tests']),
+                ...($coverageMap->isEmpty() ? [] : ['test_coverage' => $coverageMap->counters()]),
             ],
             $generatedAt ?? self::generatedAt(),
             $qa['scenarios'],
@@ -220,8 +227,34 @@ final class ImpactAnalyzer
             $qa['questions'],
             $qa['tests'],
             $catalog->files,
-            warnings: $this->index->settings()->selection?->reportWarnings() ?? [],
+            warnings: [...$this->index->settings()->selection?->reportWarnings() ?? [], ...$coverageMap->warnings()],
         );
+    }
+
+    /**
+     * The head contents and changed head line ranges of every changed PHP file that exists at the
+     * head revision, for matching them with test coverage by SHA-1 and narrowing to changed lines.
+     *
+     * @return array<string, array{contents: string|null, changed: list<array{int, int}>}>
+     */
+    private static function headPhpFiles(ChangeSet $changes, BlobReader $blobs): array
+    {
+        $files = [];
+        foreach ($changes->files as $file) {
+            if (null === $file->newPath || null === $file->newBlob || !str_ends_with(strtolower($file->newPath), '.php')) {
+                continue;
+            }
+            $changed = [];
+            foreach ($file->hunks as $hunk) {
+                $range = $hunk->newRange();
+                if (null !== $range) {
+                    $changed[] = [$range->start, $range->end];
+                }
+            }
+            $files[$file->newPath] = ['contents' => $blobs->read($file->newBlob), 'changed' => $changed];
+        }
+
+        return $files;
     }
 
     /**

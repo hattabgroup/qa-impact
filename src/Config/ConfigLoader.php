@@ -86,12 +86,12 @@ final class ConfigLoader
 
     /**
      * Paths in the configuration are relative to the file that sets them (or to the working
-     * directory for environment variables and flags): cache_dir and the scenario catalogs.
+     * directory for environment variables and flags): cache_dir, the scenario catalogs and the test coverage.
      */
     private static function absolutizePaths(string $key, mixed $value, string $base): mixed
     {
         return match ($key) {
-            'cache_dir' => \is_string($value) ? TargetRepository::absolutize($value, $base) : $value,
+            'cache_dir', 'tests.coverage_xml' => \is_string($value) ? TargetRepository::absolutize($value, $base) : $value,
             'scenarios.catalogs' => \is_array($value) ? array_map(static fn(mixed $path): mixed => \is_string($path) ? TargetRepository::absolutize($path, $base) : $path, $value) : $value,
             default => $value,
         };

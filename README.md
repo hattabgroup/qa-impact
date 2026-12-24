@@ -67,7 +67,7 @@ bin/qa-impact repro:init /tmp/repro                                             
 `analyze` writes `qa-impact-out/qa-impact.json` (schema [v1](resources/schema/qa-impact-result.v1.json)) and `qa-impact-out/qa-impact.md`, a checklist for QA:
 - **Scenarios to run.** Scenarios from your team's catalog (`scenarios.catalogs`, see [docs/scenarios.md](docs/scenarios.md)) that the change reaches, by business priority. Each has steps, expected outcomes and a "why" line with the evidence.
 - **Entry points without a scenario.** The entry points the change reaches that no scenario names. For Magento these are REST and SOAP services, controllers, pages, cron jobs, queue consumers, GraphQL fields and `bin/magento` commands. For Laravel they are routes, Livewire components, Filament pages, Artisan commands, queued jobs and scheduled tasks. Each has a question for QA. Without a catalog, every reached entry point is listed here.
-- **What changed and linked tests.** The changed symbols and configuration, and the tests that reference the changed code.
+- **What changed and linked tests.** The changed symbols and configuration, and the tests that reference the changed code. With a PHPUnit XML coverage report of the head commit (`tests.coverage_xml`), also the tests that executed it ([docs/test-coverage.md](docs/test-coverage.md)).
 - **Evidence.** The shortest path to each entry point, with revision, file and line for every hop.
 - **Caveats.** The places the trace could not follow, possible callers it could not prove, where traces stopped, and the affected modules.
 

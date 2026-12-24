@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QaImpact\Scenario;
 
+use QaImpact\Coverage\CoverageMap;
 use QaImpact\Impact\ReachedSymbol;
 use QaImpact\Impact\Seed;
 use QaImpact\Index\IndexReader;
@@ -22,6 +23,7 @@ final class ScenarioMapper
     public function __construct(
         private readonly IndexReader $reader,
         private readonly array $snapshots,
+        private readonly ?CoverageMap $coverage = null,
     ) {}
 
     /**
@@ -35,7 +37,7 @@ final class ScenarioMapper
     public function map(Catalog $catalog, array $entryPoints, array $symbols, array $modules, array $seeds): array
     {
         $matches = (new Matcher())->match($catalog, $entryPoints, $symbols, $modules);
-        [$tests, $testsByScenario] = (new TestLinker($this->reader, $this->snapshots))->link($seeds, $matches);
+        [$tests, $testsByScenario] = (new TestLinker($this->reader, $this->snapshots, $this->coverage))->link($seeds, $matches);
 
         $covered = [];
         foreach ($matches as $match) {

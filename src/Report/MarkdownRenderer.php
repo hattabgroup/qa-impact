@@ -23,6 +23,8 @@ final class MarkdownRenderer
     private const int STOPPED_SHOWN = 25;
     private const int MODULES_SHOWN = 40;
     private const int OTHER_SEEDS_SHOWN = 5;
+
+    private const int COVERAGE_TESTS_SHOWN = 20;
     /** Rows per table in summary(): a pull request comment holds at most 65,536 characters. */
     private const int SUMMARY_ROWS = 50;
 
@@ -491,9 +493,20 @@ final class MarkdownRenderer
         $out[] = '';
         $out[] = \sprintf('## Linked automated tests (%d)', \count($tests));
         $out[] = '';
-        $out[] = 'Tests that statically reference the changed code, and tests a matched scenario declares.';
+        $covered = [] !== array_filter($tests, static fn(array $t): bool => 'covers_change' === ($t['link'] ?? null) || isset($t['executions']));
+        $out[] = $covered
+            ? 'Tests that statically reference the changed code, tests a matched scenario declares, and tests that executed the changed code according to test coverage.'
+            : 'Tests that statically reference the changed code, and tests a matched scenario declares.';
         $out[] = '';
+        // Tests linked only by coverage can be most of a suite (a changed middleware): show the first
+        // ones; the JSON result keeps all. Tests linked otherwise are always shown (scenarios link to them).
+        $coverageOnly = 0;
+        $hidden = 0;
         foreach ($tests as $test) {
+            if ('covers_change' === ($test['link'] ?? null) && ++$coverageOnly > self::COVERAGE_TESTS_SHOWN) {
+                ++$hidden;
+                continue;
+            }
             $references = self::list($test['references'] ?? []);
             $detail = match (self::text($test['link'] ?? '')) {
                 'references_change' => \sprintf(
@@ -502,8 +515,10 @@ final class MarkdownRenderer
                     self::text($test['strength'] ?? ''),
                     (int) ($test['reference_count'] ?? 0) > 2 ? \sprintf(', %d references in all', (int) $test['reference_count']) : '',
                 ),
+                'covers_change' => 'executed the changed code (coverage, proven)' . (false === ($test['indexed'] ?? null) ? ', **not found in the index**' : ''),
                 default => 'declared in the catalog' . (false === ($test['indexed'] ?? null) ? ', **not found in the index**' : ''),
             };
+            $detail .= self::executions($test);
             $declared = self::strings($test['declared_by'] ?? []);
             $out[] = \sprintf(
                 '- <a id="%s"></a>%s %s — %s%s',
@@ -514,6 +529,37 @@ final class MarkdownRenderer
                 [] === $declared ? '' : ' · declared by ' . implode(', ', array_map(static fn(string $s): string => '[' . substr($s, 4) . '](#' . self::attr($s) . ')', $declared)),
             );
         }
+        if ($hidden > 0) {
+            $out[] = \sprintf('- … and %d more tests linked by coverage (%d in all); the JSON result lists every one.', $hidden, $coverageOnly);
+        }
+    }
+
+    /**
+     * The coverage evidence of a test: the changed symbols it executed, and in which test methods.
+     *
+     * @param array<string, mixed> $test
+     */
+    private static function executions(array $test): string
+    {
+        $executions = self::list($test['executions'] ?? []);
+        if ([] === $executions) {
+            return '';
+        }
+        $count = (int) ($test['execution_count'] ?? \count($executions));
+
+        return \sprintf(
+            '; ran %s%s',
+            implode(', ', array_map(static fn(array $e): string => self::code(Labels::shortSymbol(self::text($e['symbol'] ?? ''))) . ' (' . self::code(self::text($e['path'] ?? '') . ':' . self::text($e['lines'] ?? '')) . ') in ' . self::code(self::testMethod(self::text($e['test'] ?? ''))), \array_slice($executions, 0, 2))),
+            $count > 2 ? \sprintf(', %d executions in all', $count) : '',
+        );
+    }
+
+    /** `Acme\FooTest::testBar with data set #1` → `testBar with data set #1`; a .phpt name as is. */
+    private static function testMethod(string $name): string
+    {
+        $separator = strpos($name, '::');
+
+        return false === $separator ? $name : substr($name, $separator + 2);
     }
 
     /**
@@ -792,6 +838,7 @@ final class MarkdownRenderer
         $test = $this->tests[$id] ?? [];
         $label = match (self::text($test['link'] ?? '')) {
             'references_change' => 'references the changed code, ' . self::text($test['strength'] ?? ''),
+            'covers_change' => 'executed the changed code, proven',
             default => 'declared' . (false === ($test['indexed'] ?? null) ? ', not found in the index' : ''),
         };
 

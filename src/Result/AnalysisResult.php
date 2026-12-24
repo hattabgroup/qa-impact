@@ -29,13 +29,16 @@ use QaImpact\Php\SymbolChange;
  * 1.2 opened the entry point kinds (an adapter's descriptor names them) and added the file kind
  * `view` and the partial code `untraced_file` (ADR 0005). A document says the lowest version its
  * values fit, so a result without a 1.2 value still says 1.1, byte for byte.
+ * 1.3 added test coverage (tests.coverage_xml, ADR 0007): `coverage.test_coverage`, the test link
+ * `covers_change` and the test fields `executions` and `execution_count`; a result says 1.3 only
+ * when the analysis used test coverage.
  * Findings carry a stable `id` derived from their content (`ep:…`, `sym:…`, `cfg:…`, `scn:…`,
  * `q:…`, `test:…`, `unr:…`); the Markdown report anchors each one with that id.
  */
 final readonly class AnalysisResult
 {
-    /** The newest version written; a document without a 1.2 value says 1.1 (see schemaVersion()) */
-    public const string SCHEMA_VERSION = '1.2';
+    /** The newest version written; a document says the lowest version its values fit (see schemaVersion()) */
+    public const string SCHEMA_VERSION = '1.3';
 
     /**
      * Beyond this many paths (seed → entry point), each entry point lists only its
@@ -194,11 +197,21 @@ final readonly class AnalysisResult
     }
 
     /**
-     * The lowest version whose values this result fits: 1.2 only when it has an entry point kind,
-     * a file kind or a partial code that 1.2 added, so consumers of 1.1 keep reading Magento results.
+     * The lowest version whose values this result fits: 1.3 only when the analysis used test
+     * coverage (coverage.test_coverage, a covers_change link or executions), 1.2 only when it has an
+     * entry point kind, a file kind or a partial code that 1.2 added, so consumers of 1.1 keep
+     * reading Magento results.
      */
     public function schemaVersion(): string
     {
+        if (\array_key_exists('test_coverage', $this->coverage)) {
+            return '1.3';
+        }
+        foreach ($this->tests as $test) {
+            if ('covers_change' === ($test['link'] ?? null) || \array_key_exists('executions', $test)) {
+                return '1.3';
+            }
+        }
         $values = [
             [array_map(static fn(ReachedEntryPoint $r): string => $r->entryPoint->kind, $this->reached), self::KINDS_1_1],
             [array_column($this->files, 'kind'), self::FILE_KINDS_1_1],
@@ -206,7 +219,7 @@ final readonly class AnalysisResult
         ];
         foreach ($values as [$used, $known]) {
             if ([] !== array_diff($used, $known)) {
-                return self::SCHEMA_VERSION;
+                return '1.2';
             }
         }
 
