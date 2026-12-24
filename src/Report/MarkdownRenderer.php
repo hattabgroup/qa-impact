@@ -23,6 +23,8 @@ final class MarkdownRenderer
     private const int STOPPED_SHOWN = 25;
     private const int MODULES_SHOWN = 40;
     private const int OTHER_SEEDS_SHOWN = 5;
+
+    private const int COVERAGE_TESTS_SHOWN = 20;
     /** Rows per table in summary(): a pull request comment holds at most 65,536 characters. */
     private const int SUMMARY_ROWS = 50;
 
@@ -496,7 +498,15 @@ final class MarkdownRenderer
             ? 'Tests that statically reference the changed code, tests a matched scenario declares, and tests that executed the changed code according to test coverage.'
             : 'Tests that statically reference the changed code, and tests a matched scenario declares.';
         $out[] = '';
+        // Tests linked only by coverage can be most of a suite (a changed middleware): show the first
+        // ones; the JSON result keeps all. Tests linked otherwise are always shown (scenarios link to them).
+        $coverageOnly = 0;
+        $hidden = 0;
         foreach ($tests as $test) {
+            if ('covers_change' === ($test['link'] ?? null) && ++$coverageOnly > self::COVERAGE_TESTS_SHOWN) {
+                ++$hidden;
+                continue;
+            }
             $references = self::list($test['references'] ?? []);
             $detail = match (self::text($test['link'] ?? '')) {
                 'references_change' => \sprintf(
@@ -518,6 +528,9 @@ final class MarkdownRenderer
                 $detail,
                 [] === $declared ? '' : ' · declared by ' . implode(', ', array_map(static fn(string $s): string => '[' . substr($s, 4) . '](#' . self::attr($s) . ')', $declared)),
             );
+        }
+        if ($hidden > 0) {
+            $out[] = \sprintf('- … and %d more tests linked by coverage (%d in all); the JSON result lists every one.', $hidden, $coverageOnly);
         }
     }
 

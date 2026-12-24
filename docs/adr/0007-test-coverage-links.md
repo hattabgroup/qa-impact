@@ -1,6 +1,6 @@
 # ADR 0007: Link tests from PHPUnit XML coverage
 
-**Status:** Proposed (2026-12-23).
+**Status:** Proposed (2026-12-23); direction agreed in discussion #100.
 
 ## Context
 
@@ -10,9 +10,13 @@ These are the tests QA most wants to run for a change. A coverage run records ex
 
 ## Decision
 
-- **Input:** `tests.coverage_xml`, a PHPUnit XML coverage directory (`phpunit --coverage-xml`). Clover is rejected as an input: it counts executions per line and does not say which test ran it.
-- **Trust only matching contents.** Each file of the report carries the SHA-1 of the contents PHPUnit measured. A changed file is used only when that SHA-1 equals its contents at `--head`. Otherwise it is `stale`: nothing is linked for it, and `input.warnings` says so. Paths are matched by the file's path below the report's source root, which is how PHPUnit writes them, confirmed by the SHA-1.
-- **Link:** a test that executed a line of a changed symbol at the head revision is linked as `covers_change`, `proven`: the run shows it. A test already linked another way keeps its link and gains `executions` as evidence. Base-side seeds are not looked up.
+- **Input:** `tests.coverage_xml`, a PHPUnit XML coverage directory (`phpunit --coverage-xml`), PHPUnit 12.5 or later. Clover is rejected as an input: it counts executions per line and does not say which test ran it.
+- **Read what the change needs:** only `index.xml` is read up front (paths, SHA-1s, file names). A file's line data is parsed only for a changed file whose SHA-1 matches.
+- **Trust only matching contents.** Each file of the report carries the SHA-1 of the contents PHPUnit measured (written since php-code-coverage 12.5.0; a report without it is rejected with exit code 2, no fallback). A changed file is used only when that SHA-1 equals its contents at `--head`. Otherwise it is `stale`: nothing is linked for it, and `input.warnings` says so. Paths are matched by the file's path below the report's source root, which is how PHPUnit writes them, confirmed by the SHA-1.
+- **Link:** a test that executed a changed head line of a changed symbol is linked as `covers_change`, `proven`: the run shows the test executed the code (not that it checks it). When no changed line ran (a removal, a signature, a non-executable or unexecuted line), any executed line of the symbol counts; each execution records its `scope`, `changed_lines` or `symbol`. Base-side seeds are not looked up.
+- **Precedence:** coverage is linked last. A test linked by a reference (`references_change`) or a scenario (`declared`) keeps that link and gains `executions` as evidence.
+- **Pest:** a test run as `P\…\XTest::__pest_evaluable_…` is the Pest file the class was generated from (`test:pest:<path>`, as a catalog writes it), with the readable description as the execution's test name.
+- **Report size:** the Markdown report shows the first 20 tests linked only by coverage and the total; the JSON keeps every one.
 - **Result schema 1.3:** adds the link value `covers_change`, the test fields `execution_count` and `executions`, and `coverage.test_coverage`. Following ADR 0005, a document says `1.3` only when the analysis used test coverage. Without it, the result is byte-identical to 1.2 and 1.1 results.
 - **No new dependency:** the report is read with `ext-dom`, which the tool already requires. Index entries that point outside the report directory are rejected.
 

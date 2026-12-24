@@ -72,7 +72,7 @@ final class ImpactAnalyzer
                 $devCode[$side] = DevCode::fromComposer($blobs->read($commit . ':composer.json'), $blobs->read($commit . ':composer.lock'));
             }
             if (null !== $testCoverage) {
-                $coverageMap = CoverageMap::resolve($testCoverage, self::headPhpContents($changes, $blobs));
+                $coverageMap = CoverageMap::resolve($testCoverage, self::headPhpFiles($changes, $blobs));
             }
         } finally {
             $blobs->close();
@@ -232,22 +232,29 @@ final class ImpactAnalyzer
     }
 
     /**
-     * The head contents of every changed PHP file that exists at the head revision, for matching
-     * them with test coverage by SHA-1.
+     * The head contents and changed head line ranges of every changed PHP file that exists at the
+     * head revision, for matching them with test coverage by SHA-1 and narrowing to changed lines.
      *
-     * @return array<string, string|null> path → contents (null when the blob cannot be read)
+     * @return array<string, array{contents: string|null, changed: list<array{int, int}>}>
      */
-    private static function headPhpContents(ChangeSet $changes, BlobReader $blobs): array
+    private static function headPhpFiles(ChangeSet $changes, BlobReader $blobs): array
     {
-        $contents = [];
+        $files = [];
         foreach ($changes->files as $file) {
             if (null === $file->newPath || null === $file->newBlob || !str_ends_with(strtolower($file->newPath), '.php')) {
                 continue;
             }
-            $contents[$file->newPath] = $blobs->read($file->newBlob);
+            $changed = [];
+            foreach ($file->hunks as $hunk) {
+                $range = $hunk->newRange();
+                if (null !== $range) {
+                    $changed[] = [$range->start, $range->end];
+                }
+            }
+            $files[$file->newPath] = ['contents' => $blobs->read($file->newBlob), 'changed' => $changed];
         }
 
-        return $contents;
+        return $files;
     }
 
     /**

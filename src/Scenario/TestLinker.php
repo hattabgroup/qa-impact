@@ -18,9 +18,11 @@ use QaImpact\Model\Strength;
  *                      the reference;
  *   declared           a matched scenario lists the test in `tests:` (a PHPUnit class is looked up
  *                      in the index; when it also references the change it is references_change);
- *   covers_change      with test coverage (tests.coverage_xml), a test executed a line of a changed
- *                      symbol at the head revision; strength is proven, since the run shows it. A test
- *                      linked another way keeps its link and gets the executions as extra evidence.
+ *   covers_change      with test coverage (tests.coverage_xml), a test executed a changed line of a
+ *                      symbol at the head revision (or, when no changed line ran, any line of it);
+ *                      strength is proven: the run shows the test executed the code, not that it
+ *                      checks its behaviour. A test linked by a reference or a catalog keeps that
+ *                      link and gets the executions as extra evidence. Pest tests are linked by file.
  *
  * No name-similarity guesses: `FooTest` is not linked to `Foo` unless it references it.
  */
@@ -33,6 +35,11 @@ final class TestLinker
     private const int REFERENCES_SHOWN = 5;
 
     private const int EXECUTIONS_SHOWN = 5;
+
+    private const string PEST_PREFIX = '__pest_evaluable_';
+
+    /** @var array<string, array<string, string>> side → Pest class name → indexed path */
+    private array $pestClasses = [];
 
     /**
      * @param array<string, Snapshot> $snapshots side → snapshot
@@ -72,8 +79,6 @@ final class TestLinker
             }
         }
 
-        $this->linkCoverage($seeds, $tests);
-
         $byScenario = [];
         foreach ($matches as $match) {
             foreach ($match->scenario->tests as $declared) {
@@ -89,6 +94,9 @@ final class TestLinker
                 $byScenario[$match->scenario->id][] = $existing;
             }
         }
+
+        // Last, so a test linked by a reference or a catalog keeps that link (ADR 0007).
+        $this->linkCoverage($seeds, $tests);
 
         foreach ($tests as $id => $test) {
             $references = \is_array($test['references']) ? $test['references'] : [];
@@ -129,31 +137,107 @@ final class TestLinker
                 continue;
             }
             $location = $seed->location;
-            foreach ($this->coverage->testsFor($location->path, $location->startLine, $location->endLine ?? $location->startLine) as $name) {
-                [$type, $ref] = self::testOf($name);
+            $found = $this->coverage->testsFor($location->path, $location->startLine, $location->endLine ?? $location->startLine);
+            foreach ($found['tests'] as $name) {
+                [$type, $ref, $test, $indexed, $path] = $this->testOf($name);
                 $id = $this->find($tests, 'test:' . $type . ':' . $ref);
                 if (null === $id) {
                     $id = 'test:' . $type . ':' . $ref;
                     $tests[$id] = self::row($id, $type, $ref, 'covers_change', null);
                     $tests[$id]['strength'] = 'proven';
-                    [$tests[$id]['indexed'], $tests[$id]['path']] = 'phpunit' === $type ? $this->located($ref) : [null, null];
+                    $tests[$id]['indexed'] = $indexed;
+                    $tests[$id]['path'] = $path;
                 }
-                $tests[$id]['executions'][] = ['test' => $name, 'symbol' => $seed->node->display, 'rev' => $location->rev, 'path' => $location->path, 'lines' => $location->lines()];
+                $tests[$id]['executions'][] = ['test' => $test, 'symbol' => $seed->node->display, 'rev' => $location->rev, 'path' => $location->path, 'lines' => $location->lines(), 'scope' => $found['scope']];
             }
         }
     }
 
     /**
-     * A PHPUnit test name (`Acme\FooTest::testBar`, `…::testBar with data set #1`, `…::testBar#1`) is
-     * its class; a name without `::` is a .phpt file.
+     * The test a coverage name is, as [type, ref, readable test name, indexed, path]:
+     *   - Pest (`P\Tests\Feature\CheckoutTest::__pest_evaluable_it_pays_with_card`): type pest, ref the
+     *     test file, the name `it pays with card`. Pest names the class after the file (`P\` and the
+     *     path, its first letter upper-cased), which is looked up among the indexed files;
+     *   - PHPUnit (`Acme\FooTest::testBar`, `…::testBar with data set #1`): type phpunit, ref the class;
+     *   - a name without `::` is a .phpt file.
      *
-     * @return array{string, string} type and ref
+     * @return array{string, string, string, bool|null, string|null}
      */
-    private static function testOf(string $name): array
+    private function testOf(string $name): array
     {
         $separator = strpos($name, '::');
+        if (false === $separator) {
+            return ['phpt', $name, $name, null, null];
+        }
+        $class = ltrim(substr($name, 0, $separator), '\\');
+        $method = substr($name, $separator + 2);
+        if (str_starts_with($class, 'P\\') && str_starts_with($method, self::PEST_PREFIX)) {
+            $path = $this->pestFile($class);
 
-        return false === $separator ? ['phpt', $name] : ['phpunit', ltrim(substr($name, 0, $separator), '\\')];
+            return ['pest', $path ?? $class, self::pestName($method), null !== $path, $path];
+        }
+        [$indexed, $path] = $this->located($class);
+
+        return ['phpunit', $class, $name, $indexed, $path];
+    }
+
+    /**
+     * `__pest_evaluable_it_pays_with_card` → `it pays with card`. Pest writes a description with `_`
+     * doubled and every space (or other symbol) as `_`; a data set suffix (`#1`, ` with data set …`) is kept.
+     */
+    private static function pestName(string $method): string
+    {
+        $name = substr($method, \strlen(self::PEST_PREFIX));
+        $suffix = '';
+        if (1 === preg_match('/^(.*?)((?:#\S+| with data set .*)?)$/s', $name, $m)) {
+            [$name, $suffix] = [$m[1], $m[2]];
+        }
+
+        // One pass, longest first: `__` back to `_`, then each `_` left to a space.
+        return trim(strtr($name, ['__' => '_', '_' => ' '])) . $suffix;
+    }
+
+    /**
+     * The indexed file a Pest class was generated from. Pest names the class `P\` and the file's
+     * path (its first letter upper-cased, the basename cut at its first dot, every character that
+     * is not a letter, a digit or a separator removed), so each indexed PHP file is named the same
+     * way and compared.
+     */
+    private function pestFile(string $class): ?string
+    {
+        foreach (['head', 'base'] as $side) {
+            if (!isset($this->snapshots[$side])) {
+                continue;
+            }
+            if (!isset($this->pestClasses[$side])) {
+                $this->pestClasses[$side] = [];
+                foreach ($this->reader->paths($this->snapshots[$side]) as $path) {
+                    if (str_ends_with($path, '.php')) {
+                        $this->pestClasses[$side][self::pestClassOf($path)] ??= $path;
+                    }
+                }
+            }
+            if (isset($this->pestClasses[$side][$class])) {
+                return $this->pestClasses[$side][$class];
+            }
+        }
+
+        return null;
+    }
+
+    /** `tests/Feature/api_checkout.test.php` → `P\Tests\Feature\apicheckout`, as Pest's TestCaseFactory does. */
+    private static function pestClassOf(string $path): string
+    {
+        $basename = basename($path, '.php');
+        $dot = strpos($basename, '.');
+        if (false !== $dot) {
+            $basename = substr($basename, 0, $dot);
+        }
+        $dir = \dirname(ucfirst($path));
+        $relative = str_replace('/', '\\', ('.' === $dir ? '' : $dir . '/') . $basename);
+        $relative = (string) preg_replace('|%[a-fA-F0-9][a-fA-F0-9]|', '', $relative);
+
+        return 'P\\' . (string) preg_replace('/[^\p{L}\p{N}\\\\]/u', '', str_replace(['\\\'', '\\"'], '', $relative));
     }
 
     /**

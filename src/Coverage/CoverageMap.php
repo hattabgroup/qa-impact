@@ -6,59 +6,70 @@ namespace QaImpact\Coverage;
 
 /**
  * The coverage of the changed files at the head revision. A changed file is `matched` when the
- * report has a file with its path (see CoveredFile::matchesPath()) and the same SHA-1 as its head
+ * report has a file with its path (CoverageEntry::matchesPath()) and the same SHA-1 as its head
  * contents, `stale` when the report has its path but was measured on other contents, and
  * `not_covered` when no test executed it (or the report's source root does not include it).
- * Only matched files link tests: a stale report would name tests for lines that moved.
+ * Only matched files link tests, and only their XML is parsed: a stale report would name tests
+ * for lines that moved.
+ *
+ * Within a changed symbol, the tests are those that executed a changed head line (scope
+ * `changed_lines`). When no changed head line was executed, the symbol's whole range is used
+ * (scope `symbol`): the change is then a removal, a signature or a non-executable line, and the
+ * tests that ran the symbol are the ones that reach it. The report lists only executed lines, so
+ * an executable changed line that no test ran also falls back to the symbol.
  */
 final readonly class CoverageMap
 {
-    public const string MATCHED = 'matched';
-    public const string STALE = 'stale';
-    public const string NOT_COVERED = 'not_covered';
+    public const string SCOPE_CHANGED_LINES = 'changed_lines';
+    public const string SCOPE_SYMBOL = 'symbol';
 
     /**
-     * @param array<string, CoveredFile> $matched path → file
-     * @param list<string>               $stale   paths, sorted
-     * @param list<string>               $notCovered paths, sorted
+     * @param array<string, CoveredFile>              $matched    path → file
+     * @param array<string, list<array{int, int}>>    $changed    path → changed head line ranges
+     * @param list<string>                            $stale      paths, sorted
+     * @param list<string>                            $notCovered paths, sorted
      */
     private function __construct(
         public string $source,
         private array $matched,
+        private array $changed,
         public array $stale,
         public array $notCovered,
     ) {}
 
     public static function empty(): self
     {
-        return new self('', [], [], []);
+        return new self('', [], [], [], []);
     }
 
     /**
-     * @param array<string, string|null> $headContents changed PHP path at head → its contents (null when unreadable)
+     * @param array<string, array{contents: string|null, changed: list<array{int, int}>}> $headFiles changed PHP path at
+     *        head → its contents (null when unreadable) and its changed line ranges at head
      */
-    public static function resolve(PhpunitXmlCoverage $coverage, array $headContents): self
+    public static function resolve(PhpunitXmlCoverage $coverage, array $headFiles): self
     {
         $matched = [];
+        $changed = [];
         $stale = [];
         $notCovered = [];
-        ksort($headContents, \SORT_STRING);
-        foreach ($headContents as $path => $contents) {
+        ksort($headFiles, \SORT_STRING);
+        foreach ($headFiles as $path => $file) {
             $candidates = $coverage->candidates($path);
             if ([] === $candidates) {
                 $notCovered[] = $path;
                 continue;
             }
-            $sha1 = null === $contents ? null : sha1($contents);
-            $same = array_values(array_filter($candidates, static fn(CoveredFile $file): bool => $file->sha1 === $sha1));
+            $sha1 = null === $file['contents'] ? null : sha1($file['contents']);
+            $same = array_values(array_filter($candidates, static fn(CoverageEntry $entry): bool => $entry->sha1 === $sha1));
             if ([] === $same) {
                 $stale[] = $path;
                 continue;
             }
-            $matched[$path] = $same[0];
+            $matched[$path] = $coverage->file($same[0]);
+            $changed[$path] = $file['changed'];
         }
 
-        return new self($coverage->directory, $matched, $stale, $notCovered);
+        return new self($coverage->directory, $matched, $changed, $stale, $notCovered);
     }
 
     public function isEmpty(): bool
@@ -67,13 +78,29 @@ final readonly class CoverageMap
     }
 
     /**
-     * The tests that executed a line of the range of a matched file, sorted; [] otherwise.
+     * The tests that executed a changed head line of the symbol's range, or else any line of it,
+     * sorted, with the scope used; no tests for a file that is not matched.
      *
-     * @return list<string>
+     * @return array{tests: list<string>, scope: string}
      */
     public function testsFor(string $path, int $startLine, int $endLine): array
     {
-        return isset($this->matched[$path]) ? $this->matched[$path]->testsBetween($startLine, $endLine) : [];
+        if (!isset($this->matched[$path])) {
+            return ['tests' => [], 'scope' => self::SCOPE_SYMBOL];
+        }
+        $file = $this->matched[$path];
+        $tests = [];
+        foreach ($this->changed[$path] ?? [] as [$start, $end]) {
+            $tests = [...$tests, ...$file->testsBetween(max($start, $startLine), min($end, $endLine))];
+        }
+        if ([] !== $tests) {
+            $tests = array_values(array_unique($tests));
+            sort($tests, \SORT_STRING);
+
+            return ['tests' => $tests, 'scope' => self::SCOPE_CHANGED_LINES];
+        }
+
+        return ['tests' => $file->testsBetween($startLine, $endLine), 'scope' => self::SCOPE_SYMBOL];
     }
 
     /**

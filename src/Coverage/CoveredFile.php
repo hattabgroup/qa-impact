@@ -39,13 +39,4 @@ final readonly class CoveredFile
 
         return $tests;
     }
-
-    /**
-     * Whether a repository path is this file: the same path, or the path ends with `/` and this
-     * file's path (the report's source root is usually a directory of the repository).
-     */
-    public function matchesPath(string $repositoryPath): bool
-    {
-        return $repositoryPath === $this->path || str_ends_with($repositoryPath, '/' . $this->path);
-    }
 }
