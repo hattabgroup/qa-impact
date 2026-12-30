@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-30
+
+The dashboard's **Run a report** page warns when a range would cover far more commits than you expect. The settings, the JSON result and the index don't change, so upgrading only takes the new image. Use `ghcr.io/hattabgroup/qa-impact:0.2.7`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
+
+### Added
+
+- **Run a report asks when a range starts on a merged branch.** A commit made on a feature branch lacks what was already on `dev` when the branch was merged. A range from that commit to `dev` therefore had all of it too: 672 commits instead of 6 in a real case. The page now says so before it runs, and offers to start just before the merge. See [docs/dashboard.md](docs/dashboard.md#3-run-a-report).
+
 ## [0.2.6] - 2026-12-30
 
 The dashboard's **Run a report** page compares more than branches: one commit, or any commit, branch or tag with another. The environment variables, the JSON result and the index don't change, so upgrading only takes the new image. Use `ghcr.io/hattabgroup/qa-impact:0.2.6`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
@@ -232,7 +240,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.6...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.7...HEAD
+[0.2.7]: https://github.com/hattabgroup/qa-impact/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/hattabgroup/qa-impact/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/hattabgroup/qa-impact/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/hattabgroup/qa-impact/compare/v0.2.3...v0.2.4

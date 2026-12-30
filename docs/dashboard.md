@@ -84,6 +84,7 @@ Some ranges: `a6ca210` to `c1bcf97`, `v1.2.0` to `v1.3.0`, or `v1.3.0` to `main`
 
 **In a range, From is the starting point,** so its own changes are not in the report, as in Git. Tick **Include the first commit's own changes** to start one commit earlier.
 - From must be the older one. Otherwise the form asks you to swap them.
+- Choose a From that is on the same branch as To. When it was made on another branch and merged later, the range also has everything that was there before the merge. The page then says how many commits that is, and offers to start just before the merge, or to run it anyway.
 - When From is not part of To's history, such as two release branches, the two versions are compared directly. Changes made only in From then show up as undone, and the report's page says so.
 
 **The password** is the same one as for **Generate test cases** (`QA_IMPACT_GENERATE_PASSWORD`).

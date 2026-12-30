@@ -27,7 +27,9 @@ use QaImpact\TestCases\Settings;
  *   POST /r/<project>/<id>/test-cases  generate the test cases (password, replace=1 to replace them)
  *   /run                          the form that runs a report (?project=, ?compare=branch, commit or range)
  *   POST /run                     run it (project, compare, password; regenerate=1 when one exists), with
- *                                 branch and target, commit, or from, to and include_from=1
+ *                                 branch and target, commit, or from, to and include_from=1; when from
+ *                                 came in with a merge, keep_from=1 runs it anyway and use_from=<commit>
+ *                                 starts there instead
  *   /run/<project>/<run id>       a run: running, failed, or done (then the report)
  */
 final class Dashboard
@@ -473,9 +475,12 @@ final class Dashboard
         foreach (match ($kind) {
             RunKind::Branch => ['branch', 'target'],
             RunKind::Commit => ['commit'],
-            RunKind::Range => ['from', 'to', 'include_from'],
+            RunKind::Range => ['from', 'to', 'include_from', 'keep_from'],
         } as $name) {
             $values[$name] = $field($name);
+        }
+        if (RunKind::Range === $kind && '' !== $field('use_from')) {
+            $values = ['from' => $field('use_from'), 'include_from' => '', 'keep_from' => ''] + $values;
         }
         if (null !== $this->runs->problem()) {
             return $this->runForm(null);
@@ -497,7 +502,16 @@ final class Dashboard
 
         $repository = (string) $this->runs->repository($project);
         try {
-            $request = self::comparison(new Branches($repository), $kind, $values);
+            $branches = new Branches($repository);
+            $request = self::comparison($branches, $kind, $values);
+            $start = $request['start'] ?? null;
+            unset($request['start']);
+            if (null !== $start && true !== ($request['diverged'] ?? null) && '1' !== ($values['keep_from'] ?? '')) {
+                $merged = $branches->mergedStart($start, $request['base'], $request['head']);
+                if (null !== $merged) {
+                    return $this->mergedStart($project, $values, $start, $merged);
+                }
+            }
         } catch (QaImpactException $e) {
             return $this->runForm($project, $kind, self::e($e->getMessage()), 400, $values);
         }
@@ -543,6 +557,39 @@ final class Dashboard
     }
 
     /**
+     * Asks before running a range whose start came in with a merge (Branches::mergedStart()): start
+     * just before the merge, or run it anyway.
+     *
+     * @param array<string, string>                                                                             $values
+     * @param array{merge: string, subject: string, before: string, earlier: int, commits: int, suggested: int} $merged
+     */
+    private function mergedStart(string $project, array $values, string $start, array $merged): Response
+    {
+        $hidden = '';
+        foreach (['project' => $project, 'compare' => RunKind::Range->value, 'from' => $values['from'], 'to' => $values['to'], 'include_from' => $values['include_from']] as $name => $value) {
+            $hidden .= \sprintf('<input type="hidden" name="%s" value="%s">', $name, self::e($value));
+        }
+        $from = substr($start, 0, 7) === substr($values['from'], 0, 7) ? substr($start, 0, 7) : \sprintf('%s (%s)', $values['from'], substr($start, 0, 7));
+        $before = substr($merged['before'], 0, 7);
+        $body = '<p><a href="' . self::e(self::runUrl($project, RunKind::Range)) . '">← Run a report</a></p><h1>Check the starting point</h1>'
+            . \sprintf(
+                '<p class="notice failed"><strong>%s</strong> was made on another branch, and came in with the merge %s (%s). This range therefore also has %d commit(s) that were there before that merge: %d in all.</p>',
+                self::e($from),
+                self::e(substr($merged['merge'], 0, 7)),
+                self::e($merged['subject']),
+                $merged['earlier'],
+                $merged['commits'],
+            )
+            . \sprintf('<p>To report only the merged branch and what came after it, start at <strong>%s</strong>, the commit just before the merge: %d commit(s).</p>', self::e($before), $merged['suggested'])
+            . '<form class="run" method="post" action="/run">' . $hidden
+            . '<input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>'
+            . \sprintf('<button type="submit" name="use_from" value="%s">Start at %s</button>', self::e($merged['before']), self::e($before))
+            . '<button type="submit" name="keep_from" value="1">Run it anyway</button></form>';
+
+        return new Response(200, $this->layout('Check the starting point', $body));
+    }
+
+    /**
      * What is wrong with the form's values, or null.
      *
      * @param array<string, string> $values
@@ -565,11 +612,12 @@ final class Dashboard
     }
 
     /**
-     * Fetches what the form names, and returns the run to start (ReportStore::startRun()).
+     * Fetches what the form names, and returns the run to start (ReportStore::startRun()), with the
+     * commit a range is counted from ("start").
      *
      * @param array<string, string> $values
      *
-     * @return array{kind: RunKind, label: string, head: string, base: string, diverged?: bool, branch?: string, target?: string, target_head?: string}
+     * @return array{kind: RunKind, label: string, head: string, base: string, diverged?: bool, start?: string, branch?: string, target?: string, target_head?: string}
      */
     private static function comparison(Branches $branches, RunKind $kind, array $values): array
     {
