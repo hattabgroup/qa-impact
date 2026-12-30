@@ -236,6 +236,57 @@ final class DashboardRunTest extends TestCase
         self::assertSame([RunKind::Range, 'v1.1.0^..v1.1.0', $this->base, $first], $range('v1.1.0', 'v1.1.0', '1'), 'only the first commit');
     }
 
+    public function testARangeThatStartsOnAMergedBranchAsksFirst(): void
+    {
+        // Like a feature branch cut from main and merged into dev, which is ahead of main.
+        $this->origin->checkout('dev');
+        $this->origin->write('one.php', "<?php\n")->commit('dev: one');
+        $before = $this->origin->write('two.php', "<?php\n")->commit('dev: two');
+        $this->origin->git('checkout', '--quiet', '-b', 'ASB-827', 'main');
+        $feature = $this->origin->write('rule.php', "<?php\n")->commit('ASB-827: the rule');
+        $this->origin->checkout('dev');
+        $merge = $this->origin->merge('ASB-827', 'Merge <ASB-827> into dev');
+        $head = $this->origin->write('rule.php', "<?php // v2\n")->commit('ASB-827: v2');
+        $this->origin->checkout('main');
+        $form = ['compare' => 'range', 'from' => substr($feature, 0, 8), 'to' => 'dev'];
+
+        $page = $this->post($form);
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString(\sprintf('<strong>%s</strong> was made on another branch, and came in with the merge %s (Merge &lt;ASB-827&gt; into dev). This range therefore also has 2 commit(s) that were there before that merge: 4 in all.', substr($feature, 0, 7), substr($merge, 0, 7)), $page->body);
+        self::assertStringContainsString(\sprintf('start at <strong>%s</strong>, the commit just before the merge: 3 commit(s).', substr($before, 0, 7)), $page->body);
+        self::assertStringContainsString(\sprintf('<button type="submit" name="use_from" value="%s">', $before), $page->body);
+        self::assertStringContainsString('<button type="submit" name="keep_from" value="1">Run it anyway</button>', $page->body);
+        self::assertStringNotContainsString('secret', $page->body);
+        self::assertSame([], $this->started);
+        self::assertStringContainsString('<strong>ASB-827 (' . substr($feature, 0, 7) . ')</strong>', $this->post(['from' => 'ASB-827'] + $form)->body, 'a branch is named with its commit');
+        self::assertStringContainsString('Check the starting point', $this->post($form + ['include_from' => '1'])->body);
+
+        $short = substr($before, 0, 7);
+        self::assertSame([RunKind::Range, $short . '..dev', $before, $head], $this->started($form + ['include_from' => '1', 'use_from' => $before]), 'before the merge, without its own changes');
+        self::assertSame([RunKind::Range, substr($feature, 0, 8) . '..dev', $feature, $head], $this->started($form + ['keep_from' => '1']));
+
+        // A start on dev itself, or on a branch that missed nothing, needs no question.
+        self::assertSame($merge, $this->started(['from' => $merge] + $form)[2]);
+        self::assertSame($before, $this->started(['from' => $before] + $form)[2]);
+        $this->origin->git('checkout', '--quiet', '-b', 'ASB-828', 'dev');
+        $late = $this->origin->write('late.php', "<?php\n")->commit('ASB-828');
+        $this->origin->checkout('dev');
+        $this->origin->merge('ASB-828', 'Merge ASB-828 into dev');
+        $this->origin->checkout('main');
+        self::assertSame($late, $this->started(['from' => $late] + $form)[2]);
+
+        self::assertSame(403, $this->post($form + ['use_from' => $before, 'password' => 'guess'])->status);
+        self::assertSame(400, $this->post($form + ['use_from' => '--all'])->status);
+    }
+
+    public function testARunAnywayAnswerIsKeptWhenTheReportExists(): void
+    {
+        $this->storeReport('explicit');
+        $page = $this->post(['compare' => 'range', 'from' => $this->base, 'to' => 'ZNB-551', 'keep_from' => '1']);
+
+        self::assertStringContainsString('<input type="hidden" name="keep_from" value="1">', $page->body, 're-generating does not ask again');
+    }
+
     public function testADivergedRangeRunsWithANotice(): void
     {
         $main = $this->origin->write('hotfix.php', "<?php\n")->commit('main: a hotfix');

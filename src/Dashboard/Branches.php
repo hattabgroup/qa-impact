@@ -124,7 +124,8 @@ final class Branches
      * The commits between two points, each a branch, a tag or a commit hash. The changes of $from
      * itself are left out, unless $includeFrom starts from its first parent.
      *
-     * @return array{head: string, base: string, diverged: bool} diverged: $from is not an ancestor of $to
+     * @return array{head: string, base: string, diverged: bool, start: string} diverged: $from is not an
+     *                                                                          ancestor of $to; start: the commit of $from
      *
      * @throws InvalidInputException|HistoryUnavailableException with a message for the page
      */
@@ -142,7 +143,57 @@ final class Branches
             throw new InvalidInputException(\sprintf('%s is older than %s. Swap them: From is the older one.', $to, $from));
         }
 
-        return ['head' => $end->commit, 'base' => $includeFrom ? $this->firstParent($start->commit) : $start->commit, 'diverged' => $diverged];
+        return ['head' => $end->commit, 'base' => $includeFrom ? $this->firstParent($start->commit) : $start->commit, 'diverged' => $diverged, 'start' => $start->commit];
+    }
+
+    /**
+     * Whether the start of a range was made on a branch that was merged later into the line of
+     * commits that leads to $head. The range then also holds everything that was on that line before
+     * the merge and not on the branch, often far more than the person expects. The commit just
+     * before the merge is the better start: the range is then the merged branch and what came after.
+     *
+     * @param string $start the commit the range is counted from, an ancestor of $head
+     * @param string $base  the report's base: $start, or its first parent
+     *
+     * "merge" brought $start in, "before" is its first parent, and "earlier" counts the commits that
+     * were there already. "commits" and "suggested" are the size of the range from $base, and from
+     * before the merge.
+     *
+     * @return array{merge: string, subject: string, before: string, earlier: int, commits: int, suggested: int}|null null: the start is fine
+     */
+    public function mergedStart(string $start, string $base, string $head): ?array
+    {
+        if ((new RevisionResolver($this->git))->isShallow()) {
+            return null; // the history is cut, so the counts would be wrong
+        }
+        // First parents only: the line of commits made on, or merged into, the branch of $head. Newest first.
+        $line = array_values(array_filter(explode("\n", $this->git->mustRun(['rev-list', '--first-parent', $head, '^' . $start]))));
+        if ([] === $line) {
+            return null;
+        }
+        // From some commit on, the whole line contains $start. That commit is the merge.
+        [$contains, $lacks] = [0, \count($line)];
+        while ($lacks - $contains > 1) {
+            $middle = intdiv($contains + $lacks, 2);
+            if ($this->git->run(['merge-base', '--is-ancestor', $start, $line[$middle]])->isSuccessful()) {
+                $contains = $middle;
+            } else {
+                $lacks = $middle;
+            }
+        }
+        $merge = $line[$contains];
+        $before = $this->firstParent($merge);
+        $count = fn(string $from, string $to): int => (int) trim($this->git->mustRun(['rev-list', '--count', $from . '..' . $to]));
+        $earlier = $before === $start ? 0 : $count($start, $before);
+        if (0 === $earlier) {
+            return null;
+        }
+        [$commits, $suggested] = [$count($base, $head), $count($before, $head)];
+
+        return $suggested >= $commits ? null : [
+            'merge' => $merge, 'subject' => trim($this->git->mustRun(['log', '-1', '--no-color', '--format=%s', $merge])),
+            'before' => $before, 'earlier' => $earlier, 'commits' => $commits, 'suggested' => $suggested,
+        ];
     }
 
     /** The commit of a branch or tag of origin (a branch wins), or of a commit hash. */
