@@ -62,6 +62,20 @@ final class WritersTest extends TestCase
         }
     }
 
+    public function testARefusalNamesItsCategoryWhenItHasOne(): void
+    {
+        foreach (['cyber' => 'Claude declined to write the test cases (cyber).', '' => 'Claude declined to write the test cases.'] as $category => $message) {
+            $details = ['type' => 'refusal', 'category' => '' === $category ? null : $category, 'explanation' => null];
+            $writer = new AnthropicWriter(client: $this->anthropic(new Response(200, ['Content-Type' => 'text/event-stream'], self::stream('', 'refusal', $details))));
+            try {
+                $writer->write('s', 'u', []);
+                self::fail('No exception for a refusal');
+            } catch (TransientException $e) {
+                self::assertSame($message, $e->getMessage());
+            }
+        }
+    }
+
     public function testAnApiErrorIsReported(): void
     {
         $writer = new AnthropicWriter(client: $this->anthropic(new Response(401, ['Content-Type' => 'application/json'], '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}')));
@@ -161,14 +175,17 @@ final class WritersTest extends TestCase
         return new HttpClient(['handler' => $stack]);
     }
 
-    private static function stream(string $text, string $stopReason): string
+    /**
+     * @param array<string, string|null>|null $stopDetails
+     */
+    private static function stream(string $text, string $stopReason, ?array $stopDetails = null): string
     {
         $events = [
             'message_start' => ['type' => 'message_start', 'message' => ['id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-opus-5-5', 'content' => [], 'stop_reason' => null, 'stop_sequence' => null, 'usage' => ['input_tokens' => 1200, 'output_tokens' => 1]]],
             'content_block_start' => ['type' => 'content_block_start', 'index' => 0, 'content_block' => ['type' => 'text', 'text' => '']],
             'content_block_delta' => ['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => $text]],
             'content_block_stop' => ['type' => 'content_block_stop', 'index' => 0],
-            'message_delta' => ['type' => 'message_delta', 'delta' => ['stop_reason' => $stopReason, 'stop_sequence' => null], 'usage' => ['output_tokens' => 340]],
+            'message_delta' => ['type' => 'message_delta', 'delta' => ['stop_reason' => $stopReason, 'stop_sequence' => null, 'stop_details' => $stopDetails], 'usage' => ['output_tokens' => 340]],
             'message_stop' => ['type' => 'message_stop'],
         ];
         $sse = '';

@@ -6,6 +6,7 @@ namespace QaImpact\TestCases;
 
 use Anthropic\Beta\Messages\BetaFallbackBlock;
 use Anthropic\Beta\Messages\BetaOutputConfig\Effort;
+use Anthropic\Beta\Messages\BetaRefusalStopDetails;
 use Anthropic\Beta\Messages\BetaTextBlock;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\AnthropicException;
@@ -72,7 +73,8 @@ final readonly class AnthropicWriter implements Writer
         }
 
         if ('refusal' === $message->stopReason) {
-            $category = $message->stopDetails?->category;
+            // Since SDK 1.25, other stop reasons have details too, without a category.
+            $category = $message->stopDetails instanceof BetaRefusalStopDetails ? $message->stopDetails->category : null;
             throw new TransientException('Claude declined to write the test cases' . (null === $category ? '.' : \sprintf(' (%s).', $category)));
         }
         if ('max_tokens' === $message->stopReason) {
