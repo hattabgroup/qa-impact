@@ -28,7 +28,7 @@ final class ReportStore
     /** Seconds after which a test case generation that has not finished counts as failed. */
     public const int GENERATION_TIMEOUT = 900;
     private const string TEST_CASES_STATUS = 'test-cases.status.json';
-    /** The branches a report from the dashboard's "Run a report" compared, in the report's folder. */
+    /** What a report from the dashboard's "Run a report" compared, in the report's folder. */
     public const string RUN_INFO = 'run.json';
     /** Seconds after which a report run from the dashboard that has not finished counts as failed. */
     public const int RUN_TIMEOUT = 3600;
@@ -203,24 +203,44 @@ final class ReportStore
     }
 
     /**
-     * The branches a report run from the dashboard compared, or null for other reports.
+     * What a report run from the dashboard compared, or null for other reports.
      *
-     * @return array{branch: string, target: string}|null
+     * @return array{kind: RunKind, label: string, diverged: bool}|null
      */
     public function runInfo(StoredReport $report): ?array
     {
         $info = json_decode((string) @file_get_contents($this->file($report, self::RUN_INFO)), true);
 
-        return \is_array($info) && \is_string($info['branch'] ?? null) && \is_string($info['target'] ?? null)
-            ? ['branch' => $info['branch'], 'target' => $info['target']]
-            : null;
+        return \is_array($info) && (\is_string($info['label'] ?? null) || \is_string($info['branch'] ?? null)) ? self::comparison($info) : null;
+    }
+
+    /**
+     * What a run compares, from its status.json or a report's run.json. Older files name only the
+     * branches.
+     *
+     * @param array<mixed> $data
+     *
+     * @return array{kind: RunKind, label: string, diverged: bool}
+     */
+    private static function comparison(array $data): array
+    {
+        $string = static fn(string $key): string => \is_string($data[$key] ?? null) ? $data[$key] : '';
+
+        return [
+            'kind' => RunKind::tryFrom($string('kind')) ?? RunKind::Branch,
+            'label' => '' !== $string('label') ? $string('label') : $string('branch') . ' → ' . $string('target'),
+            'diverged' => true === ($data['diverged'] ?? null),
+        ];
     }
 
     /**
      * Claims a report run for a project: one runs at a time per project, so two people, or two
      * clicks, start one. Returns the run's id, or null when one runs already.
      *
-     * @param array{repository: string, branch: string, target: string, head: string, base: string, target_head: string} $request
+     * A branch run names its branch, target and target_head. The other kinds have a label instead;
+     * "diverged" says that the base of a range is not an ancestor of its head.
+     *
+     * @param array{repository: string, head: string, base: string, kind?: RunKind, label?: string, diverged?: bool, branch?: string, target?: string, target_head?: string} $request
      */
     public function startRun(string $project, array $request, ?int $now = null): ?string
     {
@@ -258,7 +278,7 @@ final class ReportStore
      * A report run: its request, and its state. A run that has gone on for longer than RUN_TIMEOUT
      * counts as failed: its process ended or hangs.
      *
-     * @return array{state: 'running'|'done'|'failed', started_at: string, finished_at: ?string, report: ?string, error: ?string, repository: string, branch: string, target: string, head: string, base: string, target_head: string}|null
+     * @return array{state: 'running'|'done'|'failed', started_at: string, finished_at: ?string, report: ?string, error: ?string, kind: RunKind, label: string, diverged: bool, repository: string, branch: string, target: string, head: string, base: string, target_head: string}|null
      */
     public function runStatus(string $project, string $id, ?int $now = null): ?array
     {
@@ -280,16 +300,20 @@ final class ReportStore
 
         return [
             'state' => $state, 'started_at' => $status['started_at'], 'finished_at' => $optional('finished_at'), 'report' => $optional('report'), 'error' => $error,
+            ...self::comparison($status),
             'repository' => $string('repository'), 'branch' => $string('branch'), 'target' => $string('target'),
             'head' => $string('head'), 'base' => $string('base'), 'target_head' => $string('target_head'),
         ];
     }
 
-    /** Ends a run with the report it stored, and records the branches in the report's folder. A run that took longer than RUN_TIMEOUT still ends as done. */
+    /** Ends a run with the report it stored, and records what it compared in the report's folder. A run that took longer than RUN_TIMEOUT still ends as done. */
     public function finishRun(string $project, string $id, StoredReport $report, ?int $now = null): void
     {
         $status = $this->runStatus($project, $id, $now) ?? throw new InvalidInputException(\sprintf('No run %s/%s in %s.', $project, $id, $this->directory));
-        $this->writeFile($this->file($report, self::RUN_INFO), self::json(['branch' => $status['branch'], 'target' => $status['target'], 'run' => $id]));
+        $this->writeFile($this->file($report, self::RUN_INFO), self::json([
+            'kind' => $status['kind'], 'label' => $status['label'], 'diverged' => $status['diverged'],
+            'branch' => $status['branch'], 'target' => $status['target'], 'run' => $id,
+        ]));
         $this->writeFile($this->runFile($project, $id, self::RUN_STATUS), self::json(['state' => 'done', 'finished_at' => gmdate('Y-m-d\TH:i:s\Z', $now ?? time()), 'report' => $report->id, 'error' => null] + $status));
     }
 

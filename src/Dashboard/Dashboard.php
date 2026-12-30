@@ -4,29 +4,30 @@ declare(strict_types=1);
 
 namespace QaImpact\Dashboard;
 
-use QaImpact\Change\ComparisonMode;
 use QaImpact\Cli\Application;
-use QaImpact\Exception\InvalidInputException;
+use QaImpact\Exception\QaImpactException;
 use QaImpact\Report\HtmlRenderer;
 use QaImpact\Result\JsonWriter;
 use QaImpact\Store\ReportQuery;
 use QaImpact\Store\ReportStore;
+use QaImpact\Store\RunKind;
 use QaImpact\Store\StoredReport;
 use QaImpact\TestCases\Settings;
 
 /**
  * The dashboard's pages: the reports in a store, searchable, and each report with the commits it
  * covers. Read-only, except for two forms, each behind the same password: one starts writing test
- * cases for a report (docs/test-cases.md), the other runs a report for a branch against its target
- * branch (docs/dashboard.md, "Run a report").
+ * cases for a report (docs/test-cases.md), the other runs a report for a branch, one commit
+ * or a range (docs/dashboard.md, "Run a report").
  *
  *   /                             the reports, newest first (?q= search, ?project=, ?environment=, ?status=, ?page=)
  *   /r/<project>/<id>             one report, with its test cases
  *   /r/<project>/<id>/<file>      qa-impact.json, qa-impact.md, qa-impact.html (the report as one page),
  *                                 test-cases.json, test-cases.md or test-cases.csv
  *   POST /r/<project>/<id>/test-cases  generate the test cases (password, replace=1 to replace them)
- *   /run                          the form that runs a report for a branch (?project=)
- *   POST /run                     run it (project, branch, target, password; regenerate=1 when one exists)
+ *   /run                          the form that runs a report (?project=, ?compare=branch, commit or range)
+ *   POST /run                     run it (project, compare, password; regenerate=1 when one exists), with
+ *                                 branch and target, commit, or from, to and include_from=1
  *   /run/<project>/<run id>       a run: running, failed, or done (then the report)
  */
 final class Dashboard
@@ -86,7 +87,7 @@ final class Dashboard
             return $this->reports($query);
         }
         if ('/run' === $path) {
-            return 'POST' === $method ? $this->requestRun($form, $headers) : $this->runForm(\is_string($query['project'] ?? null) ? $query['project'] : null);
+            return 'POST' === $method ? $this->requestRun($form, $headers) : $this->runForm(\is_string($query['project'] ?? null) ? $query['project'] : null, self::kind($query));
         }
         if (1 === preg_match('#^/run/([^/]+)/([^/]+)$#', $path, $run)) {
             return $this->run($run[1], $run[2]);
@@ -156,7 +157,7 @@ final class Dashboard
                 self::e(self::url($report)),
                 self::e(self::date($report->generatedAt)),
                 self::e($report->project),
-                self::e($report->environment ?? $this->branchLabel($report) ?? '–'),
+                self::e($report->environment ?? $this->store->runInfo($report)['label'] ?? '–'),
                 self::e(substr($report->base, 0, 7)),
                 self::e(substr($report->head, 0, 7)),
                 self::status($report->status),
@@ -188,8 +189,9 @@ final class Dashboard
     private function report(StoredReport $report, ?string $notice = null, int $status = 200): Response
     {
         $markdown = @file_get_contents($this->store->file($report, JsonWriter::MARKDOWN_FILE));
-        $branches = $this->branchLabel($report);
-        $title = $report->project . ' · ' . ($report->environment ?? $branches ?? $report->mode) . ' · ' . substr($report->base, 0, 7) . '..' . substr($report->head, 0, 7);
+        $run = $this->store->runInfo($report);
+        $compared = $run['label'] ?? null;
+        $title = $report->project . ' · ' . ($report->environment ?? $compared ?? $report->mode) . ' · ' . substr($report->base, 0, 7) . '..' . substr($report->head, 0, 7);
 
         $facts = [
             'Status' => self::status($report->status),
@@ -197,7 +199,7 @@ final class Dashboard
             'Project' => self::e($report->project),
             'Environment' => self::e($report->environment ?? '–'),
             'Mode' => self::e($report->mode),
-            ...(null === $branches ? [] : ['Branches' => self::e($branches) . ' <span class="muted">(run from this dashboard)</span>']),
+            ...(null === $run ? [] : [(RunKind::Branch === $run['kind'] ? 'Branches' : 'Compared') => self::e($run['label']) . ' <span class="muted">(run from this dashboard)</span>']),
             'Base' => '<span class="mono">' . self::e($report->base) . '</span>',
             'Head' => '<span class="mono">' . self::e($report->head) . '</span>',
             'Report id' => '<span class="mono">' . self::e($report->id) . '</span>',
@@ -206,7 +208,7 @@ final class Dashboard
         foreach ($facts as $label => $value) {
             $body .= '<dt>' . self::e($label) . '</dt><dd>' . $value . '</dd>';
         }
-        $body .= '</dl><ul class="downloads">';
+        $body .= '</dl>' . (true === ($run['diverged'] ?? null) ? self::divergedNotice() : '') . '<ul class="downloads">';
         foreach ([JsonWriter::JSON_FILE => 'JSON', JsonWriter::MARKDOWN_FILE => 'Markdown', 'qa-impact.html' => 'HTML page'] as $file => $label) {
             $body .= \sprintf('<li><a href="%s/%s">%s</a></li>', self::e(self::url($report)), $file, $label);
         }
@@ -346,19 +348,18 @@ final class Dashboard
     }
 
     /**
-     * The form that runs a report for a branch: the project (links, when there are several), the
-     * branch, the target branch it is compared with, and the password.
+     * The form that runs a report: the project (links, when there are several), what to compare
+     * (links), the fields of that choice, and the password.
      *
-     * @param array{branch?: string, target?: string} $values the form's last values, after an error
+     * @param array<string, string> $values the form's last values, after an error
      */
-    private function runForm(?string $project, ?string $notice = null, int $status = 200, array $values = []): Response
+    private function runForm(?string $project, RunKind $kind = RunKind::Branch, ?string $notice = null, int $status = 200, array $values = []): Response
     {
         if (null !== $this->runs->problem()) {
             return new Response(403, $this->layout('Run a report', '<p><a href="/">← All reports</a></p><h1>Run a report</h1><p class="empty">Running reports is not enabled on this dashboard. See docs/dashboard.md, "Run a report".</p>'));
         }
         $projects = array_keys($this->runs->repositories);
         $project = null !== $project && \in_array($project, $projects, true) ? $project : $projects[0];
-        $targets = (new Branches((string) $this->runs->repository($project)))->targets($this->runs->targets);
 
         $body = '<p><a href="/">← All reports</a></p><h1>Run a report</h1>';
         if (null !== $notice) {
@@ -367,30 +368,97 @@ final class Dashboard
         if (\count($projects) > 1) {
             $links = array_map(static fn(string $p): string => $p === $project
                 ? '<strong>' . self::e($p) . '</strong>'
-                : \sprintf('<a href="/run?project=%s">%s</a>', self::e(rawurlencode($p)), self::e($p)), $projects);
+                : \sprintf('<a href="%s">%s</a>', self::e(self::runUrl($p, $kind)), self::e($p)), $projects);
             $body .= '<p>Project: ' . implode(' · ', $links) . '</p>';
         }
-        $target = $values['target'] ?? ($targets[0] ?? $this->runs->targets[0]);
-        $targetField = [] === $targets
-            ? \sprintf('<input type="text" name="target" value="%s" aria-label="Target branch" required>', self::e($target))
-            : '<select name="target" aria-label="Target branch">' . implode('', array_map(static fn(string $t): string => \sprintf('<option value="%s"%s>%s</option>', self::e($t), $t === $target ? ' selected' : '', self::e($t)), $targets)) . '</select>';
-        $body .= '<form class="run" method="post" action="/run">'
+        $choices = array_map(static fn(RunKind $choice): string => $choice === $kind
+            ? '<strong>' . self::e(self::choice($choice)) . '</strong>'
+            : \sprintf('<a href="%s">%s</a>', self::e(self::runUrl($project, $choice)), self::e(self::choice($choice))), RunKind::cases());
+        [$fields, $help] = $this->runFields($project, $kind, $values);
+        $body .= '<p>Compare: ' . implode(' · ', $choices) . '</p>'
+            . '<form class="run" method="post" action="/run">'
             . \sprintf('<input type="hidden" name="project" value="%s">', self::e($project))
-            . \sprintf('<label>Branch <input type="text" name="branch" value="%s" placeholder="e.g. ZNB-551" aria-label="Branch" required autofocus></label>', self::e($values['branch'] ?? ''))
-            . '<label>compared with ' . $targetField . '</label>'
+            . \sprintf('<input type="hidden" name="compare" value="%s">', $kind->value)
+            . $fields
             . '<input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>'
             . '<button type="submit">Run the report</button></form>'
-            . \sprintf(
-                '<p class="muted">Fetches both branches from origin into %s, then reports what the branch changes since it left the target branch, as for a merge request. The report is kept here under %s. If a report of the same commits exists, you can open it instead.</p>',
-                self::e($project),
-                self::e($project),
-            );
+            . \sprintf('<p class="muted">%s The report is kept here under %s. If a report of the same commits exists, you can open it instead.</p>', $help, self::e($project));
 
         return new Response($status, $this->layout('Run a report', $body));
     }
 
     /**
-     * Fetches the branches, then opens the report of the same commits when one exists (unless
+     * The fields of one choice, and what it reports.
+     *
+     * @param array<string, string> $values
+     *
+     * @return array{string, string} HTML
+     */
+    private function runFields(string $project, RunKind $kind, array $values): array
+    {
+        $input = static fn(string $label, string $name, string $placeholder, bool $focus = true): string => \sprintf(
+            '<label>%s <input type="text" name="%s" value="%s" placeholder="%s" aria-label="%1$s" required%5$s></label>',
+            self::e($label),
+            $name,
+            self::e($values[$name] ?? ''),
+            self::e($placeholder),
+            $focus ? ' autofocus' : '',
+        );
+        if (RunKind::Commit === $kind) {
+            return [
+                $input('Commit', 'commit', 'e.g. c1bcf97'),
+                'Reports what one commit changed. For a merge commit, that is everything the merge brought in. Enter the full hash, or at least its first 7 characters.',
+            ];
+        }
+        if (RunKind::Range === $kind) {
+            return [
+                $input('From', 'from', 'e.g. v1.2.0') . $input('To', 'to', 'e.g. main', false)
+                    . \sprintf('<label><input type="checkbox" name="include_from" value="1"%s> Include the first commit\'s own changes</label>', '1' === ($values['include_from'] ?? '') ? ' checked' : ''),
+                'Reports what changed from one point to a later one. Each is a commit hash, a branch or a tag. From is the starting point, so its own changes are left out unless you include them.',
+            ];
+        }
+
+        $targets = (new Branches((string) $this->runs->repository($project)))->targets($this->runs->targets);
+        $target = $values['target'] ?? ($targets[0] ?? $this->runs->targets[0]);
+        $targetField = [] === $targets
+            ? \sprintf('<input type="text" name="target" value="%s" aria-label="Target branch" required>', self::e($target))
+            : '<select name="target" aria-label="Target branch">' . implode('', array_map(static fn(string $t): string => \sprintf('<option value="%s"%s>%s</option>', self::e($t), $t === $target ? ' selected' : '', self::e($t)), $targets)) . '</select>';
+
+        return [
+            $input('Branch', 'branch', 'e.g. ZNB-551') . '<label>compared with ' . $targetField . '</label>',
+            'Fetches both branches from origin, then reports what the branch changes since it left the target branch, as for a merge request.',
+        ];
+    }
+
+    private static function choice(RunKind $kind): string
+    {
+        return match ($kind) {
+            RunKind::Branch => 'Branch',
+            RunKind::Commit => 'One commit',
+            RunKind::Range => 'From … to …',
+        };
+    }
+
+    /**
+     * @param array<mixed> $fields the query or the form
+     */
+    private static function kind(array $fields): RunKind
+    {
+        return RunKind::tryFrom(\is_string($fields['compare'] ?? null) ? $fields['compare'] : '') ?? RunKind::Branch;
+    }
+
+    private static function runUrl(string $project, RunKind $kind): string
+    {
+        return '/run?project=' . rawurlencode($project) . (RunKind::Branch === $kind ? '' : '&compare=' . $kind->value);
+    }
+
+    private static function divergedNotice(): string
+    {
+        return '<p class="notice">The starting point is not part of the history of the end point. The two versions are compared directly, so changes made only in the starting point show up as undone.</p>';
+    }
+
+    /**
+     * Fetches what the form names, then opens the report of the same commits when one exists (unless
      * regenerate=1), or starts a run and sends the browser to it.
      *
      * @param array<mixed>          $form
@@ -400,46 +468,52 @@ final class Dashboard
     {
         $field = static fn(string $name): string => \is_string($form[$name] ?? null) ? trim($form[$name]) : '';
         $project = $field('project');
-        $values = ['branch' => $field('branch'), 'target' => $field('target')];
+        $kind = self::kind($form);
+        $values = [];
+        foreach (match ($kind) {
+            RunKind::Branch => ['branch', 'target'],
+            RunKind::Commit => ['commit'],
+            RunKind::Range => ['from', 'to', 'include_from'],
+        } as $name) {
+            $values[$name] = $field($name);
+        }
         if (null !== $this->runs->problem()) {
             return $this->runForm(null);
         }
         if (null === $this->runs->repository($project)) {
-            return $this->runForm(null, 'Choose one of the projects below.', 400, $values);
+            return $this->runForm(null, $kind, 'Choose one of the projects below.', 400, $values);
         }
         if (!self::sameOrigin($headers)) {
-            return $this->runForm($project, 'The form must be sent from this dashboard.', 403, $values);
+            return $this->runForm($project, $kind, 'The form must be sent from this dashboard.', 403, $values);
         }
         if (!hash_equals((string) $this->runs->password, $field('password'))) {
             sleep(1); // slows down guessing
-            return $this->runForm($project, 'Wrong password.', 403, $values);
+            return $this->runForm($project, $kind, 'Wrong password.', 403, $values);
         }
-        foreach (['branch' => 'branch', 'target' => 'target branch'] as $name => $label) {
-            if (!Branches::isValidName($values[$name])) {
-                return $this->runForm($project, \sprintf('Enter a %s: letters, digits, ".", "_", "/" and "-".', $label), 400, $values);
-            }
+        $invalid = self::invalidValue($kind, $values);
+        if (null !== $invalid) {
+            return $this->runForm($project, $kind, $invalid, 400, $values);
         }
 
         $repository = (string) $this->runs->repository($project);
         try {
-            $commits = (new Branches($repository))->fetch($values['branch'], $values['target']);
-        } catch (InvalidInputException $e) {
-            return $this->runForm($project, self::e($e->getMessage()), 400, $values);
+            $request = self::comparison(new Branches($repository), $kind, $values);
+        } catch (QaImpactException $e) {
+            return $this->runForm($project, $kind, self::e($e->getMessage()), 400, $values);
         }
 
-        $label = $values['branch'] . ' → ' . $values['target'];
-        $existing = $this->store->findRange($project, ComparisonMode::MergeRequest->value, $commits['base'], $commits['head']);
+        $existing = $this->store->findRange($project, $kind->mode()->value, $request['base'], $request['head']);
         if (null !== $existing && '1' !== ($form['regenerate'] ?? null)) {
             $hidden = '';
-            foreach (['project' => $project, 'branch' => $values['branch'], 'target' => $values['target'], 'regenerate' => '1'] as $name => $value) {
+            foreach (['project' => $project, 'compare' => $kind->value, ...$values, 'regenerate' => '1'] as $name => $value) {
                 $hidden .= \sprintf('<input type="hidden" name="%s" value="%s">', $name, self::e($value));
             }
-            $body = '<p><a href="/run?project=' . self::e(rawurlencode($project)) . '">← Run a report</a></p><h1>The report already exists</h1>'
+            $body = '<p><a href="' . self::e(self::runUrl($project, $kind)) . '">← Run a report</a></p><h1>The report already exists</h1>'
                 . \sprintf(
                     '<p class="notice">A report for <strong>%s</strong> (%s..%s) already exists: <a href="%s">open it</a> (%s UTC, %s, %d entry point(s)).</p>',
-                    self::e($label),
-                    self::e(substr($commits['base'], 0, 7)),
-                    self::e(substr($commits['head'], 0, 7)),
+                    self::e($request['label']),
+                    self::e(substr($request['base'], 0, 7)),
+                    self::e(substr($request['head'], 0, 7)),
                     self::e(self::url($existing)),
                     self::e(self::date($existing->generatedAt)),
                     self::e($existing->status),
@@ -453,18 +527,11 @@ final class Dashboard
             return new Response(200, $this->layout('The report already exists', $body));
         }
 
-        $id = $this->store->startRun($project, [
-            'repository' => $repository,
-            'branch' => $values['branch'],
-            'target' => $values['target'],
-            'head' => $commits['head'],
-            'base' => $commits['base'],
-            'target_head' => $commits['target'],
-        ]);
+        $id = $this->store->startRun($project, ['repository' => $repository] + $request);
         if (null === $id) {
             $current = (string) $this->store->currentRun($project);
 
-            return $this->runForm($project, \sprintf('A report is running for %s already: <a href="/run/%s/%s">follow it</a>, then try again.', self::e($project), self::e(rawurlencode($project)), self::e(rawurlencode($current))), 409, $values);
+            return $this->runForm($project, $kind, \sprintf('A report is running for %s already: <a href="/run/%s/%s">follow it</a>, then try again.', self::e($project), self::e(rawurlencode($project)), self::e(rawurlencode($current))), 409, $values);
         }
         try {
             ($this->startRun)($project, $id);
@@ -473,6 +540,58 @@ final class Dashboard
         }
 
         return new Response(303, '', headers: ['Location' => '/run/' . rawurlencode($project) . '/' . rawurlencode($id)]);
+    }
+
+    /**
+     * What is wrong with the form's values, or null.
+     *
+     * @param array<string, string> $values
+     */
+    private static function invalidValue(RunKind $kind, array $values): ?string
+    {
+        if (RunKind::Commit === $kind) {
+            return Branches::isValidCommit($values['commit']) ? null : 'Enter a commit hash: the full hash, or at least its first 7 characters.';
+        }
+        $names = RunKind::Branch === $kind ? ['branch' => 'branch', 'target' => 'target branch'] : ['from' => 'From', 'to' => 'To'];
+        foreach ($names as $name => $label) {
+            if (!Branches::isValidName($values[$name])) {
+                return RunKind::Branch === $kind
+                    ? \sprintf('Enter a %s: letters, digits, ".", "_", "/" and "-".', $label)
+                    : \sprintf('Enter a commit hash, a branch or a tag in %s: letters, digits, ".", "_", "/" and "-".', $label);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Fetches what the form names, and returns the run to start (ReportStore::startRun()).
+     *
+     * @param array<string, string> $values
+     *
+     * @return array{kind: RunKind, label: string, head: string, base: string, diverged?: bool, branch?: string, target?: string, target_head?: string}
+     */
+    private static function comparison(Branches $branches, RunKind $kind, array $values): array
+    {
+        if (RunKind::Commit === $kind) {
+            $commits = $branches->fetchCommit($values['commit']);
+
+            return ['kind' => $kind, 'label' => 'commit ' . substr($commits['head'], 0, 7)] + $commits;
+        }
+        if (RunKind::Range === $kind) {
+            $include = '1' === $values['include_from'];
+            $short = static fn(string $name): string => 1 === preg_match('/^[0-9a-f]{40,64}$/i', $name) ? substr($name, 0, 7) : $name;
+
+            return ['kind' => $kind, 'label' => $short($values['from']) . ($include ? '^' : '') . '..' . $short($values['to'])]
+                + $branches->fetchRange($values['from'], $values['to'], $include);
+        }
+        $commits = $branches->fetch($values['branch'], $values['target']);
+
+        return [
+            'kind' => $kind, 'label' => $values['branch'] . ' → ' . $values['target'],
+            'branch' => $values['branch'], 'target' => $values['target'],
+            'head' => $commits['head'], 'base' => $commits['base'], 'target_head' => $commits['target'],
+        ];
     }
 
     /** A run: it reloads while it runs, shows why it failed, and sends the browser to the report when done. */
@@ -487,9 +606,10 @@ final class Dashboard
             return new Response(303, '', headers: ['Location' => self::url($report)]);
         }
 
-        $label = $run['branch'] . ' → ' . $run['target'];
+        $label = $run['label'];
         $body = '<p><a href="/">← All reports</a></p><h1>' . self::e($project . ' · ' . $label) . '</h1>'
-            . \sprintf('<p class="muted mono">%s..%s</p>', self::e(substr($run['base'], 0, 7)), self::e(substr($run['head'], 0, 7)));
+            . \sprintf('<p class="muted mono">%s..%s</p>', self::e(substr($run['base'], 0, 7)), self::e(substr($run['head'], 0, 7)))
+            . ($run['diverged'] ? self::divergedNotice() : '');
         $head = '';
         if ('running' === $run['state']) {
             $body .= \sprintf('<p class="notice">Running the report since %s UTC. This page reloads every %d seconds and opens the report when it is ready. It usually takes a few minutes.</p>', self::e(substr($run['started_at'], 11, 5)), self::REFRESH_SECONDS);
@@ -500,7 +620,7 @@ final class Dashboard
             if (\is_array($log) && [] !== $log) {
                 $body .= '<details><summary>The end of the log</summary><pre>' . self::e(implode("\n", \array_slice($log, -30))) . '</pre></details>';
             }
-            $body .= \sprintf('<p><a href="/run?project=%s">Try again</a></p>', self::e(rawurlencode($project)));
+            $body .= \sprintf('<p><a href="%s">Try again</a></p>', self::e(self::runUrl($project, $run['kind'])));
         }
 
         return new Response(200, $this->layout($project . ' · ' . $label, $body, $head));
@@ -514,17 +634,6 @@ final class Dashboard
         if (0 !== $code) {
             throw new \RuntimeException(\sprintf('the command exited with %d', $code));
         }
-    }
-
-    /** "ZNB-551 → main" for a report run from this dashboard, else null. */
-    private function branchLabel(StoredReport $report): ?string
-    {
-        if (ComparisonMode::MergeRequest->value !== $report->mode) {
-            return null;
-        }
-        $info = $this->store->runInfo($report);
-
-        return null === $info ? null : $info['branch'] . ' → ' . $info['target'];
     }
 
     private function commits(StoredReport $report): string

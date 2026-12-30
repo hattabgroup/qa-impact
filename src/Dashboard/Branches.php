@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace QaImpact\Dashboard;
 
+use QaImpact\Change\Revision;
+use QaImpact\Exception\HistoryUnavailableException;
 use QaImpact\Exception\InvalidInputException;
+use QaImpact\Git\GitResult;
 use QaImpact\Git\GitRunner;
+use QaImpact\Git\RevisionResolver;
 
 /**
- * The branches of one project's folder, for "Run a report": the target branches origin has, and a
- * branch fetched from origin with the commits to compare. Fetching changes only
- * refs/remotes/origin/<branch>, never the checked-out files.
+ * The branches, tags and commits of one project's folder, for "Run a report": the target branches
+ * origin has, and what the form names, fetched from origin, as the two commits to compare. Fetching
+ * changes only refs/remotes/origin/<branch> and refs/qa-impact/tags/<tag>, never the checked-out
+ * files or the folder's own branches and tags.
  */
 final class Branches
 {
@@ -18,6 +23,9 @@ final class Branches
 
     /** Letters, digits, `.`, `_`, `/` and `-`; no leading `-`, `.` or `/`, no `..`, `//` or `.lock`, no trailing `.` or `/`. */
     private const string NAME_PATTERN = '#^(?![-./])(?!.*\.\.)(?!.*//)(?!.*\.lock(?:/|$))[A-Za-z0-9._/-]{1,200}(?<![./])$#';
+
+    private const string COMMIT_PATTERN = '/^[0-9a-f]{7,64}$/i';
+    private const string TAGS = 'refs/qa-impact/tags/';
 
     private readonly GitRunner $git;
 
@@ -30,6 +38,12 @@ final class Branches
     public static function isValidName(string $name): bool
     {
         return 1 === preg_match(self::NAME_PATTERN, $name);
+    }
+
+    /** Whether $hash is a commit hash the dashboard accepts: the full one, or at least its first 7 characters. */
+    public static function isValidCommit(string $hash): bool
+    {
+        return 1 === preg_match(self::COMMIT_PATTERN, $hash);
     }
 
     /**
@@ -75,9 +89,7 @@ final class Branches
                     throw new InvalidInputException(\sprintf('There is no branch %s on origin.', $name));
                 }
             }
-            $lines = \array_slice(array_filter(explode("\n", trim($fetch->stderr))), -3);
-
-            throw new InvalidInputException('Could not fetch from origin: ' . ([] === $lines ? \sprintf('git exited with %d.', $fetch->exitCode) : implode(' ', $lines)));
+            throw self::fetchFailed($fetch);
         }
 
         $head = $this->commit('refs/remotes/origin/' . $branch);
@@ -89,6 +101,128 @@ final class Branches
         }
 
         return ['head' => $head, 'base' => $base, 'target' => $targetHead];
+    }
+
+    /**
+     * One commit and its first parent: what the commit changed, or what a merge commit brought in.
+     *
+     * @return array{head: string, base: string}
+     *
+     * @throws InvalidInputException|HistoryUnavailableException with a message for the page
+     */
+    public function fetchCommit(string $hash): array
+    {
+        if (!self::isValidCommit($hash)) {
+            throw new InvalidInputException(\sprintf('"%s" is not a commit hash: use at least its first 7 characters.', $hash));
+        }
+        $head = $this->findCommit($hash);
+
+        return ['head' => $head, 'base' => $this->firstParent($head)];
+    }
+
+    /**
+     * The commits between two points, each a branch, a tag or a commit hash. The changes of $from
+     * itself are left out, unless $includeFrom starts from its first parent.
+     *
+     * @return array{head: string, base: string, diverged: bool} diverged: $from is not an ancestor of $to
+     *
+     * @throws InvalidInputException|HistoryUnavailableException with a message for the page
+     */
+    public function fetchRange(string $from, string $to, bool $includeFrom = false): array
+    {
+        $start = new Revision($from, $this->fetchRevision($from));
+        $end = new Revision($to, $this->fetchRevision($to));
+        if ($start->commit === $end->commit && !$includeFrom) {
+            throw new InvalidInputException(\sprintf('%s and %s are the same commit, so there is nothing to compare. To report what that commit changed, include the first commit\'s own changes.', $from, $to));
+        }
+
+        $resolver = new RevisionResolver($this->git);
+        $diverged = !$resolver->isAncestor($start, $end);
+        if ($diverged && $resolver->isAncestor($end, $start)) {
+            throw new InvalidInputException(\sprintf('%s is older than %s. Swap them: From is the older one.', $to, $from));
+        }
+
+        return ['head' => $end->commit, 'base' => $includeFrom ? $this->firstParent($start->commit) : $start->commit, 'diverged' => $diverged];
+    }
+
+    /** The commit of a branch or tag of origin (a branch wins), or of a commit hash. */
+    private function fetchRevision(string $name): string
+    {
+        if (!self::isValidName($name)) {
+            throw new InvalidInputException(\sprintf('"%s" is not a branch, a tag or a commit hash.', $name));
+        }
+        $list = $this->git->run(['ls-remote', 'origin', 'refs/heads/' . $name, 'refs/tags/' . $name]);
+        if (!$list->isSuccessful()) {
+            throw self::fetchFailed($list);
+        }
+        // ls-remote also lists refs that only end with the pattern, so the names are compared in full.
+        $refs = array_map(static fn(string $line): string => explode("\t", $line, 2)[1] ?? '', explode("\n", trim($list->stdout)));
+        foreach (['refs/heads/' => 'refs/remotes/origin/', 'refs/tags/' => self::TAGS] as $remote => $local) {
+            if (\in_array($remote . $name, $refs, true)) {
+                $fetch = $this->git->run(['fetch', '--no-tags', '--quiet', 'origin', \sprintf('+%s%s:%s%s', $remote, $name, $local, $name)]);
+                if (!$fetch->isSuccessful()) {
+                    throw self::fetchFailed($fetch);
+                }
+
+                return $this->commit($local . $name);
+            }
+        }
+        if (!self::isValidCommit($name)) {
+            throw new InvalidInputException(\sprintf('There is no branch or tag %s on origin, and it is not a commit hash.', $name));
+        }
+
+        return $this->findCommit($name);
+    }
+
+    /** The full hash of a commit. Origin's branches are fetched only when the folder does not have it yet. */
+    private function findCommit(string $hash): string
+    {
+        $found = $this->commitsStartingWith($hash);
+        if ([] === $found) {
+            $fetch = $this->git->run(['fetch', '--no-tags', '--quiet', 'origin', '+refs/heads/*:refs/remotes/origin/*']);
+            $found = $this->commitsStartingWith($hash);
+            if ([] === $found && !$fetch->isSuccessful()) {
+                throw self::fetchFailed($fetch);
+            }
+        }
+
+        return match (\count($found)) {
+            0 => throw new InvalidInputException(\sprintf('There is no commit %s on the branches of origin.', $hash)),
+            1 => $found[0],
+            default => throw new InvalidInputException(\sprintf('%d commits start with %s. Enter more of the hash.', \count($found), $hash)),
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function commitsStartingWith(string $hash): array
+    {
+        // Unlike a plain rev-parse, this never reads the hash as the name of a branch or tag.
+        $objects = array_filter(explode("\n", trim($this->git->run(['rev-parse', '--disambiguate=' . strtolower($hash)])->stdout)));
+
+        return array_values(array_filter($objects, fn(string $sha): bool => 'commit' === trim($this->git->run(['cat-file', '-t', $sha])->stdout)));
+    }
+
+    private function firstParent(string $commit): string
+    {
+        // The commit object names its parents even where a shallow clone cuts the history.
+        $header = explode("\n\n", $this->git->mustRun(['cat-file', 'commit', $commit]), 2)[0];
+        if (1 !== preg_match('/^parent ([0-9a-f]+)$/m', $header, $m)) {
+            throw new InvalidInputException(\sprintf('%s is the first commit of the repository: there is nothing to compare it with.', substr($commit, 0, 7)));
+        }
+        if (!$this->git->run(['cat-file', '-e', $m[1]])->isSuccessful()) {
+            throw new HistoryUnavailableException(\sprintf('The commit before %s is not in the project\'s folder, which is a shallow clone. Run `git fetch --unshallow` there.', substr($commit, 0, 7)));
+        }
+
+        return $m[1];
+    }
+
+    private static function fetchFailed(GitResult $result): InvalidInputException
+    {
+        $lines = \array_slice(array_filter(explode("\n", trim($result->stderr))), -3);
+
+        return new InvalidInputException('Could not fetch from origin: ' . ([] === $lines ? \sprintf('git exited with %d.', $result->exitCode) : implode(' ', $lines)));
     }
 
     private function commit(string $ref): string
