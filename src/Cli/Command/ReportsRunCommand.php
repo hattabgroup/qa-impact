@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace QaImpact\Cli\Command;
 
-use QaImpact\Change\ComparisonMode;
 use QaImpact\Cli\ExitCode;
 use QaImpact\Exception\InvalidInputException;
 use QaImpact\Store\ReportStore;
+use QaImpact\Store\RunKind;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -18,10 +18,11 @@ use Symfony\Component\Process\Process;
 
 /**
  * Runs a report the dashboard's "Run a report" page asked for (Dashboard, docs/dashboard.md): the
- * page fetched the branches and claimed the run (ReportStore::startRun()), and this command runs
- * `analyze` in merge-request mode on the commits it recorded, then stores the report.
+ * page fetched the commits and claimed the run (ReportStore::startRun()), and this command runs
+ * `analyze` on them, then stores the report. A branch is compared in merge-request mode; one commit
+ * and a range are compared as an explicit pair.
  */
-#[AsCommand(name: 'reports:run', description: 'Run a report the dashboard asked for: a branch against its target branch, kept in the store')]
+#[AsCommand(name: 'reports:run', description: 'Run a report the dashboard asked for: a branch, one commit or a range, kept in the store')]
 final class ReportsRunCommand extends Command
 {
     private const string BIN = __DIR__ . '/../../../bin/qa-impact';
@@ -33,8 +34,9 @@ final class ReportsRunCommand extends Command
             ->addOption('run', null, InputOption::VALUE_REQUIRED, 'The run, as <project>/<run id>');
         $this->setHelp(<<<'HELP'
             The dashboard's "Run a report" page starts this command in the background. It runs
-            analyze in merge-request mode on the commits the page recorded, in the project's folder,
-            and keeps the report in the store with the branch names. Its output goes to the run's
+            analyze on the commits the page recorded, in the project's folder: a branch against its
+            target branch, one commit against its first parent, or a range between two commits. It
+            keeps the report in the store with what was compared. Its output goes to the run's
             run.log.
 
               <info>qa-impact reports:run --store=/srv/qa-impact --run=shop/20261216T104200Z-44b6088ba0da</info>
@@ -56,11 +58,12 @@ final class ReportsRunCommand extends Command
         }
 
         try {
-            $output->writeln(OutputFormatter::escape(\sprintf('Running the report for %s → %s (%s..%s) in %s…', $run['branch'], $run['target'], substr($run['base'], 0, 7), substr($run['head'], 0, 7), $run['repository'])));
+            $output->writeln(OutputFormatter::escape(\sprintf('Running the report for %s (%s..%s) in %s…', $run['label'], substr($run['base'], 0, 7), substr($run['head'], 0, 7), $run['repository'])));
             $analyze = new Process([
                 \PHP_BINARY, (string) realpath(self::BIN), 'analyze',
                 '--repo=' . $run['repository'],
-                '--mr', '--target=' . $run['target_head'], '--head=' . $run['head'],
+                ...(RunKind::Branch === $run['kind'] ? ['--mr', '--target=' . $run['target_head']] : ['--base=' . $run['base']]),
+                '--head=' . $run['head'],
                 '--out=' . $store->runFile($project, $id, 'out'),
                 '--store=' . $store->directory, '--project=' . $project,
             ], $run['repository'], timeout: null);
@@ -72,7 +75,7 @@ final class ReportsRunCommand extends Command
                 $lines = array_values(array_filter(explode("\n", trim($analyze->getErrorOutput() . "\n" . $analyze->getOutput()))));
                 throw new InvalidInputException(\sprintf('analyze exited with %d%s', $code, [] === $lines ? '.' : ': ' . end($lines)));
             }
-            $report = $store->findRange($project, ComparisonMode::MergeRequest->value, $run['base'], $run['head'])
+            $report = $store->findRange($project, $run['kind']->mode()->value, $run['base'], $run['head'])
                 ?? throw new InvalidInputException('analyze finished, but the report is not in the store; see the log.');
             $store->finishRun($project, $id, $report);
         } catch (\Throwable $e) {

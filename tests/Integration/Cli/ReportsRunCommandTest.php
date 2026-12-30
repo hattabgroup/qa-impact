@@ -10,6 +10,7 @@ use QaImpact\Dashboard\Branches;
 use QaImpact\Dashboard\Dashboard;
 use QaImpact\Dashboard\RunSettings;
 use QaImpact\Store\ReportStore;
+use QaImpact\Store\RunKind;
 use QaImpact\Tests\Support\AcmeShopFixture;
 use QaImpact\Tests\Support\TempDirectory;
 use QaImpact\Tests\Support\TempGitRepo;
@@ -57,9 +58,31 @@ final class ReportsRunCommandTest extends TestCase
         self::assertNotNull($report);
         self::assertSame(['merge-request', $commits['base'], $commits['head']], [$report->mode, $report->base, $report->head]);
         self::assertGreaterThan(0, $report->entryPoints);
-        self::assertSame(['branch' => 'ZNB-1', 'target' => 'main'], $store->runInfo($report));
+        self::assertSame(['kind' => RunKind::Branch, 'label' => 'ZNB-1 → main', 'diverged' => false], $store->runInfo($report));
         self::assertFileExists($store->runFile('acme', $id, 'out/qa-impact.json'));
         self::assertSame($report->id, $store->findRange('acme', 'merge-request', $commits['base'], $commits['head'])?->id, 'the next request finds it');
+    }
+
+    public function testACommitAndARangeAreComparedAsAnExplicitPair(): void
+    {
+        $branches = new Branches(self::$site);
+        $head = trim(self::$origin->git('rev-parse', 'v2'));
+        $requests = [
+            ['kind' => RunKind::Commit, 'label' => 'commit ' . substr($head, 0, 7)] + $branches->fetchCommit($head),
+            ['kind' => RunKind::Range, 'label' => 'v1..ZNB-1'] + $branches->fetchRange('v1', 'ZNB-1'),
+        ];
+        foreach ($requests as $request) {
+            $store = ReportStore::create(TempDirectory::create());
+            $id = (string) $store->startRun('acme', ['repository' => self::$site] + $request);
+
+            $run = $this->cli(['reports:run', '--store=' . $store->directory, '--run=acme/' . $id]);
+            self::assertStringContainsString('Running the report for ' . $request['label'], $run->getOutput());
+            $report = $store->find('acme', (string) ($store->runStatus('acme', $id)['report'] ?? null));
+            self::assertNotNull($report);
+            self::assertSame(['explicit', $request['base'], $head], [$report->mode, $report->base, $report->head]);
+            self::assertGreaterThan(0, $report->entryPoints);
+            self::assertSame(['kind' => $request['kind'], 'label' => $request['label'], 'diverged' => false], $store->runInfo($report));
+        }
     }
 
     public function testAFailedAnalysisFailsTheRunWithItsReason(): void

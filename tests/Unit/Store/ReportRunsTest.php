@@ -7,6 +7,7 @@ namespace QaImpact\Tests\Unit\Store;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use QaImpact\Store\ReportStore;
+use QaImpact\Store\RunKind;
 use QaImpact\Tests\Support\TempDirectory;
 
 #[RequiresPhpExtension('pdo_sqlite')]
@@ -14,8 +15,9 @@ final class ReportRunsTest extends TestCase
 {
     private const int NOW = 1765880520; // 2025-12-16T10:22:00Z
 
-    /** @var array{repository: string, branch: string, target: string, head: string, base: string, target_head: string} */
+    /** @var array{kind: RunKind, label: string, diverged: bool, repository: string, branch: string, target: string, head: string, base: string, target_head: string} */
     private const array REQUEST = [
+        'kind' => RunKind::Branch, 'label' => 'ZNB-551 → main', 'diverged' => false,
         'repository' => '/srv/shop', 'branch' => 'ZNB-551', 'target' => 'main',
         'head' => ReportStoreTest::HEAD, 'base' => ReportStoreTest::BASE, 'target_head' => ReportStoreTest::BASE,
     ];
@@ -64,8 +66,41 @@ final class ReportRunsTest extends TestCase
 
         $status = $store->runStatus('shop', $id, self::NOW + 90);
         self::assertSame(['done', '2025-12-16T10:23:30Z', $report->id, null], [$status['state'] ?? null, $status['finished_at'] ?? null, $status['report'] ?? null, $status['error'] ?? null]);
-        self::assertSame(['branch' => 'ZNB-551', 'target' => 'main'], $store->runInfo($report));
+        self::assertSame(['kind' => RunKind::Branch, 'label' => 'ZNB-551 → main', 'diverged' => false], $store->runInfo($report));
         self::assertNull($store->currentRun('shop', self::NOW + 90));
+    }
+
+    public function testACommitOrARangeKeepsItsKindAndLabel(): void
+    {
+        foreach ([[RunKind::Commit, 'commit 44b6088', false], [RunKind::Range, 'v1.2.1..v1.3.0', true]] as [$kind, $label, $diverged]) {
+            $store = ReportStore::create(TempDirectory::create());
+            $report = $store->add('shop', ReportStoreTest::json(), '');
+            $id = (string) $store->startRun('shop', ['kind' => $kind, 'label' => $label, 'diverged' => $diverged, 'repository' => '/srv/shop', 'head' => ReportStoreTest::HEAD, 'base' => ReportStoreTest::BASE], self::NOW);
+
+            $status = $store->runStatus('shop', $id, self::NOW);
+            self::assertNotNull($status);
+            self::assertSame([$kind, $label, $diverged, ''], [$status['kind'], $status['label'], $status['diverged'], $status['target_head']]);
+            $store->finishRun('shop', $id, $report, self::NOW + 90);
+            self::assertSame($label, $store->runStatus('shop', $id)['label'] ?? null);
+            self::assertSame(['kind' => $kind, 'label' => $label, 'diverged' => $diverged], $store->runInfo($report));
+        }
+    }
+
+    public function testFilesThatNameOnlyTheBranchesReadAsABranchRun(): void
+    {
+        $store = ReportStore::create(TempDirectory::create());
+        $report = $store->add('shop', ReportStoreTest::json(), '');
+        file_put_contents($store->file($report, ReportStore::RUN_INFO), '{"branch": "ZNB-551", "target": "main", "run": "20251216T102200Z-44b6088ba0da"}');
+        $expected = ['kind' => RunKind::Branch, 'label' => 'ZNB-551 → main', 'diverged' => false];
+        self::assertSame($expected, $store->runInfo($report));
+
+        $id = (string) $store->startRun('shop', [
+            'repository' => '/srv/shop', 'branch' => 'ZNB-551', 'target' => 'main',
+            'head' => ReportStoreTest::HEAD, 'base' => ReportStoreTest::BASE, 'target_head' => ReportStoreTest::BASE,
+        ], self::NOW);
+        $status = $store->runStatus('shop', $id, self::NOW);
+        self::assertNotNull($status);
+        self::assertSame($expected, array_intersect_key($status, $expected));
     }
 
     public function testARunThatTookLongerThanTheTimeoutStillEndsAsDone(): void

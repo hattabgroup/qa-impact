@@ -7,7 +7,7 @@ namespace QaImpact\Dashboard;
 use QaImpact\Store\ReportStore;
 
 /**
- * How the dashboard runs a report for a branch (docs/dashboard.md, "Run a report"), from
+ * How the dashboard runs a report (docs/dashboard.md, "Run a report"), from
  * environment variables, like the test case Settings, so the password never shows in a process
  * list:
  *

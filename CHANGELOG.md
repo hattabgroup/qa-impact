@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Run a report for one commit or a range from the dashboard.** **Run a report** now asks what to compare: a branch with its target branch, as before, one commit, or from one point to another. Each point of a range is a commit hash, a branch or a tag, so `v1.2.0` to `v1.3.0` and `v1.3.0` to `main` work. One commit is compared with its first parent, so a merge commit shows everything it brought in. The list and the report's page show what was compared. See [docs/dashboard.md](docs/dashboard.md#3-run-a-report).
+
 ## [0.2.5] - 2026-12-22
 
 Magento reports read your own Composer packages on a development server: a module moved from `app/code` into a package is analysed as before, its scripts included. Set `QA_IMPACT_VENDOR_USE_INSTALLED` (for example to `revton/*`) on a server whose `vendor/` installs your packages from develop branches. Use `ghcr.io/hattabgroup/qa-impact:0.2.5`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.

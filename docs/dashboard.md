@@ -9,7 +9,7 @@ Each report opens with the commits it covers and the full report. It can also be
 
 With a password and an AI provider set, a QA team member can also generate test cases for a report. They are saved in the report, to read on its page or download. See [test-cases.md](test-cases.md).
 
-With the same password and the projects' folders, a QA team member can also **run a report for a branch** before it is merged, such as `ZNB-551` against `main`. See [Run a report](#3-run-a-report-for-a-branch).
+With the same password and the projects' folders, a QA team member can also **run a report**: for a branch before it is merged, such as `ZNB-551` against `main`, for one commit, or from any commit, branch or tag to another. See [Run a report](#3-run-a-report).
 
 There are two parts:
 1. **A report store.** A directory that `analyze --store` adds every report to.
@@ -66,21 +66,37 @@ To turn on **Generate test cases**, add `-e QA_IMPACT_GENERATE_PASSWORD=…` and
 
 It runs PHP's built-in web server with 4 workers (`--workers`), which is enough for a team.
 
-## 3. Run a report for a branch
+<a id="3-run-a-report-for-a-branch"></a>
 
-The home page's **Run a report** button opens a form:
-- **Project:** one of the projects you configured (a link per project, when there are several).
-- **Branch:** typed in, such as `ZNB-551`.
-- **Compared with:** the target branch, `main` by default. The list has the branches of `main, master, dev, develop, staging, stage, uat, preprod, production` that origin has. Set `QA_IMPACT_DASHBOARD_TARGETS=main,dev` to choose others; the first one that exists is the default.
-- **Password:** the same one as **Generate test cases** (`QA_IMPACT_GENERATE_PASSWORD`).
+## 3. Run a report
+
+The home page's **Run a report** button opens a form. Choose the project (a link per project, when there are several) and what to compare:
+
+| Compare | You enter | The report shows |
+|---|---|---|
+| **Branch** | A branch, such as `ZNB-551`, and the target branch | What the branch changes since it left the target branch, as its merge request would show |
+| **One commit** | A commit hash: the full one, or at least its first 7 characters | What the commit changed. For a merge commit, everything the merge brought in |
+| **From … to …** | Two points, each a commit hash, a branch or a tag | What changed from the first point to the second |
+
+Some ranges: `a6ca210` to `c1bcf97`, `v1.2.0` to `v1.3.0`, or `v1.3.0` to `main` for everything since the last release.
+
+**The target branch** is `main` by default. The list has the branches of `main, master, dev, develop, staging, stage, uat, preprod, production` that origin has. Set `QA_IMPACT_DASHBOARD_TARGETS=main,dev` to choose others; the first one that exists is the default.
+
+**In a range, From is the starting point,** so its own changes are not in the report, as in Git. Tick **Include the first commit's own changes** to start one commit earlier.
+- From must be the older one. Otherwise the form asks you to swap them.
+- When From is not part of To's history, such as two release branches, the two versions are compared directly. Changes made only in From then show up as undone, and the report's page says so.
+
+**The password** is the same one as for **Generate test cases** (`QA_IMPACT_GENERATE_PASSWORD`).
 
 When the form is sent:
-1. The dashboard fetches both branches from origin into the project's folder (`git fetch origin <branch> <target>`). Only `refs/remotes/origin/<branch>` changes, never the checked-out files.
-2. It works out the commits to compare: the branch's head, and the commit where it left the target branch. That's what a merge request of the branch would show.
-3. **If a report of the same commits exists** (run from here, or by CI for the merge request), it says so and links it, and asks "Do you want to re-generate it?". Re-generating keeps the old report too.
+1. The dashboard fetches what you named from origin into the project's folder: the branches, the tag, or, for a commit the folder doesn't have yet, all branches. Only `refs/remotes/origin/` and `refs/qa-impact/tags/` change, never the checked-out files or the folder's own branches and tags.
+2. It works out the two commits to compare.
+3. **If a report of the same commits exists,** it says so and links it, and asks "Do you want to re-generate it?". For a branch, that is a report run from here or by CI for the merge request. For a commit or a range, it is one run from here or stored with `analyze --base --head --store`. Re-generating keeps the old report too.
 4. Otherwise it runs `analyze` in the background (`qa-impact reports:run`), and the run's page reloads every 10 seconds until the report is ready, then opens it. If the run fails, the page shows why and the end of its log.
 
-One report runs at a time per project. The report is filed under the project's name, next to its CI reports. The list and the report's page show its branches, such as `ZNB-551 → main`.
+One report runs at a time per project. The report is filed under the project's name, next to its CI reports. The list and the report's page show what was compared, such as `ZNB-551 → main`, `commit c1bcf97` or `v1.2.0..v1.3.0`. A `^`, as in `c1bcf97^..main`, means that the first commit's own changes are included.
+
+**Old commits and your own packages.** A run reads the `vendor/` installed in the project's folder. When a commit or a range upgrades one of your Composer packages, the report needs both versions, from the package archive or the package's Git clone ([vendor-packages.md](vendor-packages.md#where-the-other-version-comes-from)). Without them the report is partial and says so. That is likelier the further back you go.
 
 **Turn it on** with environment variables:
 
@@ -128,7 +144,7 @@ Check first, as that user, that `git -C /var/www/hero-zgn fetch origin main` wor
 - **The default address is `127.0.0.1`,** so it is not on the network until you say so.
 - **Pages run no script.** The Content Security Policy forbids it. Text from Git, such as commit messages and merge request titles, is escaped.
 - **Generating test cases is off unless you set a password.** With it on, the button sends the report's details to the AI provider you chose. See [test-cases.md](test-cases.md#security).
-- **Running reports is off unless you set the password and the projects.** The form asks for the password every time, and only accepts forms sent from the dashboard's own pages. A branch name may only have letters, digits, `.`, `_`, `/` and `-`, and goes to `git` as an argument, never through a shell. The container can fetch from your Git server and write to the projects' `.git`, so keep the dashboard on an internal network.
+- **Running reports is off unless you set the password and the projects.** The form asks for the password every time, and only accepts forms sent from the dashboard's own pages. A branch or tag name may only have letters, digits, `.`, `_`, `/` and `-`, a commit only its hash, and each goes to `git` as an argument, never through a shell. The container can fetch from your Git server and write to the projects' `.git`, so keep the dashboard on an internal network.
 
 ## The store
 
@@ -139,7 +155,7 @@ Check first, as that user, that `git -C /var/www/hero-zgn fetch origin main` wor
 │   ├── qa-impact.json
 │   ├── qa-impact.md
 │   ├── test-cases.json, .md, .csv                  # once generated (test-cases.md)
-│   └── run.json                                    # the branches, for a report run from the dashboard
+│   └── run.json                                    # what was compared, for a report run from the dashboard
 └── runs/<project>/<run id>/                        # each "Run a report": status.json, run.log, out/
 ```
 

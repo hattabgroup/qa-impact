@@ -47,7 +47,8 @@ final class DashboardCommand extends Command
 
             With QA_IMPACT_GENERATE_PASSWORD and QA_IMPACT_DASHBOARD_REPOS (name=folder pairs), the
             "Run a report" page runs a report for a branch against main, dev or another target
-            branch. See docs/dashboard.md.
+            branch, for one commit, or from one commit, branch or tag to another. See
+            docs/dashboard.md.
             HELP);
     }
 
