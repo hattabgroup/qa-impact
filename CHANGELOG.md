@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-30
+
+The dashboard's **Run a report** page compares more than branches: one commit, or any commit, branch or tag with another. The environment variables, the JSON result and the index don't change, so upgrading only takes the new image. Use `ghcr.io/hattabgroup/qa-impact:0.2.6`, or `:0.2`, which now points at it; `uses: hattabgroup/qa-impact@v0.2` now runs this release.
+
 ### Added
 
 - **Run a report for one commit or a range from the dashboard.** **Run a report** now asks what to compare: a branch with its target branch, as before, one commit, or from one point to another. Each point of a range is a commit hash, a branch or a tag, so `v1.2.0` to `v1.3.0` and `v1.3.0` to `main` work. One commit is compared with its first parent, so a merge commit shows everything it brought in. The list and the report's page show what was compared. See [docs/dashboard.md](docs/dashboard.md#3-run-a-report).
@@ -228,7 +232,8 @@ First public pre-release, for trying the tool and its GitLab CI template on real
 - A GitLab CI template with merge request, deployment and index-warming jobs, for shell runners and Docker executors.
 - A Docker image with the tool (`ghcr.io/hattabgroup/qa-impact`).
 
-[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/hattabgroup/qa-impact/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/hattabgroup/qa-impact/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/hattabgroup/qa-impact/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/hattabgroup/qa-impact/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/hattabgroup/qa-impact/compare/v0.2.2...v0.2.3
